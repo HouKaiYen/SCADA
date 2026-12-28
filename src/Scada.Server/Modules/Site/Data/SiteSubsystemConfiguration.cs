@@ -7,7 +7,7 @@ internal sealed class SiteSubsystemConfiguration : IEntityTypeConfiguration<Site
 {
     public void Configure(EntityTypeBuilder<SiteSubsystem> entity)
     {
-        entity.ToTable("site_subsystems", table =>
+        entity.ToTable("scada_site_subsystems", table =>
         {
             table.HasComment("子系統啟用狀態；沒有資料的子系統視為未啟用");
             table.HasCheckConstraint("ck_site_subsystems_id", "length(trim(id)) > 0");

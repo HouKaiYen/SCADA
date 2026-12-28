@@ -13,7 +13,7 @@ internal sealed class AlarmRuleConfiguration : IEntityTypeConfiguration<AlarmRul
             table.HasCheckConstraint("ck_alarm_priority", "priority BETWEEN 1 AND 5");
             table.HasCheckConstraint("ck_alarm_rules_origin", "origin_code IS NULL OR origin_point_id IS NOT NULL");
         });
-        entity.HasKey(item => item.Id);
+        entity.HasKey(item => item.Id).HasName("pk_alarm_rules");
         entity.Property(item => item.Id).HasColumnName("id")
             .HasComment("規則識別碼");
         entity.Property(item => item.Name).HasColumnName("name").HasMaxLength(160)

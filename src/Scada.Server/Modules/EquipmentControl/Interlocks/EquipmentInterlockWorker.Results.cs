@@ -84,9 +84,9 @@ internal sealed partial class EquipmentInterlockWorker
         int[] versions = [.. changed.Select(item => item.Value.Version)];
         string[] statuses = [.. changed.Select(item => item.Value.Status!)];
         await database.Database.ExecuteSqlAsync($"""
-            UPDATE scada_equipment_interlock_rules AS rule SET "RuntimeStateJson" = changed.status::jsonb
+            UPDATE scada_equipment_interlock_rules AS rule SET runtime_state_json = changed.status::jsonb
             FROM unnest({ids}, {versions}, {statuses}) AS changed(id, version, status)
-            WHERE rule."Id" = changed.id AND rule."RunVersion" = changed.version
+            WHERE rule.id = changed.id AND rule.run_version = changed.version
             """, token);
         foreach ((_, Running entry) in changed)
         {

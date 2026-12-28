@@ -31,7 +31,7 @@ internal sealed class AlarmReactionService(ScadaDbContext database, IRealtimeUpd
 
         await using IDbContextTransaction transaction = await database.Database.BeginTransactionAsync(token);
         int current = await database.Database
-            .SqlQuery<int>($"SELECT revision AS \"Value\" FROM alarm_reaction_revision WHERE singleton FOR UPDATE")
+            .SqlQuery<int>($"SELECT revision AS \"Value\" FROM scada_alarm_reaction_revision WHERE singleton FOR UPDATE")
             .SingleAsync(token);
         if (current != revision || revision == int.MaxValue)
         {

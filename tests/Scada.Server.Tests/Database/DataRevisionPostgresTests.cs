@@ -44,9 +44,9 @@ public sealed class DataRevisionPostgresTests
     [InlineData("UPDATE scada_points SET enabled = enabled WHERE false", "settings")]
     [InlineData("DELETE FROM scada_alarm_sources WHERE false", "settings")]
     [InlineData("UPDATE scada_virtual_button_states SET is_on = is_on WHERE false", "settings")]
-    [InlineData("""UPDATE scada_equipment_interlock_rules SET "Enabled" = "Enabled" WHERE false""", "settings")]
+    [InlineData("""UPDATE scada_equipment_interlock_rules SET enabled = enabled WHERE false""", "settings")]
     [InlineData("UPDATE scada_alarm_events SET recovered_at = recovered_at WHERE false", "alarms")]
-    [InlineData("""UPDATE scada_equipment_interlock_rules SET "RuntimeStateJson" = NULL, "LastTriggeredAt" = NULL WHERE false""", null)]
+    [InlineData("""UPDATE scada_equipment_interlock_rules SET runtime_state_json = NULL, last_triggered_at = NULL WHERE false""", null)]
     [InlineData("DELETE FROM scada_point_samples WHERE false", null)]
     [InlineData("DELETE FROM scada_audit_events WHERE false", null)]
     public async Task OnlyWritesThatAffectBackgroundDecisionsAreMarked(string sql, string? kind)

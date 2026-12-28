@@ -8,7 +8,7 @@ internal sealed class AlarmReactionConfiguration : IEntityTypeConfiguration<Alar
 {
     public void Configure(EntityTypeBuilder<AlarmReaction> entity)
     {
-        entity.ToTable("alarm_reactions", table =>
+        entity.ToTable("scada_alarm_reactions", table =>
         {
             table.HasComment("各警報等級發生時監控畫面的反應，全案場共用，固定三列");
             table.HasCheckConstraint("ck_alarm_reactions_level", "level IN ('重大', '一般', '提示')");
@@ -31,7 +31,7 @@ internal sealed class AlarmReactionConfiguration : IEntityTypeConfiguration<Alar
 
     public void Configure(EntityTypeBuilder<AlarmReactionRevision> entity)
     {
-        entity.ToTable("alarm_reaction_revision", table =>
+        entity.ToTable("scada_alarm_reaction_revision", table =>
         {
             table.HasComment("警報反應設定的版本（單列），整份儲存時遞增");
             table.HasCheckConstraint("ck_alarm_reaction_revision_singleton", "singleton");

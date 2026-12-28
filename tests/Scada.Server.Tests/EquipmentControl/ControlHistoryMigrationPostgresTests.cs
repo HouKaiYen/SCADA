@@ -42,8 +42,8 @@ public sealed class ControlHistoryMigrationPostgresTests
             await database.Database.MigrateAsync();
 
             List<string> rows = await database.Database.SqlQueryRaw<string>("""
-                SELECT "Actor" || ':' || COALESCE("Feedback", '') || ':' || COALESCE("Reason", '') AS "Value"
-                FROM scada_equipment_control_audit ORDER BY "Actor"
+                SELECT actor || ':' || COALESCE(feedback, '') || ':' || COALESCE(reason, '') AS "Value"
+                FROM scada_equipment_control_audit ORDER BY actor
                 """).ToListAsync();
             Assert.Equal(["a::holiday", "b::invalidTarget", "c:timedOut:"], rows);
         }

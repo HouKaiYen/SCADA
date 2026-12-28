@@ -11,9 +11,9 @@ internal sealed class BacnetPointConfiguration : IEntityTypeConfiguration<Bacnet
     {
         entity.ToTable("scada_bacnet_points", table => table.HasCheckConstraint("ck_bacnet_object_property",
             "object_type BETWEEN 0 AND 1023 AND object_instance BETWEEN 0 AND 4194302 AND property_id BETWEEN 0 AND 4194303"));
-        entity.HasKey(item => item.PointId);
+        entity.HasKey(item => item.PointId).HasName("pk_bacnet_points");
         entity.HasOne<Point>().WithOne().HasForeignKey<BacnetPoint>(item => item.PointId)
-            .OnDelete(DeleteBehavior.NoAction);
+            .OnDelete(DeleteBehavior.NoAction).HasConstraintName("fk_bacnet_points_point");
         entity.Property(item => item.PointId).HasColumnName("point_id").ValueGeneratedNever()
             .HasComment("點位識別碼（對應 scada_points）");
         entity.Property(item => item.ObjectType).HasColumnName("object_type")

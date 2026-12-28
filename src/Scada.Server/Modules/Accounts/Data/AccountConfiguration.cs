@@ -16,8 +16,9 @@ internal sealed class AccountConfiguration : IEntityTypeConfiguration<Account>
             .HasComment("密碼雜湊值：PBKDF2-SHA512，同一串內含格式版本、計算次數與每筆隨機鹽，不存明碼");
         account.Property(item => item.Role).HasColumnName("role")
             .HasComment("角色代碼");
-        account.HasOne<AccessRole>().WithMany().HasForeignKey(item => item.Role).OnDelete(DeleteBehavior.Restrict);
-        account.HasIndex(item => item.Role);
+        account.HasOne<AccessRole>().WithMany().HasForeignKey(item => item.Role).OnDelete(DeleteBehavior.Restrict)
+            .HasConstraintName("fk_accounts_role");
+        account.HasIndex(item => item.Role).HasDatabaseName("ix_accounts_role");
         account.Property(item => item.PasswordChangeRequired).HasColumnName("password_change_required")
             .HasDefaultValue(false)
             .HasComment("下次登入是否必須變更密碼");

@@ -30,7 +30,7 @@ internal sealed class PublicViewService(ScadaDbContext database, IRealtimeUpdate
         await using IDbContextTransaction transaction = await database.Database.BeginTransactionAsync(token);
         // 與案場配置儲存鎖同一列：檢查「已啟用」之後不會被同時停用
         int current = await database.Database
-            .SqlQuery<int>($"SELECT public_view_revision AS \"Value\" FROM site_configuration WHERE singleton FOR UPDATE")
+            .SqlQuery<int>($"SELECT public_view_revision AS \"Value\" FROM scada_site_configuration WHERE singleton FOR UPDATE")
             .SingleAsync(token);
         if (current != revision || revision == int.MaxValue)
         {

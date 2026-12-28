@@ -46,8 +46,8 @@ internal sealed class ControlHistoryReader(ScadaDbContext database, UpcomingSche
         List<EquipmentControlAudit> latest = await database.Set<EquipmentControlAudit>().FromSql($"""
             SELECT latest.* FROM unnest({pointIds}) AS target(id) CROSS JOIN unnest({kinds}) AS kind(name) CROSS JOIN LATERAL (
                 SELECT * FROM scada_equipment_control_audit AS item
-                WHERE item."PointId" = target.id AND item."TargetKind" = kind.name
-                ORDER BY item."AcceptedAt" DESC, item."Id" DESC LIMIT 1) AS latest
+                WHERE item.point_id = target.id AND item.target_kind = kind.name
+                ORDER BY item.accepted_at DESC, item.id DESC LIMIT 1) AS latest
             """).AsNoTracking().ToListAsync(token);
         EquipmentControlAudit[] rows = [.. latest.GroupBy(item => item.PointId)
             .Select(items => items.OrderByDescending(item => item.AcceptedAt).ThenByDescending(item => item.Id).First())];

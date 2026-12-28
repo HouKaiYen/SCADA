@@ -28,9 +28,9 @@ internal sealed class ModbusConnectionConfiguration : IEntityTypeConfiguration<M
             table.HasCheckConstraint("ck_modbus_connection_retry_after", "retry_after_sec BETWEEN 1 AND 3600");
             table.HasCheckConstraint("ck_modbus_connection_request_pause", "request_pause_ms BETWEEN 0 AND 5000");
         });
-        entity.HasKey(item => item.Id);
-        entity.HasAlternateKey(item => new { item.Id, item.Transport });
-        entity.HasIndex(item => item.SerialPort).IsUnique();
+        entity.HasKey(item => item.Id).HasName("pk_modbus_connections");
+        entity.HasAlternateKey(item => new { item.Id, item.Transport }).HasName("ak_modbus_connections_id_transport");
+        entity.HasIndex(item => item.SerialPort).IsUnique().HasDatabaseName("ux_modbus_connections_serial_port");
         entity.HasIndex(item => new { item.Host, item.Port }).IsUnique().HasFilter("transport = 'tcp'")
             .HasDatabaseName("ux_modbus_connections_tcp_endpoint");
         entity.Property(item => item.Id).HasColumnName("id")

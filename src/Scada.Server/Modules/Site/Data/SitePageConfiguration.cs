@@ -7,7 +7,7 @@ internal sealed class SitePageConfiguration : IEntityTypeConfiguration<SitePage>
 {
     public void Configure(EntityTypeBuilder<SitePage> entity)
     {
-        entity.ToTable("site_pages", table =>
+        entity.ToTable("scada_site_pages", table =>
         {
             table.HasComment("案場頁面：樓層、棟別樓層、機房或系統圖，全案場共用一份清單");
             table.HasCheckConstraint("ck_site_pages_name", "length(trim(name)) > 0");

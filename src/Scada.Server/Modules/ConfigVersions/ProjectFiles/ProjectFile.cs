@@ -19,7 +19,8 @@ internal sealed class ProjectFile(ScadaDbContext database, ProjectPasswords pass
     private const int MaxContentBytes = 200 * 1024 * 1024;
     private const int MaxManifestBytes = 1024 * 1024;
     private const string Format = "scada-project";
-    private const int FormatVersion = 1;
+    /// <summary>格式 1 使用改名前的資料表與欄位名稱；格式 2 起使用目前名稱，舊軟體會拒絕匯入。</summary>
+    private const int FormatVersion = 2;
     private const string ManifestEntry = "manifest.json";
     private const string ContentEntry = "content.json";
     private const string PasswordsEntry = "camera-passwords.json";
@@ -125,7 +126,7 @@ internal sealed class ProjectFile(ScadaDbContext database, ProjectPasswords pass
             await using ZipArchive archive = new(stream, ZipArchiveMode.Read);
             byte[] manifestBytes = await ReadAsync(archive, ManifestEntry, MaxManifestBytes, token);
             if (JsonSerializer.Deserialize<Manifest>(manifestBytes, Json) is not
-                { Format: Format, FormatVersion: FormatVersion, Name.Length: > 0, Structure: not null, Plans: { } plans } manifest)
+                { Format: Format, FormatVersion: >= 1 and <= FormatVersion, Name.Length: > 0, Structure: not null, Plans: { } plans } manifest)
             {
                 return null;
             }
@@ -143,8 +144,19 @@ internal sealed class ProjectFile(ScadaDbContext database, ProjectPasswords pass
             }
 
             byte[] content = await ReadAsync(archive, ContentEntry, MaxContentBytes, token);
-            if (Hash(content) != manifest.ContentSha256 || PlansOf(content, manifest.Structure == structure) is not { } used
-                || !used.SetEquals(plans.Select(plan => plan.Id)))
+            if (Hash(content) != manifest.ContentSha256)
+            {
+                return null;
+            }
+
+            // 攝影機密碼綁定原始內容，雜湊須在換名稱之前算好
+            byte[] contentHash = SHA256.HashData(content);
+            if (manifest.FormatVersion == 1)
+            {
+                content = Format1Content.Upgrade(content);
+            }
+
+            if (PlansOf(content, manifest.Structure == structure) is not { } used || !used.SetEquals(plans.Select(plan => plan.Id)))
             {
                 return null;
             }
@@ -162,7 +174,7 @@ internal sealed class ProjectFile(ScadaDbContext database, ProjectPasswords pass
                     read.Width, read.Height, image, now));
             }
 
-            return new Contents(manifest, System.Text.Encoding.UTF8.GetString(content), SHA256.HashData(content), [.. images],
+            return new Contents(manifest, System.Text.Encoding.UTF8.GetString(content), contentHash, [.. images],
                 hasPasswords ? await ReadAsync(archive, PasswordsEntry, MaxPasswordsBytes, token) : null);
         }
         catch (Exception error) when (error is InvalidDataException or JsonException or EndOfStreamException
@@ -189,7 +201,7 @@ internal sealed class ProjectFile(ScadaDbContext database, ProjectPasswords pass
         }
 
         HashSet<Guid> used = [];
-        foreach (JsonElement page in document.RootElement.GetProperty("site_pages").EnumerateArray())
+        foreach (JsonElement page in document.RootElement.GetProperty("scada_site_pages").EnumerateArray())
         {
             if (!page.TryGetProperty("plan_id", out JsonElement plan) || plan.ValueKind == JsonValueKind.Null)
             {

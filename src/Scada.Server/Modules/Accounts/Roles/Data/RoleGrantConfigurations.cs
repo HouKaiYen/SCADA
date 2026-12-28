@@ -18,7 +18,8 @@ internal sealed class RoleSubsystemGrantConfiguration : IEntityTypeConfiguration
             .HasComment("子系統代碼，合法清單由伺服器常數定義");
         grant.Property(item => item.Action).HasColumnName("action").HasMaxLength(32)
             .HasComment("動作：view、scheduleTime、scheduleTargets、schedulePublish、controlStart、controlStop、controlSetpoint");
-        grant.HasOne<AccessRole>().WithMany().HasForeignKey(item => item.RoleId).OnDelete(DeleteBehavior.Cascade);
+        grant.HasOne<AccessRole>().WithMany().HasForeignKey(item => item.RoleId).OnDelete(DeleteBehavior.Cascade)
+            .HasConstraintName("fk_role_subsystem_grants_role");
     }
 }
 
@@ -31,7 +32,8 @@ internal sealed class RoleEquipmentExceptionConfiguration : IEntityTypeConfigura
         exception.HasKey(item => new { item.RoleId, item.EquipmentId }).HasName("pk_role_equipment_exceptions");
         exception.Property(item => item.RoleId).HasColumnName("role_id").HasMaxLength(64).HasComment("角色代碼");
         exception.Property(item => item.EquipmentId).HasColumnName("equipment_id").HasComment("設備識別碼");
-        exception.HasOne<AccessRole>().WithMany().HasForeignKey(item => item.RoleId).OnDelete(DeleteBehavior.Cascade);
+        exception.HasOne<AccessRole>().WithMany().HasForeignKey(item => item.RoleId).OnDelete(DeleteBehavior.Cascade)
+            .HasConstraintName("fk_role_equipment_exceptions_role");
     }
 }
 
@@ -50,7 +52,7 @@ internal sealed class RoleEquipmentExceptionActionConfiguration : IEntityTypeCon
         action.Property(item => item.Action).HasColumnName("action").HasMaxLength(32)
             .HasComment("允許的排程或控制動作：scheduleTime、scheduleTargets、schedulePublish、controlStart、controlStop、controlSetpoint");
         action.HasOne<RoleEquipmentException>().WithMany().HasForeignKey(item => new { item.RoleId, item.EquipmentId })
-            .OnDelete(DeleteBehavior.Cascade);
+            .OnDelete(DeleteBehavior.Cascade).HasConstraintName("fk_role_equipment_exception_actions_exception");
     }
 }
 
@@ -67,6 +69,7 @@ internal sealed class RoleSwitchConfiguration : IEntityTypeConfiguration<RoleSwi
         roleSwitch.Property(item => item.RoleId).HasColumnName("role_id").HasMaxLength(64).HasComment("角色代碼");
         roleSwitch.Property(item => item.Switch).HasColumnName("switch").HasMaxLength(32)
             .HasComment("開關：automationSwitch（開關連動，含連動總開關）、loadSheddingSwitch（開關需量卸載連動）");
-        roleSwitch.HasOne<AccessRole>().WithMany().HasForeignKey(item => item.RoleId).OnDelete(DeleteBehavior.Cascade);
+        roleSwitch.HasOne<AccessRole>().WithMany().HasForeignKey(item => item.RoleId).OnDelete(DeleteBehavior.Cascade)
+            .HasConstraintName("fk_role_switches_role");
     }
 }

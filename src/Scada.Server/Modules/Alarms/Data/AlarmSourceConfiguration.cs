@@ -14,7 +14,7 @@ internal sealed class AlarmSourceConfiguration : IEntityTypeConfiguration<AlarmS
             table.HasCheckConstraint("ck_alarm_sources_threshold", "(condition IN ('above', 'below')) = (threshold IS NOT NULL)");
         });
         // 同一群組可包含一個多狀態點位的多個代碼
-        entity.HasKey(item => new { item.RuleId, item.PointId, item.ActiveValue });
+        entity.HasKey(item => new { item.RuleId, item.PointId, item.ActiveValue }).HasName("pk_alarm_sources");
         entity.Property(item => item.RuleId).HasColumnName("rule_id")
             .HasComment("警報規則識別碼");
         entity.Property(item => item.PointId).HasColumnName("point_id")
@@ -30,9 +30,11 @@ internal sealed class AlarmSourceConfiguration : IEntityTypeConfiguration<AlarmS
         entity.Property(item => item.ChangedAt).HasColumnName("changed_at")
             .HasDefaultValueSql("clock_timestamp()").ValueGeneratedOnAdd()
             .HasComment("來源建立或隨點位設定重建的時間；採集以新設定跑完一輪前不判斷此來源");
-        entity.HasIndex(item => item.PointId);
-        entity.HasOne<AlarmRule>().WithMany().HasForeignKey(item => item.RuleId).OnDelete(DeleteBehavior.Cascade);
-        entity.HasOne<Point>().WithMany().HasForeignKey(item => item.PointId).OnDelete(DeleteBehavior.NoAction);
+        entity.HasIndex(item => item.PointId).HasDatabaseName("ix_alarm_sources_point");
+        entity.HasOne<AlarmRule>().WithMany().HasForeignKey(item => item.RuleId).OnDelete(DeleteBehavior.Cascade)
+            .HasConstraintName("fk_alarm_sources_rule");
+        entity.HasOne<Point>().WithMany().HasForeignKey(item => item.PointId).OnDelete(DeleteBehavior.NoAction)
+            .HasConstraintName("fk_alarm_sources_point");
         entity.ToTable(table => table.HasComment("警報來源：規則依哪些點位判斷"));
     }
 }

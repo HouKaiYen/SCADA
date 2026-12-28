@@ -58,8 +58,8 @@ public sealed class ScheduleRunMigrationPostgresTests
             await database.Database.MigrateAsync();
 
             List<string> runs = await database.Database.SqlQueryRaw<string>("""
-                SELECT concat_ws(':', "Outcome", right("ScheduleId"::text, 1), right("PointId"::text, 2), "Kind") AS "Value"
-                FROM scada_equipment_schedule_runs ORDER BY "Outcome"
+                SELECT concat_ws(':', outcome, right(schedule_id::text, 1), right(point_id::text, 2), kind) AS "Value"
+                FROM scada_equipment_schedule_runs ORDER BY outcome
                 """).ToListAsync();
             Assert.Equal((IEnumerable<string>)["a:1:c1:control", "b:1:c1:arming", "c:2:c2:arming", "d:3:c3:arming"], runs);
         }

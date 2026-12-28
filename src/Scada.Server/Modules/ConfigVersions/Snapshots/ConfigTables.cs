@@ -9,7 +9,7 @@ internal static class ConfigTables
     public static readonly string[] Included =
     [
         // 案場
-        "site_configuration", "site_internal_networks", "site_pages", "site_subsystems", "site_subsystem_pages",
+        "scada_site_configuration", "scada_site_internal_networks", "scada_site_pages", "scada_site_subsystems", "scada_site_subsystem_pages",
         // 通訊與位址
         "scada_modbus_connections", "scada_devices", "scada_modbus_devices", "scada_bacnet_devices", "scada_points",
         "scada_modbus_points", "scada_bacnet_points", "scada_point_bindings", "scada_point_decoding",
@@ -20,7 +20,7 @@ internal static class ConfigTables
         "scada_point_states", "scada_point_placements",
         // 警報
         "scada_point_alarms", "scada_alarm_rules", "scada_alarm_sources", "scada_alarm_groups",
-        "scada_alarm_group_members", "scada_alarm_group_revision", "alarm_reactions", "alarm_reaction_revision",
+        "scada_alarm_group_members", "scada_alarm_group_revision", "scada_alarm_reactions", "scada_alarm_reaction_revision",
         // 圖控與攝影機
         "scada_graphic_settings", "scada_graphic_pages", "scada_graphic_equipment_markers", "scada_graphic_point_markers",
         "scada_cameras", "scada_elevator_cameras", "scada_equipment_alarm_cameras",
@@ -36,7 +36,7 @@ internal static class ConfigTables
     ];
 
     /// <summary>專案檔一定要有的資料表；缺少時無法判斷哪些點位與規則要保留，不可當成較舊的軟體。</summary>
-    public static readonly string[] Essential = ["site_pages", "scada_points", "scada_alarm_rules"];
+    public static readonly string[] Essential = ["scada_site_pages", "scada_points", "scada_alarm_rules"];
 
     /// <summary>不隨版本改變的資料表與原因。</summary>
     public static readonly IReadOnlyDictionary<string, string> Excluded = new Dictionary<string, string>
@@ -51,7 +51,7 @@ internal static class ConfigTables
         ["scada_device_categories"] = "系統內建清單",
         ["scada_config_versions"] = "版本本身",
         ["scada_config_version_plans"] = "版本本身",
-        ["site_plans"] = "圖檔上傳後不會改變，版本只記錄用到哪幾張並保留圖檔",
+        ["scada_site_plans"] = "圖檔上傳後不會改變，版本只記錄用到哪幾張並保留圖檔",
         ["scada_audit_events"] = "稽核紀錄",
         ["scada_point_samples"] = "歷史讀值",
         ["scada_settings_changes"] = "變更記號，由資料庫自動寫入",

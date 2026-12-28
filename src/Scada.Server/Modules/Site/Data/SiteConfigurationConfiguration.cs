@@ -7,7 +7,7 @@ internal sealed class SiteConfigurationConfiguration : IEntityTypeConfiguration<
 {
     public void Configure(EntityTypeBuilder<SiteConfiguration> entity)
     {
-        entity.ToTable("site_configuration", table =>
+        entity.ToTable("scada_site_configuration", table =>
         {
             table.HasComment("案場配置的版本（單列），整份頁面與子系統設定儲存時遞增");
             table.HasCheckConstraint("ck_site_configuration_singleton", "singleton");

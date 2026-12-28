@@ -8,7 +8,7 @@ internal sealed class AccessRoleConfiguration : IEntityTypeConfiguration<AccessR
     public void Configure(EntityTypeBuilder<AccessRole> role)
     {
         role.ToTable("scada_roles");
-        role.HasKey(item => item.Id);
+        role.HasKey(item => item.Id).HasName("pk_roles");
         role.Property(item => item.Id).HasColumnName("id").HasMaxLength(64)
             .HasComment("角色代碼");
         role.Property(item => item.Name).HasColumnName("name").HasMaxLength(160)

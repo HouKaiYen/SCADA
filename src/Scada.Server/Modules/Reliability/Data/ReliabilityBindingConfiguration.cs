@@ -10,7 +10,7 @@ internal sealed class ReliabilityBindingConfiguration : IEntityTypeConfiguration
     {
         entity.ToTable("scada_reliability_bindings", table =>
             table.HasCheckConstraint("scada_reliability_valid_for_check", "valid_for_seconds BETWEEN 1 AND 86400"));
-        entity.HasKey(binding => new { binding.EquipmentId, binding.EffectiveAt });
+        entity.HasKey(binding => new { binding.EquipmentId, binding.EffectiveAt }).HasName("pk_reliability_bindings");
         entity.Property(binding => binding.EquipmentId).HasColumnName("equipment_id")
             .HasComment("設備識別碼");
         entity.Property(binding => binding.EffectiveAt).HasColumnName("effective_at")

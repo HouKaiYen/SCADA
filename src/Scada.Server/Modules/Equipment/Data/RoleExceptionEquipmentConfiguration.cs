@@ -8,5 +8,6 @@ namespace Scada.Server.Modules.Equipment;
 internal sealed class RoleExceptionEquipmentConfiguration : IEntityTypeConfiguration<RoleEquipmentException>
 {
     public void Configure(EntityTypeBuilder<RoleEquipmentException> exception) =>
-        exception.HasOne<EquipmentItem>().WithMany().HasForeignKey(item => item.EquipmentId).OnDelete(DeleteBehavior.Cascade);
+        exception.HasOne<EquipmentItem>().WithMany().HasForeignKey(item => item.EquipmentId).OnDelete(DeleteBehavior.Cascade)
+            .HasConstraintName("fk_role_equipment_exceptions_equipment");
 }

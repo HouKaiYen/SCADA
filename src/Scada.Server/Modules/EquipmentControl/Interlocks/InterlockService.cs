@@ -146,7 +146,7 @@ internal sealed class InterlockService(ScadaDbContext database, InterlockTargetR
         await using IDbContextTransaction transaction = await database.Database.BeginTransactionAsync(token);
         // 鎖住連動規則：提交前背景工作無法再為它新增警報規則
         EquipmentInterlockRule? rule = await database.Set<EquipmentInterlockRule>()
-            .FromSql($"""SELECT * FROM scada_equipment_interlock_rules WHERE "Id" = {id} FOR UPDATE""")
+            .FromSql($"""SELECT * FROM scada_equipment_interlock_rules WHERE id = {id} FOR UPDATE""")
             .SingleOrDefaultAsync(token);
         if (rule is null)
         {

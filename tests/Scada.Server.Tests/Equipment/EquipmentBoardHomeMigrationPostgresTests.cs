@@ -12,7 +12,7 @@ public sealed class EquipmentBoardHomeMigrationPostgresTests
     private const string BeforeMigration = "20261225072545_ConfigVersionPlans";
 
     private const string Equipment = """
-        SELECT name || ':' || coalesce((SELECT name FROM site_pages WHERE id = page_id), '-') AS "Value"
+        SELECT name || ':' || coalesce((SELECT name FROM scada_site_pages WHERE id = page_id), '-') AS "Value"
         FROM scada_equipment ORDER BY name
         """;
 

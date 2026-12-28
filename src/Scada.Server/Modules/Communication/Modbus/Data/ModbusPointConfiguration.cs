@@ -10,9 +10,9 @@ internal sealed class ModbusPointConfiguration : IEntityTypeConfiguration<Modbus
     {
         entity.ToTable("scada_modbus_points", table => table.HasCheckConstraint("ck_modbus_point_address",
             "area IN ('coil', 'discreteInput', 'inputRegister', 'holdingRegister') AND address BETWEEN 0 AND 65535"));
-        entity.HasKey(item => item.PointId);
+        entity.HasKey(item => item.PointId).HasName("pk_modbus_points");
         entity.HasOne<Point>().WithOne().HasForeignKey<ModbusPoint>(item => item.PointId)
-            .OnDelete(DeleteBehavior.NoAction);
+            .OnDelete(DeleteBehavior.NoAction).HasConstraintName("fk_modbus_points_point");
         entity.Property(item => item.PointId).HasColumnName("point_id").ValueGeneratedNever()
             .HasComment("點位識別碼（對應 scada_points）");
         entity.Property(item => item.Area).HasColumnName("area")

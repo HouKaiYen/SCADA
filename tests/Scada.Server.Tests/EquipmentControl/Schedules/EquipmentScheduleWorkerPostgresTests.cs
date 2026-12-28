@@ -108,7 +108,7 @@ public sealed class EquipmentScheduleWorkerPostgresTests
         Control control = new()
         {
             OnExecute = request => request.ScheduleId == deletedWhileSending
-                ? ExecuteAsync(connection, $"DELETE FROM scada_managed_schedules WHERE \"Id\" = '{deletedWhileSending}'")
+                ? ExecuteAsync(connection, $"DELETE FROM scada_managed_schedules WHERE id = '{deletedWhileSending}'")
                 : Task.CompletedTask
         };
         Clock clock = new(start);
@@ -124,7 +124,7 @@ public sealed class EquipmentScheduleWorkerPostgresTests
 
         // 執行紀錄：排程、點位、種類與是否記下控制紀錄
         async Task<List<string>> RunsAsync() => await database.Database.SqlQueryRaw<string>("""
-            SELECT concat_ws(':', "ScheduleId", "PointId", "Kind", "Outcome", ("CommandId" IS NOT NULL)::int) AS "Value"
+            SELECT concat_ws(':', schedule_id, point_id, kind, outcome, (command_id IS NOT NULL)::int) AS "Value"
             FROM scada_equipment_schedule_runs
             """).ToListAsync(token);
 
@@ -136,7 +136,7 @@ public sealed class EquipmentScheduleWorkerPostgresTests
             await using (NpgsqlTransaction transaction = await deleting.BeginTransactionAsync(token))
             {
                 await using NpgsqlCommand delete = new(
-                    $"DELETE FROM scada_managed_schedules WHERE \"Id\" = '{deletedBeforeClaim}'", deleting, transaction);
+                    $"DELETE FROM scada_managed_schedules WHERE id = '{deletedBeforeClaim}'", deleting, transaction);
                 await delete.ExecuteNonQueryAsync(token);
                 clock.Now = due.AddSeconds(30);
                 await Task.Delay(1500, token);

@@ -50,7 +50,7 @@ public sealed class SiteSchemaPostgresTests
 
         int deleted = 0;
         PostgresException error = await Assert.ThrowsAsync<PostgresException>(async () =>
-            deleted = await database.Database.ExecuteSqlAsync($"DELETE FROM site_pages WHERE id = {pageId}"));
+            deleted = await database.Database.ExecuteSqlAsync($"DELETE FROM scada_site_pages WHERE id = {pageId}"));
         Assert.Equal(PostgresErrorCodes.RestrictViolation, error.SqlState);
         Assert.Equal(0, deleted);
     }

@@ -8,14 +8,14 @@ internal sealed class PointDecodingConfigurationConfiguration : IEntityTypeConfi
     public void Configure(EntityTypeBuilder<PointDecodingConfiguration> entity)
     {
         entity.ToTable("scada_point_decoding", table => table.HasComment("點位解碼規則：由原始點位換算出此點位的值"));
-        entity.HasKey(item => item.PointId);
+        entity.HasKey(item => item.PointId).HasName("pk_point_decoding");
         entity.Property(item => item.PointId).HasColumnName("point_id").ValueGeneratedNever()
             .HasComment("點位識別碼（解碼後的點位）");
         entity.Property(item => item.Revision).HasColumnName("revision").IsConcurrencyToken()
             .HasComment("修訂號，儲存時比對以偵測多人同時修改");
         entity.Property(item => item.Definition).HasColumnName("definition").HasColumnType("jsonb")
             .HasComment("解碼參數（模式、格式、字組順序、位元等）；來源位址另存 scada_point_decoding_sources");
-        entity.HasOne<Point>().WithMany().HasForeignKey(item => item.PointId);
+        entity.HasOne<Point>().WithMany().HasForeignKey(item => item.PointId).HasConstraintName("fk_point_decoding_point");
         // 來源隨解碼設定一起讀寫與刪除（owned），被引用的原始點位不可刪除
         entity.OwnsMany(item => item.Sources, source =>
         {

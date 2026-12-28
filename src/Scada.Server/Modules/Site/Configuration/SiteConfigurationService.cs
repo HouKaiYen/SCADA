@@ -54,7 +54,7 @@ internal sealed class SiteConfigurationService(ScadaDbContext database, ISiteEqu
 
         await using IDbContextTransaction transaction = await database.Database.BeginTransactionAsync(token);
         int current = await database.Database
-            .SqlQuery<int>($"SELECT revision AS \"Value\" FROM site_configuration WHERE singleton FOR UPDATE")
+            .SqlQuery<int>($"SELECT revision AS \"Value\" FROM scada_site_configuration WHERE singleton FOR UPDATE")
             .SingleAsync(token);
         if (current != revision || revision == int.MaxValue)
         {

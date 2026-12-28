@@ -150,9 +150,9 @@ internal sealed partial class EquipmentScheduleWorker(IServiceScopeFactory scope
         string[] kinds = [.. targets.Select(target => target.Kind)];
         List<PreviousRun> runs = await database.Database.SqlQuery<PreviousRun>($"""
             SELECT chosen.schedule_id AS "ScheduleId", chosen.point_id AS "PointId", chosen.kind AS "Kind",
-                (SELECT max(run."ScheduledAt") FROM scada_equipment_schedule_runs AS run
-                    WHERE run."ScheduleId" = chosen.schedule_id AND run."PointId" = chosen.point_id
-                        AND run."Kind" = chosen.kind) AS "At"
+                (SELECT max(run.scheduled_at) FROM scada_equipment_schedule_runs AS run
+                    WHERE run.schedule_id = chosen.schedule_id AND run.point_id = chosen.point_id
+                        AND run.kind = chosen.kind) AS "At"
             FROM unnest({scheduleIds}, {pointIds}, {kinds}) AS chosen(schedule_id, point_id, kind)
             """).ToListAsync(token);
         return runs.ToDictionary(run => new RunTarget(run.ScheduleId, run.PointId, run.Kind), run => run.At);

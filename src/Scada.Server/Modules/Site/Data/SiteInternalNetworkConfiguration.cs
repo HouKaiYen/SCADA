@@ -7,7 +7,7 @@ internal sealed class SiteInternalNetworkConfiguration : IEntityTypeConfiguratio
 {
     public void Configure(EntityTypeBuilder<SiteInternalNetwork> entity)
     {
-        entity.ToTable("site_internal_networks", table =>
+        entity.ToTable("scada_site_internal_networks", table =>
             table.HasComment("免登入查看的內部網段與排除位址；沒有任何未排除的網段時所有人都要登入"));
         entity.HasKey(item => item.Network).HasName("pk_site_internal_networks");
         entity.Property(item => item.Network).HasColumnName("network").HasMaxLength(18)

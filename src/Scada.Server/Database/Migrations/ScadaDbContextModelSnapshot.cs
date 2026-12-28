@@ -82,7 +82,8 @@ namespace Scada.Server.Database.Migrations
                     b.HasKey("Username")
                         .HasName("scada_accounts_pkey");
 
-                    b.HasIndex("Role");
+                    b.HasIndex("Role")
+                        .HasDatabaseName("ix_accounts_role");
 
                     b.ToTable("scada_accounts", null, t =>
                         {
@@ -110,7 +111,8 @@ namespace Scada.Server.Database.Migrations
                         .HasColumnName("name")
                         .HasComment("角色名稱");
 
-                    b.HasKey("Id");
+                    b.HasKey("Id")
+                        .HasName("pk_roles");
 
                     b.ToTable("scada_roles", null, t =>
                         {
@@ -249,354 +251,6 @@ namespace Scada.Server.Database.Migrations
                             t.HasComment("角色的全案場開關權限（開關連動、開關需量卸載連動），不屬於任何子系統");
 
                             t.HasCheckConstraint("ck_role_switches_switch", "switch IN ('automationSwitch', 'loadSheddingSwitch')");
-                        });
-                });
-
-            modelBuilder.Entity("Scada.Server.Modules.Communication.Bacnet.BacnetDevice", b =>
-                {
-                    b.Property<Guid>("DeviceId")
-                        .HasColumnType("uuid")
-                        .HasColumnName("device_id")
-                        .HasComment("設備識別碼（對應 scada_devices）");
-
-                    b.Property<IPAddress>("Address")
-                        .IsRequired()
-                        .HasColumnType("inet")
-                        .HasColumnName("address")
-                        .HasComment("IPv4 位址");
-
-                    b.Property<bool>("Enabled")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("boolean")
-                        .HasDefaultValue(true)
-                        .HasColumnName("enabled")
-                        .HasComment("是否啟用輪詢；停用時採集不讀取此設備，其點位品質為已停用");
-
-                    b.Property<int>("Port")
-                        .HasColumnType("integer")
-                        .HasColumnName("port")
-                        .HasComment("UDP 埠號，1–65535");
-
-                    b.Property<int>("RoundPauseMs")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("integer")
-                        .HasDefaultValue(100)
-                        .HasColumnName("round_pause_ms")
-                        .HasComment("每輪讀完後的休息時間（毫秒），0–60000；0 為立即再讀");
-
-                    b.HasKey("DeviceId");
-
-                    b.ToTable("scada_bacnet_devices", null, t =>
-                        {
-                            t.HasComment("BACnet/IP 設備的連線位址");
-
-                            t.HasCheckConstraint("ck_bacnet_device_round_pause", "round_pause_ms BETWEEN 0 AND 60000");
-
-                            t.HasCheckConstraint("ck_bacnet_ip_endpoint", "family(address) = 4 AND masklen(address) = 32 AND port BETWEEN 1 AND 65535");
-                        });
-                });
-
-            modelBuilder.Entity("Scada.Server.Modules.Communication.Bacnet.BacnetPoint", b =>
-                {
-                    b.Property<Guid>("PointId")
-                        .HasColumnType("uuid")
-                        .HasColumnName("point_id")
-                        .HasComment("點位識別碼（對應 scada_points）");
-
-                    b.Property<int>("ObjectInstance")
-                        .HasColumnType("integer")
-                        .HasColumnName("object_instance")
-                        .HasComment("BACnet 物件編號");
-
-                    b.Property<int>("ObjectType")
-                        .HasColumnType("integer")
-                        .HasColumnName("object_type")
-                        .HasComment("BACnet 物件類型代碼");
-
-                    b.Property<int>("PropertyId")
-                        .HasColumnType("integer")
-                        .HasColumnName("property_id")
-                        .HasComment("BACnet 屬性代碼");
-
-                    b.HasKey("PointId");
-
-                    b.ToTable("scada_bacnet_points", null, t =>
-                        {
-                            t.HasComment("BACnet 點位對應的物件與屬性");
-
-                            t.HasCheckConstraint("ck_bacnet_object_property", "object_type BETWEEN 0 AND 1023 AND object_instance BETWEEN 0 AND 4194302 AND property_id BETWEEN 0 AND 4194303");
-                        });
-                });
-
-            modelBuilder.Entity("Scada.Server.Modules.Points.PointDecodingConfiguration", b =>
-                {
-                    b.Property<Guid>("PointId")
-                        .HasColumnType("uuid")
-                        .HasColumnName("point_id")
-                        .HasComment("點位識別碼（解碼後的點位）");
-
-                    b.Property<string>("Definition")
-                        .IsRequired()
-                        .HasColumnType("jsonb")
-                        .HasColumnName("definition")
-                        .HasComment("解碼參數（模式、格式、字組順序、位元等）；來源位址另存 scada_point_decoding_sources");
-
-                    b.Property<int>("Revision")
-                        .IsConcurrencyToken()
-                        .HasColumnType("integer")
-                        .HasColumnName("revision")
-                        .HasComment("修訂號，儲存時比對以偵測多人同時修改");
-
-                    b.HasKey("PointId");
-
-                    b.ToTable("scada_point_decoding", null, t =>
-                        {
-                            t.HasComment("點位解碼規則：由原始點位換算出此點位的值");
-                        });
-                });
-
-            modelBuilder.Entity("Scada.Server.Modules.Communication.Modbus.ModbusConnection", b =>
-                {
-                    b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("uuid")
-                        .HasColumnName("id")
-                        .HasComment("連線識別碼");
-
-                    b.Property<int?>("BaudRate")
-                        .HasColumnType("integer")
-                        .HasColumnName("baud_rate")
-                        .HasComment("RTU 鮑率");
-
-                    b.Property<int?>("DataBits")
-                        .HasColumnType("integer")
-                        .HasColumnName("data_bits")
-                        .HasComment("RTU 資料位元數");
-
-                    b.Property<bool>("Enabled")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("boolean")
-                        .HasDefaultValue(true)
-                        .HasColumnName("enabled")
-                        .HasComment("是否啟用輪詢；停用時採集不讀取此連線下任何站號，其點位品質為已停用");
-
-                    b.Property<string>("Host")
-                        .HasColumnType("text")
-                        .HasColumnName("host")
-                        .HasComment("TCP 主機位址（rtu 時為空）");
-
-                    b.Property<string>("Parity")
-                        .HasColumnType("text")
-                        .HasColumnName("parity")
-                        .HasComment("RTU 同位檢查");
-
-                    b.Property<int?>("Port")
-                        .HasColumnType("integer")
-                        .HasColumnName("port")
-                        .HasComment("TCP 埠號（rtu 時為空）");
-
-                    b.Property<int>("RequestPauseMs")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("integer")
-                        .HasDefaultValue(0)
-                        .HasColumnName("request_pause_ms")
-                        .HasComment("前一次詢問結束到下一次詢問之間至少隔多久（毫秒），0–5000；0 為不等待");
-
-                    b.Property<int>("Retries")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("integer")
-                        .HasDefaultValue(1)
-                        .HasColumnName("retries")
-                        .HasComment("逾時後的重試次數，0–5");
-
-                    b.Property<int>("RetryAfterSeconds")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("integer")
-                        .HasDefaultValue(10)
-                        .HasColumnName("retry_after_sec")
-                        .HasComment("同線還有其他設備正常時，斷線的設備隔多久再試（秒），1–3600");
-
-                    b.Property<int>("RoundPauseMs")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("integer")
-                        .HasDefaultValue(100)
-                        .HasColumnName("round_pause_ms")
-                        .HasComment("每輪讀完後的休息時間（毫秒），0–60000；0 為立即再讀");
-
-                    b.Property<string>("SerialPort")
-                        .HasColumnType("text")
-                        .HasColumnName("serial_port")
-                        .HasComment("RTU 序列埠名稱，例如 COM3（tcp 時為空）");
-
-                    b.Property<int?>("StopBits")
-                        .HasColumnType("integer")
-                        .HasColumnName("stop_bits")
-                        .HasComment("RTU 停止位元數");
-
-                    b.Property<int>("TimeoutMs")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("integer")
-                        .HasDefaultValue(1000)
-                        .HasColumnName("timeout_ms")
-                        .HasComment("等待回應的逾時（毫秒），100–10000");
-
-                    b.Property<string>("Transport")
-                        .IsRequired()
-                        .HasColumnType("text")
-                        .HasColumnName("transport")
-                        .HasComment("傳輸方式：tcp 或 rtu");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("SerialPort")
-                        .IsUnique();
-
-                    b.HasIndex("Host", "Port")
-                        .IsUnique()
-                        .HasDatabaseName("ux_modbus_connections_tcp_endpoint")
-                        .HasFilter("transport = 'tcp'");
-
-                    b.ToTable("scada_modbus_connections", null, t =>
-                        {
-                            t.HasComment("Modbus 連線：TCP 主機或 RTU 序列埠");
-
-                            t.HasCheckConstraint("ck_modbus_connection_parameters", "(transport = 'tcp' AND host IS NOT NULL AND btrim(host) <> ''\r\n    AND port IS NOT NULL AND port BETWEEN 1 AND 65535\r\n    AND serial_port IS NULL AND baud_rate IS NULL AND data_bits IS NULL\r\n    AND parity IS NULL AND stop_bits IS NULL)\r\nOR\r\n(transport = 'rtu' AND host IS NULL AND port IS NULL\r\n    AND serial_port IS NOT NULL AND serial_port ~ '^COM[1-9][0-9]*$'\r\n    AND baud_rate IS NOT NULL AND baud_rate > 0 AND data_bits = 8 AND data_bits IS NOT NULL\r\n    AND parity IS NOT NULL AND parity IN ('none', 'even', 'odd')\r\n    AND stop_bits IS NOT NULL AND stop_bits IN (1, 2))");
-
-                            t.HasCheckConstraint("ck_modbus_connection_request_pause", "request_pause_ms BETWEEN 0 AND 5000");
-
-                            t.HasCheckConstraint("ck_modbus_connection_retries", "retries BETWEEN 0 AND 5");
-
-                            t.HasCheckConstraint("ck_modbus_connection_retry_after", "retry_after_sec BETWEEN 1 AND 3600");
-
-                            t.HasCheckConstraint("ck_modbus_connection_round_pause", "round_pause_ms BETWEEN 0 AND 60000");
-
-                            t.HasCheckConstraint("ck_modbus_connection_timeout", "timeout_ms BETWEEN 100 AND 10000");
-                        });
-                });
-
-            modelBuilder.Entity("Scada.Server.Modules.Communication.Modbus.ModbusDevice", b =>
-                {
-                    b.Property<Guid>("DeviceId")
-                        .HasColumnType("uuid")
-                        .HasColumnName("device_id")
-                        .HasComment("設備識別碼（對應 scada_devices）");
-
-                    b.Property<int?>("CoilBlock")
-                        .HasColumnType("integer")
-                        .HasColumnName("coil_block")
-                        .HasComment("批次讀取每次最多的線圈與接點數（1–2000），空值使用預設 512");
-
-                    b.Property<Guid>("ConnectionId")
-                        .HasColumnType("uuid")
-                        .HasColumnName("connection_id")
-                        .HasComment("連線識別碼");
-
-                    b.Property<bool>("Enabled")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("boolean")
-                        .HasDefaultValue(true)
-                        .HasColumnName("enabled")
-                        .HasComment("是否啟用輪詢；停用時採集不讀取此站號，其點位品質為已停用");
-
-                    b.Property<int?>("RegisterBlock")
-                        .HasColumnType("integer")
-                        .HasColumnName("register_block")
-                        .HasComment("批次讀取每次最多的暫存器數（1–125），空值使用預設 64");
-
-                    b.Property<string>("Transport")
-                        .IsRequired()
-                        .HasColumnType("text")
-                        .HasColumnName("transport")
-                        .HasComment("傳輸方式，與連線相同，用於檢查 Unit ID 範圍");
-
-                    b.Property<int>("UnitId")
-                        .HasColumnType("integer")
-                        .HasColumnName("unit_id")
-                        .HasComment("Modbus Unit ID（站號）");
-
-                    b.HasKey("DeviceId");
-
-                    b.HasIndex("ConnectionId", "UnitId")
-                        .IsUnique();
-
-                    b.ToTable("scada_modbus_devices", null, t =>
-                        {
-                            t.HasComment("Modbus 站號：設備所用的連線與 Unit ID");
-
-                            t.HasCheckConstraint("ck_modbus_device_coil_block", "coil_block BETWEEN 1 AND 2000");
-
-                            t.HasCheckConstraint("ck_modbus_device_register_block", "register_block BETWEEN 1 AND 125");
-
-                            t.HasCheckConstraint("ck_modbus_device_unit_id", "(transport = 'tcp' AND unit_id BETWEEN 0 AND 255) OR (transport = 'rtu' AND unit_id BETWEEN 1 AND 247)");
-                        });
-                });
-
-            modelBuilder.Entity("Scada.Server.Modules.Communication.Modbus.ModbusPoint", b =>
-                {
-                    b.Property<Guid>("PointId")
-                        .HasColumnType("uuid")
-                        .HasColumnName("point_id")
-                        .HasComment("點位識別碼（對應 scada_points）");
-
-                    b.Property<int>("Address")
-                        .HasColumnType("integer")
-                        .HasColumnName("address")
-                        .HasComment("位址，0 起算，0–65535");
-
-                    b.Property<string>("Area")
-                        .IsRequired()
-                        .HasColumnType("text")
-                        .HasColumnName("area")
-                        .HasComment("位址區：coil、discreteInput、inputRegister、holdingRegister");
-
-                    b.HasKey("PointId");
-
-                    b.ToTable("scada_modbus_points", null, t =>
-                        {
-                            t.HasComment("Modbus 點位位址");
-
-                            t.HasCheckConstraint("ck_modbus_point_address", "area IN ('coil', 'discreteInput', 'inputRegister', 'holdingRegister') AND address BETWEEN 0 AND 65535");
-                        });
-                });
-
-            modelBuilder.Entity("Scada.Server.Modules.Points.PointSample", b =>
-                {
-                    b.Property<Guid>("PointId")
-                        .HasColumnType("uuid")
-                        .HasColumnName("point_id")
-                        .HasComment("點位識別碼");
-
-                    b.Property<DateTime>("SampledAt")
-                        .HasColumnType("timestamp with time zone")
-                        .HasColumnName("sampled_at")
-                        .HasComment("取樣時間");
-
-                    b.Property<bool>("CurrentOnly")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("boolean")
-                        .HasDefaultValue(false)
-                        .HasColumnName("current_only")
-                        .HasComment("僅供目前值：水電表未達儲存週期或變化門檻的讀值，下一筆寫入時刪除");
-
-                    b.Property<string>("Quality")
-                        .IsRequired()
-                        .HasColumnType("text")
-                        .HasColumnName("quality")
-                        .HasComment("資料品質：good 正常、communicationLost 通訊中斷、indeterminate 無法判定、disabled 已停用");
-
-                    b.Property<double?>("Value")
-                        .HasColumnType("double precision")
-                        .HasColumnName("value")
-                        .HasComment("取樣值；品質不是 good 時為空");
-
-                    b.HasKey("PointId", "SampledAt")
-                        .HasName("scada_point_samples_pkey");
-
-                    b.ToTable("scada_point_samples", null, t =>
-                        {
-                            t.HasComment("點位取樣歷史");
-
-                            t.HasCheckConstraint("scada_point_samples_quality_check", "(quality = 'good' AND value IS NOT NULL) OR (quality IN ('communicationLost', 'indeterminate', 'disabled') AND value IS NULL)");
                         });
                 });
 
@@ -742,17 +396,22 @@ namespace Scada.Server.Database.Migrations
                         .HasColumnName("triggered_point_ids")
                         .HasComment("觸發此事件的點位識別碼");
 
-                    b.HasKey("Id");
+                    b.HasKey("Id")
+                        .HasName("pk_alarm_events");
 
-                    b.HasIndex("EquipmentId");
+                    b.HasIndex("EquipmentId")
+                        .HasDatabaseName("ix_alarm_events_equipment");
 
-                    b.HasIndex("PageId");
+                    b.HasIndex("PageId")
+                        .HasDatabaseName("ix_alarm_events_page");
 
                     b.HasIndex("RuleId")
                         .IsUnique()
+                        .HasDatabaseName("ux_alarm_events_active_rule")
                         .HasFilter("recovered_at IS NULL");
 
-                    b.HasIndex("RaisedAt", "Id");
+                    b.HasIndex("RaisedAt", "Id")
+                        .HasDatabaseName("ix_alarm_events_raised_at");
 
                     b.HasIndex(new[] { "RaisedAt" }, "ix_scada_alarm_events_open")
                         .HasFilter("recovered_at IS NULL OR acknowledged_at IS NULL");
@@ -898,7 +557,7 @@ namespace Scada.Server.Database.Migrations
                     b.HasKey("Level")
                         .HasName("pk_alarm_reactions");
 
-                    b.ToTable("alarm_reactions", null, t =>
+                    b.ToTable("scada_alarm_reactions", null, t =>
                         {
                             t.HasComment("各警報等級發生時監控畫面的反應，全案場共用，固定三列");
 
@@ -947,7 +606,7 @@ namespace Scada.Server.Database.Migrations
                     b.HasKey("Singleton")
                         .HasName("pk_alarm_reaction_revision");
 
-                    b.ToTable("alarm_reaction_revision", null, t =>
+                    b.ToTable("scada_alarm_reaction_revision", null, t =>
                         {
                             t.HasComment("警報反應設定的版本（單列），整份儲存時遞增");
 
@@ -1016,7 +675,8 @@ namespace Scada.Server.Database.Migrations
                         .HasColumnName("priority")
                         .HasComment("優先級 1–5，1 最高");
 
-                    b.HasKey("Id");
+                    b.HasKey("Id")
+                        .HasName("pk_alarm_rules");
 
                     b.HasIndex("OriginPointId", "OriginCode")
                         .IsUnique()
@@ -1080,9 +740,11 @@ namespace Scada.Server.Database.Migrations
                         .HasColumnName("threshold")
                         .HasComment("門檻值；above／below 必填，equals 必須為空");
 
-                    b.HasKey("RuleId", "PointId", "ActiveValue");
+                    b.HasKey("RuleId", "PointId", "ActiveValue")
+                        .HasName("pk_alarm_sources");
 
-                    b.HasIndex("PointId");
+                    b.HasIndex("PointId")
+                        .HasDatabaseName("ix_alarm_sources_point");
 
                     b.ToTable("scada_alarm_sources", null, t =>
                         {
@@ -1099,53 +761,65 @@ namespace Scada.Server.Database.Migrations
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid")
+                        .HasColumnName("id")
                         .HasComment("紀錄識別碼");
 
                     b.Property<string>("Actor")
                         .IsRequired()
                         .HasColumnType("text")
+                        .HasColumnName("actor")
                         .HasComment("操作者帳號");
 
                     b.Property<DateTimeOffset>("OccurredAt")
                         .HasColumnType("timestamp with time zone")
+                        .HasColumnName("occurred_at")
                         .HasComment("發生時間");
 
                     b.Property<string>("Operation")
                         .IsRequired()
                         .HasColumnType("text")
+                        .HasColumnName("operation")
                         .HasComment("操作名稱");
 
                     b.Property<string>("SourceIp")
                         .HasMaxLength(45)
                         .HasColumnType("character varying(45)")
+                        .HasColumnName("source_ip")
                         .HasComment("來源 IP，取自連線的遠端位址，不採信 X-Forwarded-For；伺服器自身寫入的紀錄為空");
 
                     b.Property<int>("StatusCode")
                         .HasColumnType("integer")
+                        .HasColumnName("status_code")
                         .HasComment("處理結果的 HTTP 狀態碼");
 
                     b.Property<string>("Summary")
                         .HasMaxLength(512)
                         .HasColumnType("character varying(512)")
+                        .HasColumnName("summary")
                         .HasComment("變更摘要，例如排程時間由幾點改成幾點；沒有時為空值");
 
                     b.Property<string>("Target")
                         .HasColumnType("text")
+                        .HasColumnName("target")
                         .HasComment("操作對象");
 
                     b.Property<string>("TargetName")
                         .HasMaxLength(256)
                         .HasColumnType("character varying(256)")
+                        .HasColumnName("target_name")
                         .HasComment("操作當時的對象名稱，只在對象已刪除時顯示；較早的紀錄為空值");
 
                     b.Property<string>("UserAgent")
                         .HasMaxLength(512)
                         .HasColumnType("character varying(512)")
+                        .HasColumnName("user_agent")
                         .HasComment("瀏覽器資訊（User-Agent），最多 512 字元；伺服器自身寫入的紀錄為空");
 
-                    b.HasKey("Id");
+                    b.HasKey("Id")
+                        .HasName("pk_audit_events");
 
-                    b.HasIndex("OccurredAt");
+                    b.HasIndex("OccurredAt")
+                        .HasDatabaseName("ix_audit_events_occurred_at");
 
                     b.ToTable("scada_audit_events", null, t =>
                         {
@@ -1291,6 +965,296 @@ namespace Scada.Server.Database.Migrations
                             t.HasComment("電梯的車廂監視器");
 
                             t.HasCheckConstraint("ck_elevator_cameras_source", "url IS NOT NULL OR (username IS NULL AND protected_password IS NULL)");
+                        });
+                });
+
+            modelBuilder.Entity("Scada.Server.Modules.Communication.Bacnet.BacnetDevice", b =>
+                {
+                    b.Property<Guid>("DeviceId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("device_id")
+                        .HasComment("設備識別碼（對應 scada_devices）");
+
+                    b.Property<IPAddress>("Address")
+                        .IsRequired()
+                        .HasColumnType("inet")
+                        .HasColumnName("address")
+                        .HasComment("IPv4 位址");
+
+                    b.Property<bool>("Enabled")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(true)
+                        .HasColumnName("enabled")
+                        .HasComment("是否啟用輪詢；停用時採集不讀取此設備，其點位品質為已停用");
+
+                    b.Property<int>("Port")
+                        .HasColumnType("integer")
+                        .HasColumnName("port")
+                        .HasComment("UDP 埠號，1–65535");
+
+                    b.Property<int>("RoundPauseMs")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(100)
+                        .HasColumnName("round_pause_ms")
+                        .HasComment("每輪讀完後的休息時間（毫秒），0–60000；0 為立即再讀");
+
+                    b.HasKey("DeviceId")
+                        .HasName("pk_bacnet_devices");
+
+                    b.ToTable("scada_bacnet_devices", null, t =>
+                        {
+                            t.HasComment("BACnet/IP 設備的連線位址");
+
+                            t.HasCheckConstraint("ck_bacnet_device_round_pause", "round_pause_ms BETWEEN 0 AND 60000");
+
+                            t.HasCheckConstraint("ck_bacnet_ip_endpoint", "family(address) = 4 AND masklen(address) = 32 AND port BETWEEN 1 AND 65535");
+                        });
+                });
+
+            modelBuilder.Entity("Scada.Server.Modules.Communication.Bacnet.BacnetPoint", b =>
+                {
+                    b.Property<Guid>("PointId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("point_id")
+                        .HasComment("點位識別碼（對應 scada_points）");
+
+                    b.Property<int>("ObjectInstance")
+                        .HasColumnType("integer")
+                        .HasColumnName("object_instance")
+                        .HasComment("BACnet 物件編號");
+
+                    b.Property<int>("ObjectType")
+                        .HasColumnType("integer")
+                        .HasColumnName("object_type")
+                        .HasComment("BACnet 物件類型代碼");
+
+                    b.Property<int>("PropertyId")
+                        .HasColumnType("integer")
+                        .HasColumnName("property_id")
+                        .HasComment("BACnet 屬性代碼");
+
+                    b.HasKey("PointId")
+                        .HasName("pk_bacnet_points");
+
+                    b.ToTable("scada_bacnet_points", null, t =>
+                        {
+                            t.HasComment("BACnet 點位對應的物件與屬性");
+
+                            t.HasCheckConstraint("ck_bacnet_object_property", "object_type BETWEEN 0 AND 1023 AND object_instance BETWEEN 0 AND 4194302 AND property_id BETWEEN 0 AND 4194303");
+                        });
+                });
+
+            modelBuilder.Entity("Scada.Server.Modules.Communication.Modbus.ModbusConnection", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id")
+                        .HasComment("連線識別碼");
+
+                    b.Property<int?>("BaudRate")
+                        .HasColumnType("integer")
+                        .HasColumnName("baud_rate")
+                        .HasComment("RTU 鮑率");
+
+                    b.Property<int?>("DataBits")
+                        .HasColumnType("integer")
+                        .HasColumnName("data_bits")
+                        .HasComment("RTU 資料位元數");
+
+                    b.Property<bool>("Enabled")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(true)
+                        .HasColumnName("enabled")
+                        .HasComment("是否啟用輪詢；停用時採集不讀取此連線下任何站號，其點位品質為已停用");
+
+                    b.Property<string>("Host")
+                        .HasColumnType("text")
+                        .HasColumnName("host")
+                        .HasComment("TCP 主機位址（rtu 時為空）");
+
+                    b.Property<string>("Parity")
+                        .HasColumnType("text")
+                        .HasColumnName("parity")
+                        .HasComment("RTU 同位檢查");
+
+                    b.Property<int?>("Port")
+                        .HasColumnType("integer")
+                        .HasColumnName("port")
+                        .HasComment("TCP 埠號（rtu 時為空）");
+
+                    b.Property<int>("RequestPauseMs")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(0)
+                        .HasColumnName("request_pause_ms")
+                        .HasComment("前一次詢問結束到下一次詢問之間至少隔多久（毫秒），0–5000；0 為不等待");
+
+                    b.Property<int>("Retries")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(1)
+                        .HasColumnName("retries")
+                        .HasComment("逾時後的重試次數，0–5");
+
+                    b.Property<int>("RetryAfterSeconds")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(10)
+                        .HasColumnName("retry_after_sec")
+                        .HasComment("同線還有其他設備正常時，斷線的設備隔多久再試（秒），1–3600");
+
+                    b.Property<int>("RoundPauseMs")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(100)
+                        .HasColumnName("round_pause_ms")
+                        .HasComment("每輪讀完後的休息時間（毫秒），0–60000；0 為立即再讀");
+
+                    b.Property<string>("SerialPort")
+                        .HasColumnType("text")
+                        .HasColumnName("serial_port")
+                        .HasComment("RTU 序列埠名稱，例如 COM3（tcp 時為空）");
+
+                    b.Property<int?>("StopBits")
+                        .HasColumnType("integer")
+                        .HasColumnName("stop_bits")
+                        .HasComment("RTU 停止位元數");
+
+                    b.Property<int>("TimeoutMs")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(1000)
+                        .HasColumnName("timeout_ms")
+                        .HasComment("等待回應的逾時（毫秒），100–10000");
+
+                    b.Property<string>("Transport")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("transport")
+                        .HasComment("傳輸方式：tcp 或 rtu");
+
+                    b.HasKey("Id")
+                        .HasName("pk_modbus_connections");
+
+                    b.HasAlternateKey("Id", "Transport")
+                        .HasName("ak_modbus_connections_id_transport");
+
+                    b.HasIndex("SerialPort")
+                        .IsUnique()
+                        .HasDatabaseName("ux_modbus_connections_serial_port");
+
+                    b.HasIndex("Host", "Port")
+                        .IsUnique()
+                        .HasDatabaseName("ux_modbus_connections_tcp_endpoint")
+                        .HasFilter("transport = 'tcp'");
+
+                    b.ToTable("scada_modbus_connections", null, t =>
+                        {
+                            t.HasComment("Modbus 連線：TCP 主機或 RTU 序列埠");
+
+                            t.HasCheckConstraint("ck_modbus_connection_parameters", "(transport = 'tcp' AND host IS NOT NULL AND btrim(host) <> ''\r\n    AND port IS NOT NULL AND port BETWEEN 1 AND 65535\r\n    AND serial_port IS NULL AND baud_rate IS NULL AND data_bits IS NULL\r\n    AND parity IS NULL AND stop_bits IS NULL)\r\nOR\r\n(transport = 'rtu' AND host IS NULL AND port IS NULL\r\n    AND serial_port IS NOT NULL AND serial_port ~ '^COM[1-9][0-9]*$'\r\n    AND baud_rate IS NOT NULL AND baud_rate > 0 AND data_bits = 8 AND data_bits IS NOT NULL\r\n    AND parity IS NOT NULL AND parity IN ('none', 'even', 'odd')\r\n    AND stop_bits IS NOT NULL AND stop_bits IN (1, 2))");
+
+                            t.HasCheckConstraint("ck_modbus_connection_request_pause", "request_pause_ms BETWEEN 0 AND 5000");
+
+                            t.HasCheckConstraint("ck_modbus_connection_retries", "retries BETWEEN 0 AND 5");
+
+                            t.HasCheckConstraint("ck_modbus_connection_retry_after", "retry_after_sec BETWEEN 1 AND 3600");
+
+                            t.HasCheckConstraint("ck_modbus_connection_round_pause", "round_pause_ms BETWEEN 0 AND 60000");
+
+                            t.HasCheckConstraint("ck_modbus_connection_timeout", "timeout_ms BETWEEN 100 AND 10000");
+                        });
+                });
+
+            modelBuilder.Entity("Scada.Server.Modules.Communication.Modbus.ModbusDevice", b =>
+                {
+                    b.Property<Guid>("DeviceId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("device_id")
+                        .HasComment("設備識別碼（對應 scada_devices）");
+
+                    b.Property<int?>("CoilBlock")
+                        .HasColumnType("integer")
+                        .HasColumnName("coil_block")
+                        .HasComment("批次讀取每次最多的線圈與接點數（1–2000），空值使用預設 512");
+
+                    b.Property<Guid>("ConnectionId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("connection_id")
+                        .HasComment("連線識別碼");
+
+                    b.Property<bool>("Enabled")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(true)
+                        .HasColumnName("enabled")
+                        .HasComment("是否啟用輪詢；停用時採集不讀取此站號，其點位品質為已停用");
+
+                    b.Property<int?>("RegisterBlock")
+                        .HasColumnType("integer")
+                        .HasColumnName("register_block")
+                        .HasComment("批次讀取每次最多的暫存器數（1–125），空值使用預設 64");
+
+                    b.Property<string>("Transport")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("transport")
+                        .HasComment("傳輸方式，與連線相同，用於檢查 Unit ID 範圍");
+
+                    b.Property<int>("UnitId")
+                        .HasColumnType("integer")
+                        .HasColumnName("unit_id")
+                        .HasComment("Modbus Unit ID（站號）");
+
+                    b.HasKey("DeviceId")
+                        .HasName("pk_modbus_devices");
+
+                    b.HasIndex("ConnectionId", "UnitId")
+                        .IsUnique()
+                        .HasDatabaseName("ux_modbus_devices_connection_unit");
+
+                    b.ToTable("scada_modbus_devices", null, t =>
+                        {
+                            t.HasComment("Modbus 站號：設備所用的連線與 Unit ID");
+
+                            t.HasCheckConstraint("ck_modbus_device_coil_block", "coil_block BETWEEN 1 AND 2000");
+
+                            t.HasCheckConstraint("ck_modbus_device_register_block", "register_block BETWEEN 1 AND 125");
+
+                            t.HasCheckConstraint("ck_modbus_device_unit_id", "(transport = 'tcp' AND unit_id BETWEEN 0 AND 255) OR (transport = 'rtu' AND unit_id BETWEEN 1 AND 247)");
+                        });
+                });
+
+            modelBuilder.Entity("Scada.Server.Modules.Communication.Modbus.ModbusPoint", b =>
+                {
+                    b.Property<Guid>("PointId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("point_id")
+                        .HasComment("點位識別碼（對應 scada_points）");
+
+                    b.Property<int>("Address")
+                        .HasColumnType("integer")
+                        .HasColumnName("address")
+                        .HasComment("位址，0 起算，0–65535");
+
+                    b.Property<string>("Area")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("area")
+                        .HasComment("位址區：coil、discreteInput、inputRegister、holdingRegister");
+
+                    b.HasKey("PointId")
+                        .HasName("pk_modbus_points");
+
+                    b.ToTable("scada_modbus_points", null, t =>
+                        {
+                            t.HasComment("Modbus 點位位址");
+
+                            t.HasCheckConstraint("ck_modbus_point_address", "area IN ('coil', 'discreteInput', 'inputRegister', 'holdingRegister') AND address BETWEEN 0 AND 65535");
                         });
                 });
 
@@ -2921,62 +2885,76 @@ namespace Scada.Server.Database.Migrations
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid")
+                        .HasColumnName("id")
                         .HasComment("指令識別碼");
 
                     b.Property<DateTimeOffset>("AcceptedAt")
                         .HasColumnType("timestamp with time zone")
+                        .HasColumnName("accepted_at")
                         .HasComment("受理時間");
 
                     b.Property<string>("Actor")
                         .IsRequired()
                         .HasColumnType("text")
+                        .HasColumnName("actor")
                         .HasComment("下指令的帳號或系統");
 
                     b.Property<string>("Detail")
                         .HasColumnType("text")
+                        .HasColumnName("detail")
                         .HasComment("紀錄動作的文字，或未執行原因的補充說明");
 
                     b.Property<DateTimeOffset?>("ExecutedAt")
                         .HasColumnType("timestamp with time zone")
+                        .HasColumnName("executed_at")
                         .HasComment("實際寫入時間；尚未寫入為空");
 
                     b.Property<string>("Feedback")
                         .HasColumnType("text")
+                        .HasColumnName("feedback")
                         .HasComment("實際值確認結果");
 
                     b.Property<double?>("ObservedValue")
                         .HasColumnType("double precision")
+                        .HasColumnName("observed_value")
                         .HasComment("實際值點位讀到的值");
 
                     b.Property<string>("Outcome")
                         .IsRequired()
                         .HasColumnType("text")
+                        .HasColumnName("outcome")
                         .HasComment("結果：pending 處理中、成功或失敗原因");
 
                     b.Property<Guid?>("OverriddenById")
                         .HasColumnType("uuid")
+                        .HasColumnName("overridden_by_id")
                         .HasComment("之後覆蓋本指令的指令識別碼；未被覆蓋為空");
 
                     b.Property<Guid>("PointId")
                         .HasColumnType("uuid")
+                        .HasColumnName("point_id")
                         .HasComment("控制的點位識別碼");
 
                     b.Property<string>("Reason")
                         .HasMaxLength(32)
                         .HasColumnType("character varying(32)")
+                        .HasColumnName("reason")
                         .HasComment("未執行或失敗原因：holiday 假日例外、invalidTarget 對象或值無效、forbidden 權限不足、superseded 被同時的指令覆蓋、writeFailed 寫入失敗、timedOut 回饋逾時、missed 停機錯過、inputUnavailable 輸入資料不可用、oscillation 震盪暫停、outOfRange 超出設定範圍、paused 連動全部暫停、noRules 沒有連動使用、notReleasable 點位不能交還");
 
                     b.Property<Guid?>("ScheduleId")
                         .HasColumnType("uuid")
+                        .HasColumnName("schedule_id")
                         .HasComment("送出指令的排程識別碼；非排程指令為空");
 
                     b.Property<string>("Source")
                         .IsRequired()
                         .HasColumnType("text")
+                        .HasColumnName("source")
                         .HasComment("指令來源：手動、排程或連動");
 
                     b.Property<string>("SourceName")
                         .HasColumnType("text")
+                        .HasColumnName("source_name")
                         .HasComment("來源名稱：手動為操作帳號，排程為排程名稱，連動為規則名稱");
 
                     b.Property<string>("TargetKind")
@@ -2985,29 +2963,36 @@ namespace Scada.Server.Database.Migrations
                         .HasMaxLength(16)
                         .HasColumnType("character varying(16)")
                         .HasDefaultValue("control")
+                        .HasColumnName("target_kind")
                         .HasComment("對象種類：control 設備控制、arming 點位警報開關、rule 連動規則紀錄、button 按下虛擬按鍵、group 套用控制群組、release 交還設備自動控制");
 
                     b.Property<double>("Value")
                         .HasColumnType("double precision")
+                        .HasColumnName("value")
                         .HasComment("要寫入的值；警報開關為 1 開啟、0 關閉；交還固定為 0");
 
-                    b.HasKey("Id");
+                    b.HasKey("Id")
+                        .HasName("pk_equipment_control_audit");
 
                     b.HasIndex("OverriddenById")
-                        .HasFilter("\"OverriddenById\" IS NOT NULL");
+                        .HasDatabaseName("ix_equipment_control_audit_overridden_by")
+                        .HasFilter("overridden_by_id IS NOT NULL");
 
-                    b.HasIndex("ScheduleId");
+                    b.HasIndex("ScheduleId")
+                        .HasDatabaseName("ix_equipment_control_audit_schedule");
 
-                    b.HasIndex("AcceptedAt", "Id");
+                    b.HasIndex("AcceptedAt", "Id")
+                        .HasDatabaseName("ix_equipment_control_audit_accepted_at");
 
                     b.HasIndex("PointId", "TargetKind", "AcceptedAt")
-                        .IsDescending(false, false, true);
+                        .IsDescending(false, false, true)
+                        .HasDatabaseName("ix_equipment_control_audit_target");
 
                     b.ToTable("scada_equipment_control_audit", null, t =>
                         {
                             t.HasComment("設備控制紀錄：每個受理的控制指令一筆");
 
-                            t.HasCheckConstraint("ck_equipment_control_audit_target_kind", "\"TargetKind\" IN ('control', 'arming', 'rule', 'button', 'group', 'release')");
+                            t.HasCheckConstraint("ck_equipment_control_audit_target_kind", "target_kind IN ('control', 'arming', 'rule', 'button', 'group', 'release')");
                         });
                 });
 
@@ -3015,28 +3000,33 @@ namespace Scada.Server.Database.Migrations
                 {
                     b.Property<int>("Id")
                         .HasColumnType("integer")
+                        .HasColumnName("id")
                         .HasComment("固定為 1");
 
                     b.Property<bool>("Paused")
                         .HasColumnType("boolean")
+                        .HasColumnName("paused")
                         .HasComment("連動總開關是否暫停全部規則");
 
                     b.Property<DateTimeOffset?>("UpdatedAt")
                         .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at")
                         .HasComment("最後切換時間");
 
                     b.Property<string>("UpdatedBy")
                         .HasMaxLength(128)
                         .HasColumnType("character varying(128)")
+                        .HasColumnName("updated_by")
                         .HasComment("最後切換的帳號");
 
-                    b.HasKey("Id");
+                    b.HasKey("Id")
+                        .HasName("pk_automation_settings");
 
                     b.ToTable("scada_automation_settings", null, t =>
                         {
                             t.HasComment("全案場連動設定（單一列）");
 
-                            t.HasCheckConstraint("ck_automation_settings_single", "\"Id\" = 1");
+                            t.HasCheckConstraint("ck_automation_settings_single", "id = 1");
                         });
                 });
 
@@ -3045,49 +3035,60 @@ namespace Scada.Server.Database.Migrations
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid")
+                        .HasColumnName("id")
                         .HasComment("規則識別碼");
 
                     b.Property<string>("DefinitionJson")
                         .HasColumnType("jsonb")
+                        .HasColumnName("definition_json")
                         .HasComment("已發布的規則內容（節點圖；舊版為條件與動作），未發布為空");
 
                     b.Property<string>("DraftJson")
                         .HasColumnType("jsonb")
+                        .HasColumnName("draft_json")
                         .HasComment("草稿（名稱與節點圖）");
 
                     b.Property<bool>("Enabled")
                         .HasColumnType("boolean")
+                        .HasColumnName("enabled")
                         .HasComment("是否啟用");
 
                     b.Property<DateTimeOffset?>("LastTriggeredAt")
                         .HasColumnType("timestamp with time zone")
+                        .HasColumnName("last_triggered_at")
                         .HasComment("最後一次執行動作的時間");
 
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(80)
                         .HasColumnType("character varying(80)")
+                        .HasColumnName("name")
                         .HasComment("規則名稱");
 
                     b.Property<string>("PausedReason")
                         .HasMaxLength(200)
                         .HasColumnType("character varying(200)")
+                        .HasColumnName("paused_reason")
                         .HasComment("震盪保護自動暫停的原因；未暫停或已重新啟用時為空");
 
                     b.Property<int>("Revision")
                         .IsConcurrencyToken()
                         .HasColumnType("integer")
+                        .HasColumnName("revision")
                         .HasComment("修訂號，儲存時比對以偵測多人同時修改");
 
                     b.Property<int>("RunVersion")
                         .HasColumnType("integer")
+                        .HasColumnName("run_version")
                         .HasComment("執行版本，發布、啟用與停用時遞增");
 
                     b.Property<string>("RuntimeStateJson")
                         .HasColumnType("jsonb")
+                        .HasColumnName("runtime_state_json")
                         .HasComment("執行中的即時狀態（各節點結果、計時剩餘秒數與未執行原因）；伺服器啟動時清空");
 
-                    b.HasKey("Id");
+                    b.HasKey("Id")
+                        .HasName("pk_equipment_interlock_rules");
 
                     b.ToTable("scada_equipment_interlock_rules", null, t =>
                         {
@@ -3099,37 +3100,44 @@ namespace Scada.Server.Database.Migrations
                 {
                     b.Property<Guid>("ScheduleId")
                         .HasColumnType("uuid")
+                        .HasColumnName("schedule_id")
                         .HasComment("排程識別碼");
 
                     b.Property<Guid>("PointId")
                         .HasColumnType("uuid")
+                        .HasColumnName("point_id")
                         .HasComment("對象識別碼（點位、虛擬按鍵或控制群組）；對象移除後保留，同一時間點仍不重複執行");
 
                     b.Property<string>("Kind")
                         .HasMaxLength(8)
                         .HasColumnType("character varying(8)")
+                        .HasColumnName("kind")
                         .HasComment("對象種類：control 控制、arming 警報開關、button 虛擬按鍵、group 控制群組");
 
                     b.Property<DateTimeOffset>("ScheduledAt")
                         .HasColumnType("timestamp with time zone")
+                        .HasColumnName("scheduled_at")
                         .HasComment("排定執行的時間");
 
                     b.Property<Guid?>("CommandId")
                         .HasColumnType("uuid")
+                        .HasColumnName("command_id")
                         .HasComment("送出的控制指令識別碼");
 
                     b.Property<string>("Outcome")
                         .IsRequired()
                         .HasColumnType("text")
+                        .HasColumnName("outcome")
                         .HasComment("結果：submitted 已送出，或未執行、失敗原因");
 
-                    b.HasKey("ScheduleId", "PointId", "Kind", "ScheduledAt");
+                    b.HasKey("ScheduleId", "PointId", "Kind", "ScheduledAt")
+                        .HasName("pk_equipment_schedule_runs");
 
                     b.ToTable("scada_equipment_schedule_runs", null, t =>
                         {
                             t.HasComment("排程執行紀錄：每個排程時間點一筆，避免重複執行");
 
-                            t.HasCheckConstraint("ck_equipment_schedule_runs_kind", "\"Kind\" IN ('control', 'arming', 'button', 'group')");
+                            t.HasCheckConstraint("ck_equipment_schedule_runs_kind", "kind IN ('control', 'arming', 'button', 'group')");
                         });
                 });
 
@@ -3138,31 +3146,38 @@ namespace Scada.Server.Database.Migrations
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid")
+                        .HasColumnName("id")
                         .HasComment("排程識別碼");
 
                     b.Property<string>("Draft")
                         .IsRequired()
                         .HasColumnType("jsonb")
+                        .HasColumnName("draft")
                         .HasComment("編輯中的草稿內容");
 
                     b.Property<DateTimeOffset?>("EffectiveAt")
                         .HasColumnType("timestamp with time zone")
+                        .HasColumnName("effective_at")
                         .HasComment("發布內容的生效時間");
 
                     b.Property<bool>("Enabled")
                         .HasColumnType("boolean")
+                        .HasColumnName("enabled")
                         .HasComment("是否啟用");
 
                     b.Property<string>("Published")
                         .HasColumnType("jsonb")
+                        .HasColumnName("published")
                         .HasComment("已發布、實際執行的內容；未發布為空");
 
                     b.Property<int>("Revision")
                         .IsConcurrencyToken()
                         .HasColumnType("integer")
+                        .HasColumnName("revision")
                         .HasComment("修訂號，儲存時比對以偵測多人同時修改");
 
-                    b.HasKey("Id");
+                    b.HasKey("Id")
+                        .HasName("pk_managed_schedules");
 
                     b.ToTable("scada_managed_schedules", null, t =>
                         {
@@ -3675,7 +3690,8 @@ namespace Scada.Server.Database.Migrations
                     b.HasKey("Id")
                         .HasName("scada_points_pkey");
 
-                    b.HasIndex("DeviceId");
+                    b.HasIndex("DeviceId")
+                        .HasDatabaseName("ix_points_device");
 
                     b.ToTable("scada_points", null, t =>
                         {
@@ -3706,6 +3722,75 @@ namespace Scada.Server.Database.Migrations
                             t.HasComment("點位綁定的位址字串");
 
                             t.HasCheckConstraint("scada_point_bindings_address_check", "length(trim(address)) > 0");
+                        });
+                });
+
+            modelBuilder.Entity("Scada.Server.Modules.Points.PointDecodingConfiguration", b =>
+                {
+                    b.Property<Guid>("PointId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("point_id")
+                        .HasComment("點位識別碼（解碼後的點位）");
+
+                    b.Property<string>("Definition")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("definition")
+                        .HasComment("解碼參數（模式、格式、字組順序、位元等）；來源位址另存 scada_point_decoding_sources");
+
+                    b.Property<int>("Revision")
+                        .IsConcurrencyToken()
+                        .HasColumnType("integer")
+                        .HasColumnName("revision")
+                        .HasComment("修訂號，儲存時比對以偵測多人同時修改");
+
+                    b.HasKey("PointId")
+                        .HasName("pk_point_decoding");
+
+                    b.ToTable("scada_point_decoding", null, t =>
+                        {
+                            t.HasComment("點位解碼規則：由原始點位換算出此點位的值");
+                        });
+                });
+
+            modelBuilder.Entity("Scada.Server.Modules.Points.PointSample", b =>
+                {
+                    b.Property<Guid>("PointId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("point_id")
+                        .HasComment("點位識別碼");
+
+                    b.Property<DateTime>("SampledAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("sampled_at")
+                        .HasComment("取樣時間");
+
+                    b.Property<bool>("CurrentOnly")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false)
+                        .HasColumnName("current_only")
+                        .HasComment("僅供目前值：水電表未達儲存週期或變化門檻的讀值，下一筆寫入時刪除");
+
+                    b.Property<string>("Quality")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("quality")
+                        .HasComment("資料品質：good 正常、communicationLost 通訊中斷、indeterminate 無法判定、disabled 已停用");
+
+                    b.Property<double?>("Value")
+                        .HasColumnType("double precision")
+                        .HasColumnName("value")
+                        .HasComment("取樣值；品質不是 good 時為空");
+
+                    b.HasKey("PointId", "SampledAt")
+                        .HasName("scada_point_samples_pkey");
+
+                    b.ToTable("scada_point_samples", null, t =>
+                        {
+                            t.HasComment("點位取樣歷史");
+
+                            t.HasCheckConstraint("scada_point_samples_quality_check", "(quality = 'good' AND value IS NOT NULL) OR (quality IN ('communicationLost', 'indeterminate', 'disabled') AND value IS NULL)");
                         });
                 });
 
@@ -3746,7 +3831,8 @@ namespace Scada.Server.Database.Migrations
                         .HasColumnName("valid_for_seconds")
                         .HasComment("取樣值的有效秒數，逾時視為未知");
 
-                    b.HasKey("EquipmentId", "EffectiveAt");
+                    b.HasKey("EquipmentId", "EffectiveAt")
+                        .HasName("pk_reliability_bindings");
 
                     b.ToTable("scada_reliability_bindings", null, t =>
                         {
@@ -3833,7 +3919,7 @@ namespace Scada.Server.Database.Migrations
                     b.HasKey("Singleton")
                         .HasName("pk_site_configuration");
 
-                    b.ToTable("site_configuration", null, t =>
+                    b.ToTable("scada_site_configuration", null, t =>
                         {
                             t.HasComment("案場配置的版本（單列），整份頁面與子系統設定儲存時遞增");
 
@@ -3864,7 +3950,7 @@ namespace Scada.Server.Database.Migrations
                     b.HasKey("Network")
                         .HasName("pk_site_internal_networks");
 
-                    b.ToTable("site_internal_networks", null, t =>
+                    b.ToTable("scada_site_internal_networks", null, t =>
                         {
                             t.HasComment("免登入查看的內部網段與排除位址；沒有任何未排除的網段時所有人都要登入");
                         });
@@ -3909,7 +3995,7 @@ namespace Scada.Server.Database.Migrations
                     b.HasIndex("PlanId")
                         .HasDatabaseName("ix_site_pages_plan");
 
-                    b.ToTable("site_pages", null, t =>
+                    b.ToTable("scada_site_pages", null, t =>
                         {
                             t.HasComment("案場頁面：樓層、棟別樓層、機房或系統圖，全案場共用一份清單");
 
@@ -3966,7 +4052,7 @@ namespace Scada.Server.Database.Migrations
                     b.HasKey("Id")
                         .HasName("pk_site_plans");
 
-                    b.ToTable("site_plans", null, t =>
+                    b.ToTable("scada_site_plans", null, t =>
                         {
                             t.HasComment("頁面平面圖的圖檔，多個頁面可共用同一張");
 
@@ -4002,7 +4088,7 @@ namespace Scada.Server.Database.Migrations
                     b.HasKey("Id")
                         .HasName("pk_site_subsystems");
 
-                    b.ToTable("site_subsystems", null, t =>
+                    b.ToTable("scada_site_subsystems", null, t =>
                         {
                             t.HasComment("子系統啟用狀態；沒有資料的子系統視為未啟用");
 
@@ -4029,7 +4115,7 @@ namespace Scada.Server.Database.Migrations
                     b.HasIndex("PageId")
                         .HasDatabaseName("ix_site_subsystem_pages_page");
 
-                    b.ToTable("site_subsystem_pages", null, t =>
+                    b.ToTable("scada_site_subsystem_pages", null, t =>
                         {
                             t.HasComment("子系統使用哪些頁面（子系統與頁面的勾選矩陣）");
                         });
@@ -4041,7 +4127,8 @@ namespace Scada.Server.Database.Migrations
                         .WithMany()
                         .HasForeignKey("Role")
                         .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
+                        .IsRequired()
+                        .HasConstraintName("fk_accounts_role");
                 });
 
             modelBuilder.Entity("Scada.Server.Modules.Accounts.Roles.RoleEquipmentException", b =>
@@ -4050,13 +4137,15 @@ namespace Scada.Server.Database.Migrations
                         .WithMany()
                         .HasForeignKey("EquipmentId")
                         .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
+                        .IsRequired()
+                        .HasConstraintName("fk_role_equipment_exceptions_equipment");
 
                     b.HasOne("Scada.Server.Modules.Accounts.Roles.AccessRole", null)
                         .WithMany()
                         .HasForeignKey("RoleId")
                         .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
+                        .IsRequired()
+                        .HasConstraintName("fk_role_equipment_exceptions_role");
                 });
 
             modelBuilder.Entity("Scada.Server.Modules.Accounts.Roles.RoleEquipmentExceptionAction", b =>
@@ -4065,7 +4154,8 @@ namespace Scada.Server.Database.Migrations
                         .WithMany()
                         .HasForeignKey("RoleId", "EquipmentId")
                         .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
+                        .IsRequired()
+                        .HasConstraintName("fk_role_equipment_exception_actions_exception");
                 });
 
             modelBuilder.Entity("Scada.Server.Modules.Accounts.Roles.RoleSubsystemGrant", b =>
@@ -4074,7 +4164,8 @@ namespace Scada.Server.Database.Migrations
                         .WithMany()
                         .HasForeignKey("RoleId")
                         .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
+                        .IsRequired()
+                        .HasConstraintName("fk_role_subsystem_grants_role");
                 });
 
             modelBuilder.Entity("Scada.Server.Modules.Accounts.Roles.RoleSwitch", b =>
@@ -4083,121 +4174,8 @@ namespace Scada.Server.Database.Migrations
                         .WithMany()
                         .HasForeignKey("RoleId")
                         .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-                });
-
-            modelBuilder.Entity("Scada.Server.Modules.Communication.Bacnet.BacnetDevice", b =>
-                {
-                    b.HasOne("Scada.Server.Modules.Points.Device", null)
-                        .WithOne()
-                        .HasForeignKey("Scada.Server.Modules.Communication.Bacnet.BacnetDevice", "DeviceId")
-                        .OnDelete(DeleteBehavior.NoAction)
-                        .IsRequired();
-                });
-
-            modelBuilder.Entity("Scada.Server.Modules.Communication.Bacnet.BacnetPoint", b =>
-                {
-                    b.HasOne("Scada.Server.Modules.Points.Point", null)
-                        .WithOne()
-                        .HasForeignKey("Scada.Server.Modules.Communication.Bacnet.BacnetPoint", "PointId")
-                        .OnDelete(DeleteBehavior.NoAction)
-                        .IsRequired();
-                });
-
-            modelBuilder.Entity("Scada.Server.Modules.Points.PointDecodingConfiguration", b =>
-                {
-                    b.HasOne("Scada.Server.Modules.Points.Point", null)
-                        .WithMany()
-                        .HasForeignKey("PointId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.OwnsMany("Scada.Server.Modules.Points.PointDecodingSource", "Sources", b1 =>
-                        {
-                            b1.Property<Guid>("PointId")
-                                .HasColumnType("uuid")
-                                .HasColumnName("point_id")
-                                .HasComment("解碼後的點位識別碼");
-
-                            b1.Property<string>("Role")
-                                .HasMaxLength(16)
-                                .HasColumnType("character varying(16)")
-                                .HasColumnName("role")
-                                .HasComment("用途：value 數值或位元來源、decimals 小數位來源、multiplier 放大倍率來源");
-
-                            b1.Property<int>("Ordinal")
-                                .HasColumnType("integer")
-                                .HasColumnName("ordinal")
-                                .HasComment("同用途內的順序，0 起算；多暫存器與多位元組合依此排列");
-
-                            b1.Property<Guid>("SourcePointId")
-                                .HasColumnType("uuid")
-                                .HasColumnName("source_point_id")
-                                .HasComment("來源原始點位識別碼（通訊位址）");
-
-                            b1.HasKey("PointId", "Role", "Ordinal")
-                                .HasName("pk_point_decoding_sources");
-
-                            b1.HasIndex("SourcePointId")
-                                .HasDatabaseName("ix_point_decoding_sources_source_point");
-
-                            b1.ToTable("scada_point_decoding_sources", null, t =>
-                                {
-                                    t.HasComment("解碼規則讀取的來源位址；被引用的位址不可刪除");
-
-                                    t.HasCheckConstraint("ck_point_decoding_sources_ordinal", "ordinal >= 0 AND (role = 'value' OR ordinal = 0)");
-
-                                    t.HasCheckConstraint("ck_point_decoding_sources_role", "role IN ('value', 'decimals', 'multiplier')");
-                                });
-
-                            b1.WithOwner()
-                                .HasForeignKey("PointId")
-                                .HasConstraintName("fk_point_decoding_sources_decoding");
-
-                            b1.HasOne("Scada.Server.Modules.Points.Point", null)
-                                .WithMany()
-                                .HasForeignKey("SourcePointId")
-                                .OnDelete(DeleteBehavior.Restrict)
-                                .IsRequired()
-                                .HasConstraintName("fk_point_decoding_sources_source_point");
-                        });
-
-                    b.Navigation("Sources");
-                });
-
-            modelBuilder.Entity("Scada.Server.Modules.Communication.Modbus.ModbusDevice", b =>
-                {
-                    b.HasOne("Scada.Server.Modules.Points.Device", null)
-                        .WithOne()
-                        .HasForeignKey("Scada.Server.Modules.Communication.Modbus.ModbusDevice", "DeviceId")
-                        .OnDelete(DeleteBehavior.NoAction)
-                        .IsRequired();
-
-                    b.HasOne("Scada.Server.Modules.Communication.Modbus.ModbusConnection", null)
-                        .WithMany()
-                        .HasForeignKey("ConnectionId", "Transport")
-                        .HasPrincipalKey("Id", "Transport")
-                        .OnDelete(DeleteBehavior.NoAction)
-                        .IsRequired();
-                });
-
-            modelBuilder.Entity("Scada.Server.Modules.Communication.Modbus.ModbusPoint", b =>
-                {
-                    b.HasOne("Scada.Server.Modules.Points.Point", null)
-                        .WithOne()
-                        .HasForeignKey("Scada.Server.Modules.Communication.Modbus.ModbusPoint", "PointId")
-                        .OnDelete(DeleteBehavior.NoAction)
-                        .IsRequired();
-                });
-
-            modelBuilder.Entity("Scada.Server.Modules.Points.PointSample", b =>
-                {
-                    b.HasOne("Scada.Server.Modules.Points.Point", null)
-                        .WithMany()
-                        .HasForeignKey("PointId")
-                        .OnDelete(DeleteBehavior.NoAction)
                         .IsRequired()
-                        .HasConstraintName("scada_point_samples_point_id_fkey");
+                        .HasConstraintName("fk_role_switches_role");
                 });
 
             modelBuilder.Entity("Scada.Server.Modules.Alarms.AlarmEvent", b =>
@@ -4205,7 +4183,8 @@ namespace Scada.Server.Database.Migrations
                     b.HasOne("Scada.Server.Modules.Alarms.AlarmRule", null)
                         .WithMany()
                         .HasForeignKey("RuleId")
-                        .OnDelete(DeleteBehavior.SetNull);
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_alarm_events_rule");
                 });
 
             modelBuilder.Entity("Scada.Server.Modules.Alarms.AlarmGroup", b =>
@@ -4262,13 +4241,15 @@ namespace Scada.Server.Database.Migrations
                         .WithMany()
                         .HasForeignKey("PointId")
                         .OnDelete(DeleteBehavior.NoAction)
-                        .IsRequired();
+                        .IsRequired()
+                        .HasConstraintName("fk_alarm_sources_point");
 
                     b.HasOne("Scada.Server.Modules.Alarms.AlarmRule", null)
                         .WithMany()
                         .HasForeignKey("RuleId")
                         .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
+                        .IsRequired()
+                        .HasConstraintName("fk_alarm_sources_rule");
                 });
 
             modelBuilder.Entity("Scada.Server.Modules.Cameras.Camera", b =>
@@ -4289,6 +4270,54 @@ namespace Scada.Server.Database.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_elevator_cameras_equipment");
+                });
+
+            modelBuilder.Entity("Scada.Server.Modules.Communication.Bacnet.BacnetDevice", b =>
+                {
+                    b.HasOne("Scada.Server.Modules.Points.Device", null)
+                        .WithOne()
+                        .HasForeignKey("Scada.Server.Modules.Communication.Bacnet.BacnetDevice", "DeviceId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired()
+                        .HasConstraintName("fk_bacnet_devices_device");
+                });
+
+            modelBuilder.Entity("Scada.Server.Modules.Communication.Bacnet.BacnetPoint", b =>
+                {
+                    b.HasOne("Scada.Server.Modules.Points.Point", null)
+                        .WithOne()
+                        .HasForeignKey("Scada.Server.Modules.Communication.Bacnet.BacnetPoint", "PointId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired()
+                        .HasConstraintName("fk_bacnet_points_point");
+                });
+
+            modelBuilder.Entity("Scada.Server.Modules.Communication.Modbus.ModbusDevice", b =>
+                {
+                    b.HasOne("Scada.Server.Modules.Points.Device", null)
+                        .WithOne()
+                        .HasForeignKey("Scada.Server.Modules.Communication.Modbus.ModbusDevice", "DeviceId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired()
+                        .HasConstraintName("fk_modbus_devices_device");
+
+                    b.HasOne("Scada.Server.Modules.Communication.Modbus.ModbusConnection", null)
+                        .WithMany()
+                        .HasForeignKey("ConnectionId", "Transport")
+                        .HasPrincipalKey("Id", "Transport")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired()
+                        .HasConstraintName("fk_modbus_devices_connection");
+                });
+
+            modelBuilder.Entity("Scada.Server.Modules.Communication.Modbus.ModbusPoint", b =>
+                {
+                    b.HasOne("Scada.Server.Modules.Points.Point", null)
+                        .WithOne()
+                        .HasForeignKey("Scada.Server.Modules.Communication.Modbus.ModbusPoint", "PointId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired()
+                        .HasConstraintName("fk_modbus_points_point");
                 });
 
             modelBuilder.Entity("Scada.Server.Modules.ConfigVersions.ConfigVersionPlan", b =>
@@ -4857,6 +4886,78 @@ namespace Scada.Server.Database.Migrations
                         .OnDelete(DeleteBehavior.NoAction)
                         .IsRequired()
                         .HasConstraintName("scada_point_bindings_point_id_fkey");
+                });
+
+            modelBuilder.Entity("Scada.Server.Modules.Points.PointDecodingConfiguration", b =>
+                {
+                    b.HasOne("Scada.Server.Modules.Points.Point", null)
+                        .WithMany()
+                        .HasForeignKey("PointId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_point_decoding_point");
+
+                    b.OwnsMany("Scada.Server.Modules.Points.PointDecodingSource", "Sources", b1 =>
+                        {
+                            b1.Property<Guid>("PointId")
+                                .HasColumnType("uuid")
+                                .HasColumnName("point_id")
+                                .HasComment("解碼後的點位識別碼");
+
+                            b1.Property<string>("Role")
+                                .HasMaxLength(16)
+                                .HasColumnType("character varying(16)")
+                                .HasColumnName("role")
+                                .HasComment("用途：value 數值或位元來源、decimals 小數位來源、multiplier 放大倍率來源");
+
+                            b1.Property<int>("Ordinal")
+                                .HasColumnType("integer")
+                                .HasColumnName("ordinal")
+                                .HasComment("同用途內的順序，0 起算；多暫存器與多位元組合依此排列");
+
+                            b1.Property<Guid>("SourcePointId")
+                                .HasColumnType("uuid")
+                                .HasColumnName("source_point_id")
+                                .HasComment("來源原始點位識別碼（通訊位址）");
+
+                            b1.HasKey("PointId", "Role", "Ordinal")
+                                .HasName("pk_point_decoding_sources");
+
+                            b1.HasIndex("SourcePointId")
+                                .HasDatabaseName("ix_point_decoding_sources_source_point");
+
+                            b1.ToTable("scada_point_decoding_sources", null, t =>
+                                {
+                                    t.HasComment("解碼規則讀取的來源位址；被引用的位址不可刪除");
+
+                                    t.HasCheckConstraint("ck_point_decoding_sources_ordinal", "ordinal >= 0 AND (role = 'value' OR ordinal = 0)");
+
+                                    t.HasCheckConstraint("ck_point_decoding_sources_role", "role IN ('value', 'decimals', 'multiplier')");
+                                });
+
+                            b1.WithOwner()
+                                .HasForeignKey("PointId")
+                                .HasConstraintName("fk_point_decoding_sources_decoding");
+
+                            b1.HasOne("Scada.Server.Modules.Points.Point", null)
+                                .WithMany()
+                                .HasForeignKey("SourcePointId")
+                                .OnDelete(DeleteBehavior.Restrict)
+                                .IsRequired()
+                                .HasConstraintName("fk_point_decoding_sources_source_point");
+                        });
+
+                    b.Navigation("Sources");
+                });
+
+            modelBuilder.Entity("Scada.Server.Modules.Points.PointSample", b =>
+                {
+                    b.HasOne("Scada.Server.Modules.Points.Point", null)
+                        .WithMany()
+                        .HasForeignKey("PointId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired()
+                        .HasConstraintName("scada_point_samples_point_id_fkey");
                 });
 
             modelBuilder.Entity("Scada.Server.Modules.Reliability.ReliabilityBinding", b =>

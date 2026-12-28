@@ -17,12 +17,14 @@ internal sealed class ModbusDeviceConfiguration : IEntityTypeConfiguration<Modbu
             table.HasCheckConstraint("ck_modbus_device_coil_block",
                 $"coil_block BETWEEN 1 AND {ModbusDevice.MaxCoilBlock}");
         });
-        entity.HasKey(item => item.DeviceId);
-        entity.HasIndex(item => new { item.ConnectionId, item.UnitId }).IsUnique();
+        entity.HasKey(item => item.DeviceId).HasName("pk_modbus_devices");
+        entity.HasIndex(item => new { item.ConnectionId, item.UnitId }).IsUnique()
+            .HasDatabaseName("ux_modbus_devices_connection_unit");
         entity.HasOne<Device>().WithOne().HasForeignKey<ModbusDevice>(item => item.DeviceId)
-            .OnDelete(DeleteBehavior.NoAction);
+            .OnDelete(DeleteBehavior.NoAction).HasConstraintName("fk_modbus_devices_device");
         entity.HasOne<ModbusConnection>().WithMany().HasForeignKey(item => new { item.ConnectionId, item.Transport })
-            .HasPrincipalKey(item => new { item.Id, item.Transport }).OnDelete(DeleteBehavior.NoAction);
+            .HasPrincipalKey(item => new { item.Id, item.Transport }).OnDelete(DeleteBehavior.NoAction)
+            .HasConstraintName("fk_modbus_devices_connection");
         entity.Property(item => item.DeviceId).HasColumnName("device_id").ValueGeneratedNever()
             .HasComment("設備識別碼（對應 scada_devices）");
         entity.Property(item => item.ConnectionId).HasColumnName("connection_id")

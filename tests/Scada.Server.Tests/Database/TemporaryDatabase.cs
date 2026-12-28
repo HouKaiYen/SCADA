@@ -40,7 +40,7 @@ internal sealed partial class TemporaryDatabase : IAsyncDisposable
         set => recorder.Unavailable = value;
     }
 
-    public static async Task<TemporaryDatabase> CreateAsync()
+    public static async Task<TemporaryDatabase> CreateAsync(string? targetMigration = null)
     {
         string? connection = Environment.GetEnvironmentVariable("SCADA_SITE_TEST_CONNECTION");
         Assert.False(connection is null && Environment.GetEnvironmentVariable("CI") == "true",
@@ -49,7 +49,7 @@ internal sealed partial class TemporaryDatabase : IAsyncDisposable
         TemporaryDatabase created = new(connection, $"scada_migration_{Guid.NewGuid():N}");
         await created.ExecuteAdminAsync($"CREATE DATABASE {created.name}");
         await using ScadaDbContext database = created.Open();
-        await database.Database.MigrateAsync();
+        await database.Database.MigrateAsync(targetMigration);
         return created;
     }
 

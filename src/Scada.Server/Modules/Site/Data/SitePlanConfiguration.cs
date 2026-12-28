@@ -7,7 +7,7 @@ internal sealed class SitePlanConfiguration : IEntityTypeConfiguration<SitePlan>
 {
     public void Configure(EntityTypeBuilder<SitePlan> entity)
     {
-        entity.ToTable("site_plans", table =>
+        entity.ToTable("scada_site_plans", table =>
         {
             table.HasComment("頁面平面圖的圖檔，多個頁面可共用同一張");
             table.HasCheckConstraint("ck_site_plans_size", "width > 0 AND height > 0");

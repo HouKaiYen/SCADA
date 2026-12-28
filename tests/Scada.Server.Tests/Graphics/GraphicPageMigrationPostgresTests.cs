@@ -84,7 +84,7 @@ public sealed class GraphicPageMigrationPostgresTests
                 DELETE FROM scada_equipment_points; DELETE FROM scada_equipment;
                 """);
             Assert.Empty(await database.Database.SqlQueryRaw<string>(Markers).ToListAsync());
-            await ExecuteAsync(temporary.ConnectionString, "DELETE FROM site_subsystem_pages");
+            await ExecuteAsync(temporary.ConnectionString, "DELETE FROM scada_site_subsystem_pages");
             Assert.Empty(await database.Database.SqlQueryRaw<string>(
                 """SELECT subsystem_id AS "Value" FROM scada_graphic_pages""").ToListAsync());
         }
