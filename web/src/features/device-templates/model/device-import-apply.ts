@@ -25,7 +25,7 @@ import {
   type ConnectionTarget,
 } from './device-import-plan';
 import { templateDecode } from './template-decode';
-import { mapPlaces, parsePlace } from './template-settings';
+import { shiftsSource, mapPlaces, parsePlace } from './template-settings';
 
 /** 帶入的狀態文字、圖示、警報與歷史儲存；警報文字空白時依新設備產生。 */
 function withSettings(
@@ -192,7 +192,11 @@ export function applyDeviceImport(
         const decode = mapPlaces(
           templateDecode(point),
           (key) => relatedId(key, shift),
-          (key) => relatedId(key, point.settings?.sourcesPerLoop ? shift : 0),
+          (key, source) =>
+            relatedId(
+              key,
+              shiftsSource(point.settings?.sourcesPerLoop, source) ? shift : 0,
+            ),
         );
         points.push(
           withSettings(

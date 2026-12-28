@@ -22,8 +22,8 @@ export type TemplatePointSettings = Pick<
 > & {
   /** 有開啟的警報；文字空白時依新設備產生 */
   readonly alarm?: Point['alarm'];
-  /** 小數位與倍率來源隨迴路位移；未設定時各迴路共用同一位址 */
-  readonly sourcesPerLoop?: true;
+  /** true 表示全部來源隨迴路位移，指定欄位時只有該來源位移，省略時全部共用 */
+  readonly sourcesPerLoop?: true | SourceKey;
   /** 設備的運轉狀態點位 */
   readonly run?: true;
   /** 實際值點位在點位表中的順序，由 0 開始 */
@@ -51,6 +51,13 @@ export const comboIds = (decode: Decoding): readonly string[] =>
   decode.kind === 'bitCombo' ? decode.otherAddressIds : [];
 
 /** 小數位與倍率的來源位址。 */
+export const sourceKeys = ['decimalsSource', 'multiplierSource'] as const;
+type SourceKey = (typeof sourceKeys)[number];
+export const shiftsSource = (
+  rule: TemplatePointSettings['sourcesPerLoop'],
+  key: SourceKey,
+) => rule === true || rule === key;
+
 export const sourceIds = (decode: Decoding): string[] =>
   decode.kind === 'number'
     ? [decode.decimalsSource, decode.multiplierSource].filter(
@@ -62,14 +69,15 @@ export const sourceIds = (decode: Decoding): string[] =>
 export function mapPlaces(
   decode: Decoding,
   combo: (id: string) => string,
-  source: (id: string) => string | undefined,
+  source: (id: string, key: SourceKey) => string | undefined,
 ): Decoding {
   if (decode.kind === 'bitCombo')
     return { ...decode, otherAddressIds: decode.otherAddressIds.map(combo) };
   if (decode.kind !== 'number') return decode;
   const { decimalsSource, multiplierSource, ...rest } = decode;
-  const decimals = decimalsSource && source(decimalsSource);
-  const multiplier = multiplierSource && source(multiplierSource);
+  const decimals = decimalsSource && source(decimalsSource, 'decimalsSource');
+  const multiplier =
+    multiplierSource && source(multiplierSource, 'multiplierSource');
   return {
     ...rest,
     ...(decimals && { decimalsSource: decimals }),
@@ -149,7 +157,11 @@ export function fromSettingsBody(
     ...(pulse && { pulse }),
     ...(history && { history }),
     ...(alarm.enabled && { alarm }),
-    ...(value.sourcesPerLoop === true && { sourcesPerLoop: true }),
+    ...((value.sourcesPerLoop === true ||
+      value.sourcesPerLoop === 'decimalsSource' ||
+      value.sourcesPerLoop === 'multiplierSource') && {
+      sourcesPerLoop: value.sourcesPerLoop,
+    }),
     ...(value.run === true && { run: true }),
     ...(typeof feedback === 'number' && { feedback }),
   };

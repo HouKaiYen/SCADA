@@ -28,6 +28,8 @@ import {
   mapPlaces,
   placeKey,
   sourceIds,
+  sourceKeys,
+  shiftsSource,
   toSettingsBody,
   type TemplatePointSettings,
 } from './template-settings';
@@ -124,27 +126,31 @@ function templatePoints(
 ) {
   const position = (item: PlacedPoint, { base }: Loop) =>
     positionOf(item, base, addresses);
-  const sourcesOf = (item: PlacedPoint) =>
-    sourceIds(item.point.decode).map((id) => addresses.get(id)?.offset);
-
-  /** 第 2 迴路同一點位的來源位址跟著位移 */
-  const movingSources = new Set(
-    first.points.flatMap((item) => {
-      const place = position(item, first);
-      const other = second?.points.find((it) => position(it, second) === place);
-      const moved =
-        other &&
-        sourcesOf(item).length > 0 &&
-        sourcesOf(other).some((offset, at) => offset !== sourcesOf(item)[at]);
-      return moved ? [place] : [];
-    }),
+  function movingSources(
+    item: PlacedPoint,
+  ): TemplatePointSettings['sourcesPerLoop'] {
+    const decode = item.point.decode;
+    if (!second || decode.kind !== 'number') return;
+    const place = position(item, first);
+    const other = second.points.find((it) => position(it, second) === place)
+      ?.point.decode;
+    if (other?.kind !== 'number') return;
+    const moved = sourceKeys.filter((key) => {
+      const a = decode[key],
+        b = other[key];
+      return a && b && addresses.get(a)?.offset !== addresses.get(b)?.offset;
+    });
+    return moved.length === 2 ? true : moved[0];
+  }
+  const rules = new Map(
+    first.points.map((item) => [position(item, first), movingSources(item)]),
   );
 
   function convert(item: PlacedPoint, loop: Loop): TemplatePoint {
     const { point, address } = item;
     const { decode } = point;
     const shift = loop.base - first.base;
-    const moving = movingSources.has(position(item, loop));
+    const moving = rules.get(position(item, loop));
     const place = (id: string, moved: number) => {
       const found = addresses.get(id);
       return (
@@ -176,7 +182,7 @@ function templatePoints(
       decode: mapPlaces(
         decode,
         (id) => place(id, shift)!,
-        (id) => place(id, moving ? shift : 0),
+        (id, key) => place(id, shiftsSource(moving, key) ? shift : 0),
       ),
       offText: point.offText,
       onText: point.onText,
@@ -184,7 +190,7 @@ function templatePoints(
       ...(point.pulse && { pulse: true }),
       ...(point.history && { history: point.history }),
       ...(alarm && { alarm }),
-      ...(moving && { sourcesPerLoop: true }),
+      ...(moving && { sourcesPerLoop: moving }),
       ...(loop.equipment.runPointId === point.id && { run: true }),
       ...(feedback >= 0 && { feedback }),
     };

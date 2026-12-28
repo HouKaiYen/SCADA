@@ -424,3 +424,34 @@ it('其他設定不正確的檔案不可匯入', () => {
     expect(!parsed.ok && parsed.problems).toEqual(['第 1 點其他設定不正確']);
   }
 });
+
+it.each([
+  [5, 16],
+  [15, 6],
+])('小數位與倍率分別使用第二迴路的位址 %i、%i', (decimals, multiplier) => {
+  const value = (id: string, offset: number, d: number, m: number) =>
+    point(id, '電量', offset, {
+      decode: {
+        ...defaultNumber,
+        decimalsSource: address(d).id,
+        multiplierSource: address(m).id,
+      },
+    });
+  const [result] = derive(
+    site(
+      [device('a', 'a'), device('b', 'b')],
+      [value('a', 0, 5, 6), value('b', 10, decimals, multiplier)],
+    ),
+  );
+  const file = parseTemplateFile(toTemplateFile(result!.template), () => 't');
+  if (!file.ok) throw Error(file.problems.join());
+  const { data, ref } = build(file.template, [1, 2], '表{n}');
+  const { decode } = data.points[1]!;
+  expect(decode.kind === 'number' && ref(decode.decimalsSource!)).toBe(
+    'holdingRegister:' + decimals,
+  );
+  expect(decode.kind === 'number' && ref(decode.multiplierSource!)).toBe(
+    'holdingRegister:' + multiplier,
+  );
+  expect(result!.notes).toEqual([]);
+});

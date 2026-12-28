@@ -15,7 +15,8 @@ import {
   comboIds,
   parsePlace,
   placeKey,
-  sourceIds,
+  sourceKeys,
+  shiftsSource,
   type Place,
   type TemplatePointSettings,
 } from './template-settings';
@@ -98,13 +99,23 @@ export const pointPlaces = (point: TemplatePoint): Place[] => [
 ];
 
 /** 小數位與倍率的來源位址。 */
-const sourcePlaces = ({ settings }: TemplatePoint) =>
-  settings ? placesOf(sourceIds(settings.decode)) : [];
+const sourcePlaces = ({ settings }: TemplatePoint, moving: boolean) => {
+  const decode = settings?.decode;
+  if (decode?.kind !== 'number') return [];
+  return placesOf(
+    sourceKeys.flatMap((key) => {
+      const id = decode[key];
+      return id && shiftsSource(settings?.sourcesPerLoop, key) === moving
+        ? [id]
+        : [];
+    }),
+  );
+};
 
 /** 隨迴路位移的位址。 */
 const movingPlaces = (point: TemplatePoint) => [
   ...pointPlaces(point),
-  ...(point.settings?.sourcesPerLoop ? sourcePlaces(point) : []),
+  ...sourcePlaces(point, true),
 ];
 
 /** 範本的設定問題，一次全部列出。 */
@@ -264,7 +275,7 @@ export function templateAddresses(
         area,
         offset: offset + (loop - 1) * template.loopStride,
       })),
-      ...(point.settings?.sourcesPerLoop ? [] : sourcePlaces(point)),
+      ...sourcePlaces(point, false),
     ]),
   );
 }
