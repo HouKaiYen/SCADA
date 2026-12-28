@@ -1,4 +1,5 @@
 .run-status {
+  align-self: center;
   white-space: nowrap;
   border-radius: var(--radius-5);
   padding: var(--space-2) var(--space-8);
@@ -11,7 +12,7 @@
   color: var(--color-red-669);
 }
 /* 與提示同一列，不撐高路徑列 */
-.run-status__renew {
+button.run-status__renew {
   min-height: 0;
   padding: var(--space-2) var(--space-10);
   font-size: var(--font-size-850);
