@@ -821,6 +821,9 @@ namespace Scada.Server.Database.Migrations
                     b.HasIndex("OccurredAt")
                         .HasDatabaseName("ix_audit_events_occurred_at");
 
+                    b.HasIndex("Operation", "OccurredAt")
+                        .HasDatabaseName("ix_audit_events_operation_occurred_at");
+
                     b.ToTable("scada_audit_events", null, t =>
                         {
                             t.HasComment("操作稽核紀錄");
