@@ -4,6 +4,7 @@ namespace Scada.Tray;
 
 internal sealed record TrayOptions(Uri WebUrl, Uri HealthUrl)
 {
+    public Uri HostStatusUrl => new(WebUrl, "/api/host-status");
     public ProcessStartInfo CreateWebLaunch() => new(WebUrl.AbsoluteUri) { UseShellExecute = true };
     public static bool TryParse(string[] arguments, out TrayOptions? options)
     {

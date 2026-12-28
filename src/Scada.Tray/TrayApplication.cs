@@ -1,7 +1,6 @@
 using System.ComponentModel;
 using System.Diagnostics;
 using System.Net.Http.Json;
-using System.ServiceProcess;
 using System.Text.Json;
 
 namespace Scada.Tray;
@@ -10,10 +9,11 @@ internal sealed class TrayApplication : ApplicationContext
 {
     private readonly TrayOptions options;
     private readonly NotifyIcon icon;
-    private readonly ContextMenuStrip menu = new();
-    private readonly ToolStripMenuItem state = new() { Enabled = false };
+    private readonly ContextMenuStrip menu = new() { ShowImageMargin = false };
     private readonly System.Windows.Forms.Timer timer = new() { Interval = 2000 };
     private readonly CancellationTokenSource lifetime = new();
+    private readonly WindowsServiceControl service = new();
+    private readonly TrayHealth health = new(TimeProvider.System);
     private readonly HttpClient http = new(new HttpClientHandler { AllowAutoRedirect = false, UseProxy = false })
     {
         Timeout = TimeSpan.FromSeconds(2),
@@ -22,13 +22,9 @@ internal sealed class TrayApplication : ApplicationContext
     public TrayApplication(TrayOptions options)
     {
         this.options = options;
-        menu.Items.Add(state);
-        menu.Items.Add(new ToolStripSeparator());
-        menu.Items.Add("開啟 SCADA", null, (_, _) => OpenWeb());
-        menu.Items.Add("結束通知區程式", null, (_, _) => ExitThread());
         icon = new NotifyIcon { ContextMenuStrip = menu };
         icon.DoubleClick += (_, _) => OpenWeb();
-        Show(TrayStatus.Starting);
+        Show(new TrayReading(TrayState.Starting, null, true));
         icon.Visible = true;
         timer.Tick += async (_, _) => await UpdateAsync();
         timer.Start();
@@ -40,10 +36,10 @@ internal sealed class TrayApplication : ApplicationContext
         CancellationToken cancellationToken = lifetime.Token;
         try
         {
-            TrayStatus status = await TrayHealth.ReadAsync(ReadService(), ProbeAsync, cancellationToken);
+            TrayReading reading = await health.ReadAsync(service.Read(), ProbeAsync, ReadHostAsync, cancellationToken);
             if (!cancellationToken.IsCancellationRequested)
             {
-                Show(status);
+                Show(reading);
             }
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
@@ -58,49 +54,70 @@ internal sealed class TrayApplication : ApplicationContext
         }
     }
 
-    private static ServiceControllerStatus? ReadService()
+    private async Task<bool> ProbeAsync(CancellationToken cancellationToken) =>
+        (await GetAsync<HealthResponse>(options.HealthUrl, cancellationToken))?.Database == "ready";
+
+    private async Task<HostStatus?> ReadHostAsync(CancellationToken cancellationToken)
+    {
+        HostStatus? host = await GetAsync<HostStatus>(options.HostStatusUrl, cancellationToken);
+        return host is { InternalAddresses: not null, License: not null } ? host : null;
+    }
+
+    private async Task<T?> GetAsync<T>(Uri url, CancellationToken cancellationToken) where T : class
     {
         try
         {
-            using ServiceController service = new("SCADA");
-            return service.Status;
+            using HttpResponseMessage response = await http.GetAsync(url, cancellationToken);
+            return response.IsSuccessStatusCode ? await response.Content.ReadFromJsonAsync<T>(cancellationToken) : null;
         }
-        catch (Exception error) when (error is InvalidOperationException or Win32Exception)
+        catch (Exception error) when (error is HttpRequestException or JsonException or NotSupportedException
+            || (error is OperationCanceledException && !cancellationToken.IsCancellationRequested))
         {
             return null;
         }
     }
 
-    private async Task<bool> ProbeAsync(CancellationToken cancellationToken)
+    private void Show(TrayReading reading)
     {
-        try
+        icon.Text = TrayMenu.Tooltip(reading.State);
+        icon.Icon = Symbol(reading.State);
+        if (menu.Visible)
         {
-            using HttpResponseMessage response = await http.GetAsync(options.HealthUrl, cancellationToken);
-            HealthResponse? document = response.IsSuccessStatusCode
-                ? await response.Content.ReadFromJsonAsync<HealthResponse>(cancellationToken) : null;
-            return document?.Database == "ready";
+            return;
         }
-        catch (Exception error) when (error is HttpRequestException or JsonException or NotSupportedException
-            || (error is OperationCanceledException && !cancellationToken.IsCancellationRequested))
+
+        ToolStripItem[] old = [.. menu.Items.Cast<ToolStripItem>()];
+        menu.Items.Clear();
+        foreach (ToolStripItem item in old)
         {
-            return false;
+            item.Dispose();
+        }
+        foreach (string line in TrayMenu.Info(reading))
+        {
+            menu.Items.Add(new ToolStripMenuItem(line) { Enabled = false });
+        }
+        menu.Items.Add(new ToolStripSeparator());
+        foreach (TrayMenuItem item in TrayMenu.Commands(reading))
+        {
+            menu.Items.Add(new ToolStripMenuItem(item.Text, null, (_, _) => Execute(item.Command)) { Enabled = item.Enabled });
         }
     }
 
-    private void Show(TrayStatus status)
+    internal static Icon Symbol(TrayState state) => state switch
     {
-        (string label, Icon symbol) = Describe(status);
-        state.Text = label;
-        icon.Text = $"SCADA · {label}";
-        icon.Icon = symbol;
-    }
-
-    internal static (string Label, Icon Symbol) Describe(TrayStatus status) => status switch
-    {
-        TrayStatus.Starting => ("啟動中", SystemIcons.Warning),
-        TrayStatus.Ready => ("正常運行", SystemIcons.Information),
-        _ => ("服務異常或未啟動", SystemIcons.Error),
+        TrayState.Ready => SystemIcons.Information,
+        TrayState.Starting => SystemIcons.Warning,
+        TrayState.Stopped => SystemIcons.Application,
+        _ => SystemIcons.Error,
     };
+
+    private void Execute(TrayCommand command)
+    {
+        if (command == TrayCommand.Open)
+        {
+            OpenWeb();
+        }
+    }
 
     private void OpenWeb()
     {
