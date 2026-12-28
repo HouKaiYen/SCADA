@@ -18,6 +18,12 @@
   color: var(--color-text-muted);
 }
 
+/* 欄位多，內距縮小才能不左右捲動。 */
+.template-points input:not([type='checkbox']),
+.template-points select {
+  padding-inline: var(--space-6);
+}
+
 .template-list {
   width: 100%;
   border-collapse: collapse;
