@@ -215,7 +215,7 @@ public sealed class QueryScalePostgresTests
             new EquipmentItem { Id = id, Name = $"規模測試設備 {index}", SubsystemId = "energy" }));
         await database.SaveChangesAsync();
         database.AddRange(points.Select((id, index) => new EquipmentPoint { PointId = id, EquipmentId = equipment[index] }));
-        database.AddRange(points.Select(id => new PointDecodingConfiguration
+        database.AddRange(points.Select(id => new PointDecoding
         {
             PointId = id,
             Definition = """{"mode":"direct"}""",

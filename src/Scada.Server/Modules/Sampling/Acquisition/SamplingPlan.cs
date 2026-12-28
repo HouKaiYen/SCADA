@@ -31,7 +31,7 @@ internal sealed class SamplingPlan
 
     internal sealed record DerivedTarget(Guid PointId, PointDecodingRule Rule, Guid[] Sources);
 
-    private sealed record Decoding(PointDecodingConfiguration Configuration);
+    private sealed record Decoding(PointDecoding Configuration);
 
     public required IReadOnlyList<SimulatedTarget> Simulated { get; init; }
 
@@ -96,7 +96,7 @@ internal sealed class SamplingPlan
             where point.Enabled && !point.IsCalculated && equipment.Protocol == "bacnetIp"
             select new BacnetTarget(device, binding)).AsNoTracking().ToListAsync(token);
         List<Decoding> decodings = await (
-            from configuration in database.Set<PointDecodingConfiguration>()
+            from configuration in database.Set<PointDecoding>()
             join point in database.Set<Point>() on configuration.PointId equals point.Id
             where point.Enabled && point.IsCalculated
             select new Decoding(configuration)).AsNoTracking().ToListAsync(token);

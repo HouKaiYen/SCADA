@@ -68,7 +68,7 @@ internal static class ControlTargetReader
         List<EquipmentPoint> settings = await database.Set<EquipmentPoint>().AsNoTracking()
             .Where(item => ids.Contains(item.PointId) && item.Writable).ToListAsync(token);
         Guid[] writable = [.. settings.Select(item => item.PointId)];
-        Dictionary<Guid, PointDecodingRule> rules = (await database.Set<PointDecodingConfiguration>().AsNoTracking()
+        Dictionary<Guid, PointDecodingRule> rules = (await database.Set<PointDecoding>().AsNoTracking()
                 .Where(item => writable.Contains(item.PointId)).ToListAsync(token))
             .ToDictionary(item => item.PointId, item => item.ReadRule());
         HashSet<Guid> withStates = [.. await database.Set<PointState>().AsNoTracking()

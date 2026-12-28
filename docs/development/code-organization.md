@@ -159,7 +159,7 @@ web/src/
 
 ### 資料存取與實體
 
-- EF Core 實體一個型別一個檔案，放在模組內的 `Data/` 子資料夾；對應設定寫成 `IEntityTypeConfiguration<T>`（`<Entity>Configuration`），`ScadaDbContext` 以 `ApplyConfigurationsFromAssembly` 載入。
+- EF Core 實體一個型別一個檔案，放在模組內的 `Data/` 子資料夾；對應設定寫成 `IEntityTypeConfiguration<T>`（`<Entity>Configuration`），`ScadaDbContext` 以 `ApplyConfigurationsFromAssembly` 載入。`Data/` 不放查詢、存檔或刪除的程式；實體名稱避免以 `Configuration` 結尾，以免和對應設定混淆。
 - 資料表與欄位名稱明確對應（`snake_case`），改名類別或屬性不得改變資料表結構；以 `dotnet ef migrations add` 確認模型無差異。
 - Controller 不直接使用 `ScadaDbContext`，經由 Service 或 Store 存取資料。
 

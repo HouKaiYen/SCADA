@@ -28,7 +28,7 @@ public sealed class DemandLoadSwitchPostgresTests
         database.AddRange(
             Switch(points[0], single, 0), Switch(points[1], dual, 0), Switch(points[2], dual, 1),
             Switch(points[3], unclear, 0), Switch(points[4], unclear, 1), Switch(points[5], single, 1, pulse: true));
-        database.AddRange(points.Select(id => new PointDecodingConfiguration
+        database.AddRange(points.Select(id => new PointDecoding
         {
             PointId = id,
             Definition = """{"mode":"direct"}""",

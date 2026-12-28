@@ -4,7 +4,7 @@ using Scada.Server.Database;
 namespace Scada.Server.Modules.Points;
 
 /// <summary>刪除點位前清除它的取樣歷史；須在刪除點位的同一個交易中呼叫。</summary>
-internal static class PointSampleRemoval
+internal static class PointSampleRemover
 {
     /// <summary>
     /// 先鎖住點位，等正在儲存的讀值完成，之後的讀值也寫不進來；否則清除歷史與刪除點位之間存入的讀值會讓刪除失敗。

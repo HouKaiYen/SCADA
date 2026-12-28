@@ -98,15 +98,15 @@ internal sealed class EquipmentPointService(ScadaDbContext database, EquipmentPo
         }
         await database.SaveChangesAsync(token);
 
-        Dictionary<Guid, int> revisions = await database.Set<PointDecodingConfiguration>().AsNoTracking()
+        Dictionary<Guid, int> revisions = await database.Set<PointDecoding>().AsNoTracking()
             .Where(configuration => ids.Contains(configuration.PointId))
             .ToDictionaryAsync(configuration => configuration.PointId, configuration => configuration.Revision, token);
-        await database.Set<PointDecodingConfiguration>().Where(configuration => ids.Contains(configuration.PointId))
+        await database.Set<PointDecoding>().Where(configuration => ids.Contains(configuration.PointId))
             .ExecuteDeleteAsync(token);
         foreach (Plan plan in evaluation.Plans)
         {
             Guid id = plan.Point.Id!.Value;
-            PointDecodingConfiguration configuration = new()
+            PointDecoding configuration = new()
             {
                 PointId = id,
                 Revision = revisions.GetValueOrDefault(id) + 1,

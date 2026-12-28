@@ -29,7 +29,7 @@ internal sealed class InterlockTargetReader(ScadaDbContext database, IConfigurat
             .Where(source => groups.Contains(source.RuleId) || groups.Contains(source.PointId)).ToListAsync(token);
         HashSet<Guid> states = [.. await database.Set<PointState>().AsNoTracking()
             .Where(state => points.Contains(state.PointId)).Select(state => state.PointId).ToListAsync(token)];
-        states.UnionWith((await database.Set<PointDecodingConfiguration>().AsNoTracking()
+        states.UnionWith((await database.Set<PointDecoding>().AsNoTracking()
                 .Where(item => points.Contains(item.PointId)).ToListAsync(token))
             .Where(item => item.ReadRule().Mode is PointDecodingMode.RegisterBit or PointDecodingMode.DiscreteInputs
                 or PointDecodingMode.CodeMap or PointDecodingMode.BitCombo)

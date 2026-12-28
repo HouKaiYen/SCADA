@@ -41,7 +41,7 @@ public sealed class ControlBatchFailurePostgresTests
             database.Add(new ModbusPoint(coil.Id, "coil", 0));
             database.Add(new PointBinding(lamp.Id, "sim/Lamp"));
             database.Add(new EquipmentPoint { PointId = pump.Id, EquipmentId = equipment, Writable = true });
-            database.Add(new PointDecodingConfiguration
+            database.Add(new PointDecoding
             {
                 PointId = pump.Id,
                 Definition = """{"mode":"direct"}""",

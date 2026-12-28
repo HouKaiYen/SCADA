@@ -18,7 +18,7 @@ internal sealed class RecordedPointReader(ScadaDbContext database)
         var points = await (from setting in database.Set<EquipmentPoint>()
                             join equipment in database.Set<EquipmentItem>() on setting.EquipmentId equals equipment.Id
                             join point in database.Set<Point>() on setting.PointId equals point.Id
-                            join decoding in database.Set<PointDecodingConfiguration>() on point.Id equals decoding.PointId
+                            join decoding in database.Set<PointDecoding>() on point.Id equals decoding.PointId
                             let recording = equipment.SubsystemId == MeterCatalog.Subsystem
                                 || setting.HistoryPeriodSec != null || setting.HistoryChangeBy != null
                             where (subsystems == null || subsystems.Contains(equipment.SubsystemId))

@@ -34,13 +34,13 @@ public sealed class PointDecodingSourcePostgresTests
 
         PointDecodingRule rule = new(PointDecodingMode.Registers, [high, low], Format: RegisterFormat.UInt32,
             DecimalPlacesSource: decimals);
-        PointDecodingConfiguration configuration = new() { PointId = derived, Revision = 1, Definition = "{}" };
+        PointDecoding configuration = new() { PointId = derived, Revision = 1, Definition = "{}" };
         configuration.WriteRule(rule);
         database.AddRange(new Point(derived, device, "Fixture power", true, true), configuration);
         await database.SaveChangesAsync();
 
         database.ChangeTracker.Clear();
-        List<(string Role, int Ordinal, Guid Source)> rows = (await database.Set<PointDecodingConfiguration>()
+        List<(string Role, int Ordinal, Guid Source)> rows = (await database.Set<PointDecoding>()
                 .AsNoTracking().SingleAsync(item => item.PointId == derived)).Sources
             .Select(source => (source.Role, source.Ordinal, source.SourcePointId)).Order().ToList();
         Assert.Equal([("decimals", 0, decimals), ("value", 0, high), ("value", 1, low)], rows);
@@ -49,7 +49,7 @@ public sealed class PointDecodingSourcePostgresTests
             .SingleAsync();
         Assert.DoesNotContain(high.ToString(), definition);
 
-        PointDecodingRule read = (await database.Set<PointDecodingConfiguration>().AsNoTracking()
+        PointDecodingRule read = (await database.Set<PointDecoding>().AsNoTracking()
             .SingleAsync(item => item.PointId == derived)).ReadRule();
         Assert.Equal([high, low], read.Sources);
         Assert.Equal(decimals, read.DecimalPlacesSource);

@@ -25,7 +25,7 @@ internal sealed class EquipmentPointStore(ScadaDbContext database, IPointAlarms 
 
     /// <summary>點位解碼引用的所有位址（數值來源、小數位與放大倍率來源）。</summary>
     public async Task<Guid[]> SourcesOfAsync(Guid[] pointIds, CancellationToken token) =>
-        [.. await database.Set<PointDecodingConfiguration>().AsNoTracking()
+        [.. await database.Set<PointDecoding>().AsNoTracking()
             .Where(configuration => pointIds.Contains(configuration.PointId))
             .SelectMany(configuration => configuration.Sources.Select(source => source.SourcePointId))
             .Distinct().ToListAsync(token)];
@@ -38,7 +38,7 @@ internal sealed class EquipmentPointStore(ScadaDbContext database, IPointAlarms 
     /// <summary>候選位址中已沒有任何解碼引用者改回不啟用。</summary>
     public Task ReleaseAddressesAsync(Guid[] candidates, CancellationToken token)
     {
-        IQueryable<PointDecodingConfiguration> configurations = database.Set<PointDecodingConfiguration>();
+        IQueryable<PointDecoding> configurations = database.Set<PointDecoding>();
         return database.Set<Point>()
             .Where(point => candidates.Contains(point.Id) && !point.IsCalculated && point.Enabled
                 && !configurations.Any(configuration =>

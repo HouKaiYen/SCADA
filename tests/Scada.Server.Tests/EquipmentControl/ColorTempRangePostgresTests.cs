@@ -73,7 +73,7 @@ public sealed class ColorTempRangePostgresTests
         await database.SaveChangesAsync();
         database.Add(new ModbusPoint(register.Id, "holdingRegister", 0));
         database.Add(new EquipmentPoint { PointId = temperature.Id, EquipmentId = equipment, Writable = true });
-        database.Add(new PointDecodingConfiguration
+        database.Add(new PointDecoding
         {
             PointId = temperature.Id,
             Definition = """{"mode":"registers","format":"uint16"}""",

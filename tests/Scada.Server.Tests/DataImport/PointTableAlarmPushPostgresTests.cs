@@ -50,7 +50,7 @@ public sealed class PointTableAlarmPushPostgresTests
         Guid address = Guid.NewGuid();
         database.Add(new Point(address, device, "40001", true, false));
         await database.SaveChangesAsync();
-        database.Add(new PointDecodingConfiguration
+        database.Add(new PointDecoding
         {
             PointId = fixture.Point,
             Definition = """{"mode":"direct"}""",

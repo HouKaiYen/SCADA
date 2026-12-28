@@ -194,7 +194,7 @@ internal sealed class EquipmentPointValidator(ScadaDbContext database, Equipment
     private async Task<List<Usage>> OtherUsagesAsync(Guid equipmentId, Guid[] ownPointIds, Guid[] sources,
         CancellationToken token)
     {
-        List<PointDecodingConfiguration> configurations = await database.Set<PointDecodingConfiguration>().AsNoTracking()
+        List<PointDecoding> configurations = await database.Set<PointDecoding>().AsNoTracking()
             .Where(configuration => !ownPointIds.Contains(configuration.PointId)
                 && configuration.Sources.Any(source => source.Role == PointDecodingSource.Value
                     && sources.Contains(source.SourcePointId)))

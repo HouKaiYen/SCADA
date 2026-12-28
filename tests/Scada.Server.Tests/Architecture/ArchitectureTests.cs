@@ -103,6 +103,18 @@ public sealed partial class ArchitectureTests
             .Because("以 Service、Store 等角色後綴或領域名詞命名")
             .Check(Server);
 
+    /// <summary>Data 只放資料表的實體與對應設定；查詢、存檔與刪除的程式放在外面。</summary>
+    [Fact]
+    public void DataFoldersOnlyDescribeTables()
+    {
+        string data = $"{Path.DirectorySeparatorChar}Data{Path.DirectorySeparatorChar}";
+        string[] files = [.. Directory.GetFiles(Path.Combine(ModuleLayerTests.RepositoryRoot(), "src", "Scada.Server", "Modules"),
+            "*.cs", SearchOption.AllDirectories).Where(file => file.Contains(data, StringComparison.Ordinal))];
+        Assert.NotEmpty(files);
+        Assert.Empty(files.Where(file => File.ReadAllText(file).Contains(nameof(ScadaDbContext), StringComparison.Ordinal))
+            .Select(Path.GetFileName));
+    }
+
     /// <summary>看到 Reader 就能確定只查資料：不存檔、不更新、不刪除。</summary>
     [Fact]
     public void ReadersDoNotWriteToTheDatabase()

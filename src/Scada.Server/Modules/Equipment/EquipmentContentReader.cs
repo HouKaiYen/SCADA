@@ -33,7 +33,7 @@ internal sealed class EquipmentContentReader(ScadaDbContext database)
         Guid[] ids = [.. settings.Select(point => point.PointId)];
         Dictionary<Guid, string> names = await database.Set<Point>().AsNoTracking().Where(point => ids.Contains(point.Id))
             .ToDictionaryAsync(point => point.Id, point => point.Name, token);
-        Dictionary<Guid, PointDecodingRule> rules = (await database.Set<PointDecodingConfiguration>().AsNoTracking()
+        Dictionary<Guid, PointDecodingRule> rules = (await database.Set<PointDecoding>().AsNoTracking()
                 .Where(configuration => ids.Contains(configuration.PointId)).ToListAsync(token))
             .ToDictionary(configuration => configuration.PointId, configuration => configuration.ReadRule());
         ILookup<Guid, PointState> states = (await database.Set<PointState>().AsNoTracking()

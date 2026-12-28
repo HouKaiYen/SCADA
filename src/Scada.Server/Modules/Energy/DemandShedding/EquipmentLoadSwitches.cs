@@ -42,7 +42,7 @@ internal sealed class EquipmentLoadSwitches(ScadaDbContext database) : ILoadSwit
         Guid[] pointIds = [.. writable.Select(item => item.PointId)];
         HashSet<Guid> coded = [.. await database.Set<PointState>().AsNoTracking()
             .Where(item => pointIds.Contains(item.PointId)).Select(item => item.PointId).ToListAsync(token)];
-        HashSet<Guid> switches = [.. (await database.Set<PointDecodingConfiguration>().AsNoTracking()
+        HashSet<Guid> switches = [.. (await database.Set<PointDecoding>().AsNoTracking()
                 .Where(item => pointIds.Contains(item.PointId)).ToListAsync(token))
             .Where(item => !coded.Contains(item.PointId)
                 && item.ReadRule().Mode is PointDecodingMode.Direct or PointDecodingMode.RegisterBit)

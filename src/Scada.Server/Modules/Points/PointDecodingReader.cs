@@ -10,7 +10,7 @@ internal sealed class PointDecodingReader(ScadaDbContext database)
     /// <summary>不可判定的點位中，屬於未定義多位元組合者的組合位元（依來源目前讀值）。</summary>
     public async Task<IReadOnlyDictionary<Guid, string>> UndefinedCombinationsAsync(Guid[] pointIds, CancellationToken token)
     {
-        Dictionary<Guid, PointDecodingRule> combos = (await database.Set<PointDecodingConfiguration>().AsNoTracking()
+        Dictionary<Guid, PointDecodingRule> combos = (await database.Set<PointDecoding>().AsNoTracking()
                 .Where(item => pointIds.Contains(item.PointId)).ToListAsync(token))
             .Select(item => (item.PointId, Rule: item.ReadRule()))
             .Where(item => item.Rule.Mode == PointDecodingMode.BitCombo)
