@@ -10,4 +10,4 @@
 
 ## 3. 驗證
 
-- [ ] 3.1 後端檢查、整合測試與 `openspec validate --all --strict` 通過
+- [x] 3.1 後端檢查、整合測試與 `openspec validate --all --strict` 通過
