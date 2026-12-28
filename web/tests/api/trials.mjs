@@ -19,6 +19,8 @@ async function verifyTrialRenewal({ client, url, signInAdministrator }) {
   const point = randomUUID();
   const address = 'renew-' + point;
   const username = 'viewer-' + point.slice(0, 8);
+  // 單獨執行時試用才剛開始，先等結束再建立點位，停止期間才不會有讀值
+  await ended();
   const { rows: [device] } = await client.query(
     `INSERT INTO scada_devices (category_code, name, protocol) VALUES ('ventilation', '再次啟用模擬', 'simulation') RETURNING id`);
   try {
@@ -28,11 +30,9 @@ async function verifyTrialRenewal({ client, url, signInAdministrator }) {
     // 唯讀角色
     const viewer = await createUser(username, [{ id: 'energy', actions: ['view'] }]);
 
-    await ended();
     await status(401, await renew(''));
     assert.equal((await run()).running, false, '訪客不可恢復監控');
 
-    // 試用已結束才建立的點位，停止期間沒有讀值
     const sampled = async () => (await send('GET', `/api/points/${point}/latest`)).status === 200;
     assert.equal(await sampled(), false);
     const renewed = await ok(await renew(viewer), 201);
