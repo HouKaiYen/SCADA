@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Scada.Server.Database;
+using Scada.Server.Modules.Points;
 
 namespace Scada.Server.Modules.Energy.Usage;
 
@@ -12,7 +13,7 @@ internal sealed class MeterSampleReader(ScadaDbContext database)
 
     private sealed record Reading(Guid PointId, double? Value);
 
-    /// <summary>瞬時量：各點位在區間內的平均，再跨點位相加；沒有正常讀值的點位不計入。</summary>
+    /// <summary>瞬時量：各點位在區間內的平均，再跨點位相加；離線或沒有讀值的點位不計入。</summary>
     public async Task<Dictionary<DateTime, double>> AveragesAsync(Guid[] points, DateTime from, DateTime to, TimeSpan step,
         DateTime origin, CancellationToken token)
     {
@@ -49,16 +50,43 @@ internal sealed class MeterSampleReader(ScadaDbContext database)
         return (reactives, factors);
     }
 
+    /// <summary>
+    /// 各點位的存檔時間不同，區間內只有部分點位存檔時，其餘點位沿用區間前最後一筆正常讀值，避免總和忽然變低。
+    /// 沿用的讀值距區間結束（或查詢終點）不得超過兩個儲存週期，否則視為已離線；最後一筆或區間內為斷線的點位不計入。
+    /// </summary>
     private Task<List<Bucket>> TotalsAsync(Guid[] points, DateTime from, DateTime to, TimeSpan step, DateTime origin,
         CancellationToken token)
     {
+        double defaultPeriod = HistorySampling.Default.Period.TotalSeconds;
         return database.Database.SqlQuery<Bucket>($"""
+            WITH own AS (
+                SELECT point_id, date_bin({step}, sampled_at, {origin}) AS bucket,
+                    AVG(value) FILTER (WHERE quality = 'good') AS average
+                FROM scada_point_samples
+                WHERE point_id = ANY({points}) AND sampled_at >= {from} AND sampled_at <= {to}
+                GROUP BY 1, 2
+            ), limits AS (
+                SELECT chosen.point_id, make_interval(secs => 5 + 2 * COALESCE(point.history_period_sec,
+                    (SELECT period_sec FROM scada_meter_sampling_defaults LIMIT 1), {defaultPeriod})) AS longest
+                FROM unnest({points}) AS chosen(point_id)
+                LEFT JOIN scada_equipment_points AS point ON point.point_id = chosen.point_id
+            ), carried AS (
+                SELECT sample.value AS average, buckets.bucket
+                FROM (SELECT DISTINCT bucket FROM own WHERE average IS NOT NULL) AS buckets
+                CROSS JOIN limits
+                CROSS JOIN LATERAL (
+                    SELECT value, quality FROM scada_point_samples
+                    WHERE point_id = limits.point_id AND sampled_at < buckets.bucket
+                        AND sampled_at >= LEAST(buckets.bucket + {step}, {to}) - limits.longest
+                    ORDER BY sampled_at DESC LIMIT 1
+                ) AS sample
+                WHERE sample.quality = 'good' AND NOT EXISTS (
+                    SELECT 1 FROM own WHERE own.point_id = limits.point_id AND own.bucket = buckets.bucket)
+            )
             SELECT bucket AS "At", SUM(average) AS "Value", COUNT(*)::int AS "Points"
             FROM (
-                SELECT point_id, date_bin({step}, sampled_at, {origin}) AS bucket, AVG(value) AS average
-                FROM scada_point_samples
-                WHERE point_id = ANY({points}) AND sampled_at >= {from} AND sampled_at <= {to} AND quality = 'good'
-                GROUP BY point_id, bucket
+                SELECT bucket, average FROM own WHERE average IS NOT NULL
+                UNION ALL SELECT bucket, average FROM carried
             ) AS points
             GROUP BY bucket
             """).ToListAsync(token);
