@@ -324,7 +324,9 @@ describe('用量分析自訂日期', () => {
     fireEvent.change(screen.getByLabelText('期間'), {
       target: { value: 'week' },
     });
-    await waitFor(() => expect(requests).toContain('?kind=electric&range=week'));
+    await waitFor(() =>
+      expect(requests).toContain('?kind=electric&range=week'),
+    );
   });
 });
 
