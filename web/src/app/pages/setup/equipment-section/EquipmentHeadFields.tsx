@@ -1,12 +1,11 @@
 import {
-  HomePageOptions,
   siteInfo,
   type Equipment,
   subsystemChange,
 } from '@/features/equipment';
-import { hasPages, SubsystemSelect } from '@/features/subsystems';
+import { SubsystemSelect } from '@/features/subsystems';
 
-/** 設備名稱、子系統、頁面與刪除、複製。 */
+/** 所有設備共用的名稱、子系統與操作。 */
 export function EquipmentHeadFields({
   equipment,
   onUpdate,
@@ -20,7 +19,7 @@ export function EquipmentHeadFields({
 }) {
   const site = siteInfo();
   return (
-    <div className="equipment-head">
+    <div className="equipment-head" role="group" aria-label="設備基本資料">
       <label>
         設備名稱
         <input
@@ -38,27 +37,14 @@ export function EquipmentHeadFields({
           }
         />
       </label>
-      {hasPages(equipment.subsystemId) && (
-        <label>
-          頁面
-          <select
-            value={equipment.pageId}
-            onChange={(event) => onUpdate({ pageId: event.target.value })}
-          >
-            {!equipment.pageId && <option value="">（請選擇）</option>}
-            <HomePageOptions pages={site.homePagesOf(equipment.subsystemId)} />
-          </select>
-        </label>
-      )}
-      {hasPages(equipment.subsystemId) && !equipment.pageId && (
-        <p className="hint">這台設備沒有所在頁面，請選擇頁面。</p>
-      )}
-      <button type="button" onClick={onRemove}>
-        刪除設備
-      </button>
-      <button type="button" onClick={onCopy}>
-        複製設備
-      </button>
+      <div className="equipment-head__actions">
+        <button type="button" className="equipment-head__copy" onClick={onCopy}>
+          複製設備
+        </button>
+        <button type="button" className="danger" onClick={onRemove}>
+          刪除設備
+        </button>
+      </div>
     </div>
   );
 }

@@ -198,7 +198,7 @@ function PlacementField({
   return (
     <div className="page-placement">
       <span className="page-placement__label">出現的頁面</span>
-      <span className="page-placement__summary">
+      <span className="page-placement__summary" title={summary || undefined}>
         {summary || '尚未放上任何頁面'}
       </span>
       <button type="button" onClick={() => setOpen(true)}>

@@ -1,6 +1,12 @@
 // @vitest-environment jsdom
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  within,
+} from '@testing-library/react';
 import { useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { answerConfirm } from '@/shared/test';
@@ -122,6 +128,41 @@ afterEach(() => {
 });
 
 describe('EquipmentSection', () => {
+  it.each([
+    { subsystemId: 'hvac', home: true, icon: true, status: true },
+    { subsystemId: 'energy', home: false, icon: false, status: false },
+    { subsystemId: 'lighting', home: true, icon: true, status: false },
+  ])(
+    '設備表頭維持固定分組（$subsystemId）',
+    ({ subsystemId, home, icon, status }) => {
+      show({
+        ...initial,
+        equipment: [{ ...initial.equipment[0]!, subsystemId }],
+      });
+      const basics = within(
+        screen.getByRole('group', { name: '設備基本資料' }),
+      );
+      const display = within(
+        screen.getByRole('group', { name: '設備顯示與頁面' }),
+      );
+
+      expect(basics.getByRole('textbox', { name: '設備名稱' })).toBeTruthy();
+      expect(basics.getByRole('combobox', { name: '子系統' })).toBeTruthy();
+      expect(basics.getByRole('button', { name: '複製設備' })).toBeTruthy();
+      expect(basics.getByRole('button', { name: '刪除設備' })).toBeTruthy();
+      expect(
+        Boolean(display.queryByRole('combobox', { name: '所在頁面' })),
+      ).toBe(home);
+      expect(display.getByText('設備頁面')).toBeTruthy();
+      expect(
+        Boolean(display.queryByRole('button', { name: /^設備圖示/ })),
+      ).toBe(icon);
+      expect(
+        Boolean(display.queryByRole('combobox', { name: '狀態點位' })),
+      ).toBe(status);
+    },
+  );
+
   it('改名與刪除設備，刪除後改選下一台', async () => {
     show();
     fireEvent.change(screen.getByLabelText('設備名稱'), {

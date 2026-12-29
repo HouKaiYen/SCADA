@@ -18,7 +18,7 @@ export function EquipmentDisplayFields({
   onUpdate: (values: Partial<Equipment>) => void;
 }) {
   return (
-    <div className="equipment-display">
+    <>
       <IconPicker
         label="設備圖示"
         value={equipment.icon}
@@ -26,7 +26,7 @@ export function EquipmentDisplayFields({
         onChange={(icon) => onUpdate({ icon })}
       />
       {equipment.subsystemId !== 'lighting' && (
-        <label>
+        <label className="equipment-summary__state">
           狀態點位
           <select
             value={equipment.runPointId ?? ''}
@@ -43,6 +43,6 @@ export function EquipmentDisplayFields({
           </select>
         </label>
       )}
-    </div>
+    </>
   );
 }

@@ -276,16 +276,6 @@
   gap: var(--space-12);
   align-content: start;
 }
-.equipment-head {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-10);
-  align-items: end;
-}
-.equipment-head label {
-  display: grid;
-  gap: var(--space-4);
-}
 .add-point-button {
   justify-self: start;
 }
@@ -360,16 +350,6 @@
   white-space: nowrap;
 }
 
-.equipment-display {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-12) var(--space-20);
-  align-items: end;
-}
-.equipment-display label {
-  display: grid;
-  gap: var(--space-4);
-}
 .icon-picker {
   display: grid;
   gap: var(--space-4);
@@ -639,25 +619,6 @@
   padding: var(--space-14);
   gap: var(--space-10);
 }
-.equipment-layout[data-editing] .equipment-head,
-.equipment-layout[data-editing] .equipment-display {
-  gap: var(--space-6) var(--space-10);
-}
-.equipment-layout[data-editing] .equipment-head input {
-  width: 11rem;
-}
-.equipment-layout[data-editing] .equipment-head label,
-.equipment-layout[data-editing] .equipment-display label,
-.equipment-layout[data-editing] .icon-picker-label {
-  font-size: var(--font-size-850);
-}
-.equipment-layout[data-editing] .equipment-head input,
-.equipment-layout[data-editing] .equipment-head select,
-.equipment-layout[data-editing] .equipment-head button,
-.equipment-layout[data-editing] .equipment-display select,
-.equipment-layout[data-editing] .icon-picker-current {
-  min-height: 34px;
-}
 .equipment-layout[data-editing] .equipment-preview {
   padding: var(--space-8) var(--space-10);
 }
@@ -746,30 +707,136 @@
   max-height: calc(100vh - var(--header-height, 116px) - 120px);
 }
 
-/* 設備資料壓成一列；點位表與預覽同時顯示 */
+/* 各子系統共用同一列基本資料，選配欄位留在下方。 */
 .equipment-summary {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-6) var(--space-12);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--ui-form-gap, var(--space-8));
+}
+.equipment-head,
+.equipment-summary__display {
+  display: grid;
+  gap: var(--space-8) var(--space-12);
   align-items: end;
 }
-.equipment-summary > .equipment-head,
-.equipment-summary > .equipment-display {
-  gap: var(--space-6) var(--space-10);
+.equipment-head {
+  grid-template-columns: minmax(0, 8.5rem) minmax(0, 8rem);
 }
-.equipment-summary label,
-.equipment-summary .icon-picker-label {
-  font-size: var(--font-size-800);
+.equipment-head__actions {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-8);
+}
+.equipment-head__copy {
+  border-color: var(--color-border-accent);
+  background: var(--color-primary-bg);
+  color: var(--color-primary-strong);
+}
+.equipment-head__copy:enabled:hover {
+  border-color: var(--color-primary);
+}
+.equipment-head__actions .danger:enabled:hover {
+  background: var(--color-alarm-bg-light);
+}
+.equipment-summary__display {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.equipment-summary__display > .page-placement {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: var(--space-4) var(--space-8);
+  margin: 0;
+}
+.equipment-summary__display .page-placement__label {
+  grid-column: 1 / -1;
+  font-weight: 400;
+}
+.equipment-summary__display .page-placement__summary {
+  grid-column: 2;
+  grid-row: 2;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.equipment-summary__display > .page-placement > button {
+  grid-column: 1;
+  grid-row: 2;
+}
+.equipment-summary__home-note {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+.equipment-head > label,
+.equipment-summary__display > label {
+  display: grid;
+  gap: var(--space-4);
+  min-width: 0;
+}
+.equipment-head > label,
+.equipment-summary__display > label,
+.equipment-summary__display .icon-picker-label,
+.equipment-summary__display .page-placement__label {
+  font-size: var(--font-size-850);
   color: var(--color-text-muted);
 }
-.equipment-summary input,
-.equipment-summary select,
-.equipment-summary button,
-.equipment-summary .icon-picker-current {
-  min-height: 34px;
+.equipment-head > label > :is(input, select),
+.equipment-summary__display > label > select,
+.equipment-summary__display .icon-picker-current {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
 }
-.equipment-summary .equipment-head input {
-  width: 10rem;
+.equipment-head > label > :is(input, select) {
+  height: var(--ui-small-nav-height, 34px);
+}
+.equipment-head .subsystem-select {
+  padding-inline: var(--space-8);
+}
+.equipment-head .subsystem-select > button {
+  min-height: 0;
+}
+.equipment-head .subsystem-select > button > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.equipment-summary__display .icon-picker-current > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.equipment-summary__display .icon-picker-current .equipment-icon {
+  flex: none;
+}
+@container detail (min-width: 500px) {
+  .equipment-head {
+    grid-template-columns: 8.5rem 8rem minmax(0, 1fr);
+  }
+  .equipment-head__actions {
+    grid-column: 3;
+    margin-inline-start: var(--space-8);
+  }
+}
+@container detail (min-width: 680px) {
+  .equipment-summary__display {
+    grid-template-columns:
+      minmax(12rem, 16rem) minmax(8rem, 12rem)
+      minmax(7rem, 10rem) minmax(10rem, 14rem);
+  }
+  .equipment-summary__display > .page-placement {
+    grid-column: 1;
+  }
+  .equipment-summary__home {
+    grid-column: 2;
+  }
+  .equipment-summary__display > .icon-picker {
+    grid-column: 3;
+  }
+  .equipment-summary__state {
+    grid-column: 4;
+  }
 }
 .equipment-detail {
   gap: var(--space-10);
@@ -1274,13 +1341,6 @@
 .equipment-step .equipment-detail {
   gap: var(--space-8);
 }
-.equipment-step .equipment-head {
-  gap: var(--space-6) var(--space-10);
-}
-.equipment-step .equipment-head label {
-  gap: var(--space-2);
-  font-size: var(--font-size-850);
-}
 .equipment-step .equipment-detail input,
 .equipment-step .equipment-detail select,
 .equipment-step .equipment-detail button {
@@ -1553,14 +1613,41 @@
   border-top: 0;
   border-bottom-color: var(--color-alarm);
 }
-/* 設備的警報跳到、攝影機與結果排成一列，讓下方的圖控預覽留在同一畫面 */
+/* 目標名稱變長時，攝影機選擇仍維持在同一欄。 */
 .equipment-summary .alarm-target {
-  display: flex;
-  flex: 1 1 100%;
-  flex-wrap: wrap;
-  align-items: center;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: end;
   gap: var(--space-4) var(--space-16);
 }
+.equipment-summary .alarm-target > label,
+.equipment-summary .alarm-cameras {
+  display: grid;
+  gap: var(--space-4);
+  min-width: 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-850);
+}
+.equipment-summary .alarm-target > label > select {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  color: var(--color-text);
+}
+.equipment-summary .alarm-cameras > span {
+  overflow-wrap: anywhere;
+}
+.equipment-summary .alarm-cameras > button {
+  justify-self: start;
+  color: var(--color-text);
+}
 .equipment-summary .alarm-target .hint {
+  grid-column: 1 / -1;
   margin: 0;
+  overflow-wrap: anywhere;
+}
+@container detail (min-width: 500px) {
+  .equipment-summary .alarm-target {
+    grid-template-columns: minmax(0, 17rem) minmax(0, 1fr);
+  }
 }

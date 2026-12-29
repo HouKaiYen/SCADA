@@ -2,11 +2,14 @@ import type { ModbusConnection } from '@/features/communication';
 import {
   energySubsystem,
   EquipmentPagesField,
+  HomePageOptions,
+  siteInfo,
   type Equipment,
   type EquipmentData,
   updatedEquipmentData,
 } from '@/features/equipment';
 import type { useBoardPlacement } from '@/features/point-board';
+import { hasPages } from '@/features/subsystems';
 import { pointLinks } from '../point-links';
 import { EquipmentDisplayFields } from './EquipmentDisplayFields';
 import { EquipmentHeadFields } from './EquipmentHeadFields';
@@ -42,6 +45,7 @@ export function EquipmentDetail({
   );
   const update = (values: Partial<Equipment>) =>
     onChange(updatedEquipmentData(data, equipment, values));
+  const hasHomePage = hasPages(equipment.subsystemId);
 
   return (
     <>
@@ -53,19 +57,44 @@ export function EquipmentDetail({
           onCopy={onCopy}
         />
 
-        {equipment.subsystemId !== energySubsystem && (
-          <EquipmentDisplayFields
+        <div
+          className="equipment-summary__display"
+          role="group"
+          aria-label="設備顯示與頁面"
+        >
+          <EquipmentPagesField
+            key={equipment.id}
             equipment={equipment}
-            points={points}
-            onUpdate={update}
+            onPlacementsChange={(placements) => update({ placements })}
+            boardPlacement={boardPlacement}
           />
-        )}
-        <EquipmentPagesField
-          key={equipment.id}
-          equipment={equipment}
-          onPlacementsChange={(placements) => update({ placements })}
-          boardPlacement={boardPlacement}
-        />
+          {hasHomePage && (
+            <label className="equipment-summary__home">
+              所在頁面
+              <select
+                value={equipment.pageId}
+                onChange={(event) => update({ pageId: event.target.value })}
+              >
+                {!equipment.pageId && <option value="">（請選擇）</option>}
+                <HomePageOptions
+                  pages={siteInfo().homePagesOf(equipment.subsystemId)}
+                />
+              </select>
+            </label>
+          )}
+          {equipment.subsystemId !== energySubsystem && (
+            <EquipmentDisplayFields
+              equipment={equipment}
+              points={points}
+              onUpdate={update}
+            />
+          )}
+          {hasHomePage && !equipment.pageId && (
+            <p className="hint equipment-summary__home-note">
+              這台設備沒有所在頁面，請選擇頁面。
+            </p>
+          )}
+        </div>
         {pointLinks.alarmTargetField({ equipment, data, onChange })}
       </div>
 
