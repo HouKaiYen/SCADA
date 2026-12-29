@@ -18,6 +18,8 @@ export type Reading = {
   readonly label: string;
   readonly value: string;
   readonly unit: string;
+  /** 未四捨五入的數值；離線或未設定時沒有 */
+  readonly amount?: number;
 };
 export type MeterCard = {
   readonly equipment: Equipment;
@@ -52,6 +54,7 @@ export function meterCard(
               maximumFractionDigits: digits,
             })
           : '—',
+        ...(Number.isFinite(value) && { amount: value }),
       };
     },
   );
@@ -78,6 +81,25 @@ export function meterCards(
     )
     .map((item) => meterCard(item, data, live));
 }
+
+/** 不套用卡片的顯示設定，列出全部量測項目；虛擬電表依此加總。 */
+export const measuredCards = (
+  data: EquipmentData,
+  live: LiveReadings,
+  kind: MeterKind,
+): MeterCard[] =>
+  meterCards(
+    {
+      ...data,
+      equipment: data.equipment.map((item) =>
+        item.meter?.display
+          ? { ...item, meter: { ...item.meter, display: undefined } }
+          : item,
+      ),
+    },
+    live,
+    kind,
+  );
 
 /** 套用自選的顯示項目後重新計算卡片（工程區預覽用，尚未儲存）。 */
 export function withDisplay(

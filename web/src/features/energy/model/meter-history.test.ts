@@ -20,7 +20,7 @@ describe('時間格式', () => {
 });
 
 describe('量測項目', () => {
-  it('電表七項、水表兩項，虛擬電表只有能相加的功率與用電量', () => {
+  it('電表七項、水表兩項，虛擬電表沒有電壓、電流與頻率', () => {
     expect(historyMeasures('electric', false)).toHaveLength(7);
     expect(historyMeasures('water', false).map(({ key }) => key)).toEqual([
       'flow',
@@ -28,6 +28,8 @@ describe('量測項目', () => {
     ]);
     expect(historyMeasures('electric', true).map(({ key }) => key)).toEqual([
       'power',
+      'reactivePower',
+      'powerFactor',
       'energy',
     ]);
   });

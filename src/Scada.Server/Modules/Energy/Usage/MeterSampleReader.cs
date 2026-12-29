@@ -6,7 +6,7 @@ namespace Scada.Server.Modules.Energy.Usage;
 /// <summary>水電表取樣歷史的彙總查詢，全部在資料庫內完成。</summary>
 internal sealed class MeterSampleReader(ScadaDbContext database)
 {
-    private sealed record Bucket(DateTime At, double Value);
+    private sealed record Bucket(DateTime At, double Value, int Points);
 
     private sealed record PointBucket(Guid PointId, DateTime At, double Value);
 
@@ -16,8 +16,44 @@ internal sealed class MeterSampleReader(ScadaDbContext database)
     public async Task<Dictionary<DateTime, double>> AveragesAsync(Guid[] points, DateTime from, DateTime to, TimeSpan step,
         DateTime origin, CancellationToken token)
     {
-        return await database.Database.SqlQuery<Bucket>($"""
-            SELECT bucket AS "At", SUM(average) AS "Value"
+        return (await TotalsAsync(points, from, to, step, origin, token)).ToDictionary(row => row.At, row => row.Value);
+    }
+
+    /// <summary>
+    /// 總虛功率與功率因數（總功率的絕對值除以視在功率）。
+    /// 計入功率與虛功率的點位數不同的區間，代表有成員缺少其中一項，不列出；沒有負載的區間沒有功率因數。
+    /// </summary>
+    public async Task<(Dictionary<DateTime, double> Reactive, Dictionary<DateTime, double> Factor)> ReactiveAsync(
+        Guid[] powerPoints, Guid[] reactivePoints, DateTime from, DateTime to, TimeSpan step, DateTime origin,
+        CancellationToken token)
+    {
+        Dictionary<DateTime, Bucket> powers = (await TotalsAsync(powerPoints, from, to, step, origin, token))
+            .ToDictionary(row => row.At);
+        Dictionary<DateTime, double> reactives = [];
+        Dictionary<DateTime, double> factors = [];
+        foreach (Bucket reactive in await TotalsAsync(reactivePoints, from, to, step, origin, token))
+        {
+            if (!powers.TryGetValue(reactive.At, out Bucket? power) || power.Points != reactive.Points)
+            {
+                continue;
+            }
+
+            reactives.Add(reactive.At, reactive.Value);
+            double apparent = double.Hypot(power.Value, reactive.Value);
+            if (apparent > 0)
+            {
+                factors.Add(reactive.At, Math.Abs(power.Value) / apparent);
+            }
+        }
+
+        return (reactives, factors);
+    }
+
+    private Task<List<Bucket>> TotalsAsync(Guid[] points, DateTime from, DateTime to, TimeSpan step, DateTime origin,
+        CancellationToken token)
+    {
+        return database.Database.SqlQuery<Bucket>($"""
+            SELECT bucket AS "At", SUM(average) AS "Value", COUNT(*)::int AS "Points"
             FROM (
                 SELECT point_id, date_bin({step}, sampled_at, {origin}) AS bucket, AVG(value) AS average
                 FROM scada_point_samples
@@ -25,7 +61,7 @@ internal sealed class MeterSampleReader(ScadaDbContext database)
                 GROUP BY point_id, bucket
             ) AS points
             GROUP BY bucket
-            """).ToDictionaryAsync(row => row.At, row => row.Value, token);
+            """).ToListAsync(token);
     }
 
     /// <summary>

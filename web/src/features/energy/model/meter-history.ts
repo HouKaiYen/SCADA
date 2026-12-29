@@ -1,4 +1,5 @@
 import type { MeterKind } from '@/features/equipment';
+import { virtualItems } from './virtual-meter';
 
 export const usageRanges = [
   { key: 'day', label: '近 24 小時' },
@@ -90,14 +91,14 @@ const waterMeasures: readonly HistoryMeasure[] = [
   { key: 'volume', label: '用水量', unit: 'm³', digits: 1, form: 'column' },
 ];
 
-/** 可選的量測項目；虛擬電表只有能相加的功率與用電量。 */
+/** 可選的量測項目；虛擬電表沒有不能相加的電壓、電流與頻率。 */
 export function historyMeasures(
   kind: MeterKind,
   virtual: boolean,
 ): readonly HistoryMeasure[] {
   const all = kind === 'water' ? waterMeasures : electricMeasures;
   return virtual
-    ? all.filter(({ key }) => key === 'power' || key === 'energy')
+    ? all.filter(({ key }) => virtualItems.some((item) => item.key === key))
     : all;
 }
 

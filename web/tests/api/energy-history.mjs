@@ -17,18 +17,21 @@ async function verifyEnergyHistory(client, url, administrator) {
   let moduleId;
   try {
     connection = await addConnection(client, slave.server.address().port, 500);
-    const module = await addModule(client, connection, 1, 'EH-IO', [0, 1, 2, 3], false);
+    const module = await addModule(client, connection, 1, 'EH-IO', [0, 1, 2, 3, 4, 5], false);
     moduleId = module.id;
     const meterA = await addEquipment('EH 電表 A');
     const meterB = await addEquipment('EH 電表 B');
-    const point = Object.fromEntries(['aPower', 'aEnergy', 'bPower', 'bEnergy'].map(key => [key, crypto.randomUUID()]));
+    const point = Object.fromEntries(['aPower', 'aEnergy', 'bPower', 'bEnergy', 'aReactive', 'bReactive'].map(key => [key, crypto.randomUUID()]));
     const input = (id, name, index) => ({ id, name, addressId: module.points[index],
       decode: { mode: 'registers', format: 'uint16' } });
-    for (const [equipmentId, keys, offset] of [[meterA, ['aPower', 'aEnergy'], 0], [meterB, ['bPower', 'bEnergy'], 2]]) {
+    for (const [equipmentId, keys, offset, reactive] of [[meterA, ['aPower', 'aEnergy', 'aReactive'], 0, 4],
+      [meterB, ['bPower', 'bEnergy', 'bReactive'], 2, 5]]) {
       await status(200, await send('PUT', `/api/equipment/${equipmentId}/points`, { revision: 0, runPointId: null,
-        cardRows: [], points: [input(point[keys[0]], '功率', offset), input(point[keys[1]], '累計電量', offset + 1)] }));
+        cardRows: [], points: [input(point[keys[0]], '功率', offset), input(point[keys[1]], '累計電量', offset + 1),
+          input(point[keys[2]], '虛功率', reactive)] }));
       await ok(await send('PUT', `/api/meters/${equipmentId}`, { revision: 0, kind: 'electric',
-        points: [{ pointId: point[keys[0]], item: 'power' }, { pointId: point[keys[1]], item: 'energy' }] }));
+        points: [{ pointId: point[keys[0]], item: 'power' }, { pointId: point[keys[1]], item: 'energy' },
+          { pointId: point[keys[2]], item: 'reactivePower' }] }));
     }
     await ok(await send('PUT', `/api/virtual-meters/${virtualId}`,
       { revision: 0, name: 'EH 全部', memberIds: [meterA, meterB] }));
@@ -53,6 +56,8 @@ async function verifyEnergyHistory(client, url, administrator) {
       [point.bEnergy, [['2025-03-02T09:00+08:00', 10], ['2025-03-02T09:30+08:00', 14], [at(-26), null], [at(-3, 5), 1000], [at(-3, 55), 1004]]],
       [point.aPower, [[at(-3, 10), 10], [at(-3, 40), 20], [at(-2, 10), 30], [at(-1, 30), 33]]],
       [point.bPower, [[at(-3, 15), 5], [at(-2, 15), null]]],
+      [point.aReactive, [[at(-3, 10), 10], [at(-2, 10), 40]]],
+      [point.bReactive, [[at(-3, 15), 5], [at(-2, 15), null]]],
     ]) for (const [time, value] of samples) await add(id, time, value);
 
     const range = `from=${at(-4).toISOString()}&to=${at(0).toISOString()}&step=3600`;
@@ -65,6 +70,20 @@ async function verifyEnergyHistory(client, url, administrator) {
     // 虛擬電表逐點加總，離線成員不計入
     const summed = await read(`/api/virtual-meters/${virtualId}/history?${range}&measure=power&measure=energy`);
     assert.deepEqual(values(summed), { power: [null, 20, 30, 33], energy: [null, 14, 15, 23] });
+    // 功率因數由總功率與總虛功率計算；有成員缺少虛功率的區間沒有資料
+    const factor = await read(`/api/virtual-meters/${virtualId}/history?${range}&measure=reactivePower&measure=powerFactor`);
+    assert.deepEqual(values(factor), { reactivePower: [null, 15, 40, null], powerFactor: [null, 0.8, 0.6, null] });
+    assert.deepEqual(factor.series.map(item => item.unit), ['kvar', '']);
+    // 顯示項目：未指定時四項都顯示
+    const itemsOf = async () => (await read(`/api/virtual-meters/${virtualId}`)).items;
+    assert.deepEqual(await itemsOf(), ['power', 'reactivePower', 'powerFactor', 'energy']);
+    for (const [revision, items] of [[1, ['power', 'powerFactor']], [2, null]]) {
+      await ok(await send('PUT', `/api/virtual-meters/${virtualId}`,
+        { revision, name: 'EH 全部', memberIds: [meterA, meterB], items }));
+      if (items) assert.deepEqual(await itemsOf(), items);
+    }
+    await status(400, await send('PUT', `/api/virtual-meters/${virtualId}`,
+      { revision: 3, name: 'EH 全部', memberIds: [meterA], items: ['voltage'] }));
     const preset = await read(`/api/meters/${meterA}/history?range=day&measure=power`);
     // 趨勢視窗依儲存週期重讀：點位未自訂時為案場預設
     assert.equal(preset.refreshSec, (await read('/api/meter-sampling-defaults')).periodSec);

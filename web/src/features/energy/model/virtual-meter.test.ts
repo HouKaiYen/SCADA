@@ -42,15 +42,65 @@ describe('虛擬電表加總', () => {
     expect(virtualPlace(meter(['a', 'b']))).toBe('2 顆電表加總');
   });
 
-  it('只加總功率與累計電量，不含電壓等不能相加的項目', () => {
+  it('不顯示電壓等不能相加的項目', () => {
     const result = virtualCard(meter(['a', 'b']), cards);
     expect(result.readings.map(({ label }) => label)).toEqual([
       '功率',
+      '虛功率',
+      '功率因數',
       '累計電量',
     ]);
     expect(reading(result, '功率')).toBe('107.7');
     expect(reading(result, '累計電量')).toBe('3,000.5');
     expect(result.status).toBe('正常');
+  });
+
+  const withReactive = (
+    id: string,
+    status: MeterCard['status'],
+    power: string,
+    reactive: string,
+  ): MeterCard => {
+    const base = card(id, status, power, '1.0');
+    return {
+      ...base,
+      readings: [
+        ...base.readings,
+        { label: '虛功率', value: reactive, unit: 'kvar' },
+      ],
+    };
+  };
+
+  it('功率因數由總功率與總虛功率計算', () => {
+    const result = virtualCard(meter(['a', 'b']), [
+      withReactive('a', '正常', '60.0', '10.0'),
+      withReactive('b', '正常', '20.0', '50.0'),
+    ]);
+    expect(reading(result, '虛功率')).toBe('60.0');
+    expect(reading(result, '功率因數')).toBe('0.80');
+  });
+
+  it('有成員缺少虛功率時，虛功率與功率因數沒有資料', () => {
+    const result = virtualCard(meter(['a', 'b']), [
+      withReactive('a', '正常', '60.0', '10.0'),
+      card('b', '正常', '20.0', '1.0'),
+    ]);
+    expect(reading(result, '功率')).toBe('80.0');
+    expect(reading(result, '虛功率')).toBe('—');
+    expect(reading(result, '功率因數')).toBe('—');
+  });
+
+  it('離線成員不影響虛功率與功率因數；沒有負載時沒有功率因數', () => {
+    const offline = virtualCard(meter(['a', 'b']), [
+      withReactive('a', '正常', '30.0', '40.0'),
+      withReactive('b', '離線', '—', '—'),
+    ]);
+    expect(reading(offline, '虛功率')).toBe('40.0');
+    expect(reading(offline, '功率因數')).toBe('0.60');
+    const idle = virtualCard(meter(['a']), [
+      withReactive('a', '正常', '0.0', '0.0'),
+    ]);
+    expect(reading(idle, '功率因數')).toBe('—');
   });
 
   it('離線成員不計入，狀態為部分離線', () => {

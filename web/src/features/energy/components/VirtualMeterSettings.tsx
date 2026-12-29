@@ -10,10 +10,10 @@ import { useDirtyReport } from '../hooks/use-dirty-report';
 import { EnergyMeterCard } from './EnergyMeterCard';
 import { meterColors } from '../model/meter-colors';
 import { MeterHistoryDialog } from './MeterHistoryDialog';
-import { meterCards } from '../model/meters';
+import { measuredCards } from '../model/meters';
 import {
-  sumItems,
   virtualCard,
+  virtualItems,
   virtualPlace,
   virtualProblems,
   sameVirtual,
@@ -45,7 +45,7 @@ export function VirtualMeterSettings({
   const draft = form.current;
   const [open, setOpen] = useState<VirtualMeter>();
 
-  const cards = meterCards(data, liveReadings, 'electric');
+  const cards = measuredCards(data, liveReadings, 'electric');
   const colorOf = meterColors(saved, [], []);
   const physicalIds = cards.map(({ equipment }) => equipment.id);
   const problems = virtualProblems(draft, physicalIds);
@@ -85,7 +85,7 @@ export function VirtualMeterSettings({
         </button>
       </div>
       <p className="shedding__hint">
-        把數顆實體電表的功率與累計電量加總成一張卡片，例如空調、動力、插座、電梯或全部。同一顆電表可屬於多個虛擬電表；電壓、電流等不能相加的項目不顯示。
+        把數顆實體電表加總成一張卡片，例如空調、動力、插座、電梯或全部。同一顆電表可屬於多個虛擬電表；電壓、電流等不能相加的項目不顯示。
       </p>
       {draft.length === 0 && (
         <p className="shedding__hint">尚未建立虛擬電表。</p>
@@ -114,8 +114,9 @@ export function VirtualMeterSettings({
             </div>
             <fieldset className="virtual__members">
               <legend>顯示項目</legend>
-              {sumItems.map(({ key, label }) => {
-                const shown = item.items ?? sumItems.map((entry) => entry.key);
+              {virtualItems.map(({ key, label }) => {
+                const shown =
+                  item.items ?? virtualItems.map((entry) => entry.key);
                 return (
                   <label key={key}>
                     <input
@@ -124,7 +125,7 @@ export function VirtualMeterSettings({
                       onChange={(event) =>
                         edit(item.id, {
                           items: event.target.checked
-                            ? sumItems
+                            ? virtualItems
                                 .map((entry) => entry.key)
                                 .filter(
                                   (entry) =>

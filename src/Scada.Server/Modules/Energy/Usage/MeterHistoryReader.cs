@@ -39,9 +39,8 @@ internal sealed class MeterHistoryReader(ScadaDbContext database, MeterSampleRea
             return OperationResult.Missing;
         }
 
-        (string rate, string counter) = MeterCatalog.MainItems(kind!);
-        // 虛擬電表只有能相加的功率與用電量
-        string[] allowed = virtualMeter ? [rate, counter] : MeterCatalog.Items(kind!);
+        string rate = MeterCatalog.MainItems(kind!).Rate;
+        string[] allowed = virtualMeter ? MeterCatalog.VirtualItems : MeterCatalog.Items(kind!);
         string[] measures = query.Measures.Length == 0 ? [rate] : [.. query.Measures.Distinct()];
         if (!measures.All(allowed.Contains))
         {
@@ -51,7 +50,7 @@ internal sealed class MeterHistoryReader(ScadaDbContext database, MeterSampleRea
         TimeZoneInfo zone = SiteTimeZone.From(configuration);
         Dictionary<string, Guid[]> points = await PointsAsync(subject.Members, token);
         int refreshSec = await RefreshSecAsync(
-            [.. measures.SelectMany(measure => points.GetValueOrDefault(measure, []))], token);
+            [.. measures.SelectMany(Sources).Distinct().SelectMany(source => points.GetValueOrDefault(source, []))], token);
         DateTime from;
         DateTime to;
         TimeSpan step;
@@ -90,14 +89,20 @@ internal sealed class MeterHistoryReader(ScadaDbContext database, MeterSampleRea
 
         DateTime[] buckets = [.. Enumerable.Range(0, (int)count).Select(index => first + step * index)];
         List<MeterHistorySeries> series = [];
+        (Dictionary<DateTime, double> Reactive, Dictionary<DateTime, double> Factor) computed = measures.Any(IsComputed)
+            ? await samples.ReactiveAsync(points.GetValueOrDefault(MeterCatalog.Power, []),
+                points.GetValueOrDefault(MeterCatalog.ReactivePower, []), from, to, step, origin, token)
+            : ([], []);
         foreach (string measure in measures)
         {
             Guid[] own = points.GetValueOrDefault(measure, []);
-            Dictionary<DateTime, double> values = own.Length == 0
-                ? []
-                : MeterCatalog.IsCounter(measure)
-                    ? await samples.IncreasesAsync(own, from, to, step, origin, token)
-                    : await samples.AveragesAsync(own, from, to, step, origin, token);
+            Dictionary<DateTime, double> values = IsComputed(measure)
+                ? measure == MeterCatalog.PowerFactor ? computed.Factor : computed.Reactive
+                : own.Length == 0
+                    ? []
+                    : MeterCatalog.IsCounter(measure)
+                        ? await samples.IncreasesAsync(own, from, to, step, origin, token)
+                        : await samples.AveragesAsync(own, from, to, step, origin, token);
             series.Add(new(measure, MeterCatalog.Unit(measure),
                 [.. buckets.Select(at => new MeterHistoryPoint(at,
                     values.TryGetValue(at, out double value) ? value : null))]));
@@ -105,6 +110,13 @@ internal sealed class MeterHistoryReader(ScadaDbContext database, MeterSampleRea
 
         return OperationResult.Completed(
             new MeterHistoryView(from, to, (int)step.TotalSeconds, refreshSec, [.. series]));
+
+        // 虛擬電表的虛功率與功率因數要對照各成員的功率，不能直接取用點位
+        bool IsComputed(string measure) =>
+            virtualMeter && measure is (MeterCatalog.ReactivePower or MeterCatalog.PowerFactor);
+
+        string[] Sources(string measure) =>
+            IsComputed(measure) ? [MeterCatalog.Power, MeterCatalog.ReactivePower] : [measure];
     }
 
     /// <summary>點位自訂週期優先，否則採案場預設；沒有綁定點位時即為案場預設。</summary>

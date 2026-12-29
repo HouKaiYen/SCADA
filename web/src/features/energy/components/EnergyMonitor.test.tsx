@@ -76,7 +76,7 @@ const snapshot = (value: number | null, quality: string, version = at(1)) => ({
 });
 
 /** 操作員開啟水表頁；emit 模擬伺服器推送。 */
-function open() {
+function open(kind: 'electric' | 'water' = 'water') {
   const handlers = new Map<string, (payload: unknown) => void>();
   const hub = {
     on: (event: string, handler: (payload: unknown) => void) =>
@@ -95,6 +95,7 @@ function open() {
   client.setQueryData(sessionQuery.queryKey, {
     username: 'operator',
     canEngineer: false,
+    viewableSubsystems: [],
   } as never);
   render(
     <QueryClientProvider client={client}>
@@ -102,7 +103,7 @@ function open() {
         connection={new RealtimeConnection(hub as unknown as HubLike)}
       >
         <MemoryRouter>
-          <EnergyMonitor kind="water" />
+          <EnergyMonitor kind={kind} />
         </MemoryRouter>
       </RealtimeProvider>
     </QueryClientProvider>,
@@ -197,4 +198,69 @@ it('卡片表色與用量及即時分析的色標一致，取消勾選仍保留�
       expect(swatch()).toBe(color);
     }
   }
+});
+
+it('成員卡片隱藏的虛功率仍計入虛擬電表', async () => {
+  const point = (id: string, name: string, unit: string) => ({
+    id,
+    name,
+    unit,
+    decode: { mode: 'registers', format: 'uint16' },
+  });
+  server.use(
+    http.get('*/api/meters', () =>
+      HttpResponse.json([
+        {
+          equipmentId: 'm',
+          revision: 1,
+          kind: 'electric',
+          moduleId: null,
+          items: ['power', 'reactivePower'],
+          display: ['power'],
+          points: [
+            { pointId: 'p', item: 'power' },
+            { pointId: 'q', item: 'reactivePower' },
+          ],
+        },
+      ]),
+    ),
+    http.get('*/api/virtual-meters', () =>
+      HttpResponse.json([
+        {
+          id: 'v',
+          revision: 1,
+          name: '空調',
+          memberIds: ['m'],
+          items: ['power', 'reactivePower', 'powerFactor', 'energy'],
+        },
+      ]),
+    ),
+    http.get('*/api/demand-shedding/:rest*', () => HttpResponse.json(null)),
+    http.get('*/api/screens/:screen/snapshot', () =>
+      HttpResponse.json({
+        screen: 'energy:electric',
+        equipment: [
+          {
+            id: 'm',
+            name: '空調主機',
+            subsystemId: 'energy',
+            pageId: null,
+            points: [point('p', '功率', 'kW'), point('q', '虛功率', 'kvar')],
+          },
+        ],
+        samples: [
+          { pointId: 'p', value: 30, quality: 'good', version: at(1) },
+          { pointId: 'q', value: 40, quality: 'good', version: at(1) },
+        ],
+        arming: [],
+      }),
+    ),
+  );
+  open('electric');
+  const cardOf = (name: string) =>
+    screen.getByRole('heading', { name }).closest('article')!.textContent;
+  await screen.findByRole('heading', { name: '空調' });
+  expect(cardOf('空調主機')).not.toContain('虛功率');
+  expect(cardOf('空調')).toContain('虛功率40.0 kvar');
+  expect(cardOf('空調')).toContain('功率因數0.60');
 });

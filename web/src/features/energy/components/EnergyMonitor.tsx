@@ -18,7 +18,7 @@ import { LoadSheddingCard } from './LoadSheddingCard';
 import { EnergyGate } from './EnergyGate';
 import { EnergyMeterCard } from './EnergyMeterCard';
 import { MeterHistoryDialog } from './MeterHistoryDialog';
-import { meterCards, type MeterCard } from '../model/meters';
+import { measuredCards, meterCards, type MeterCard } from '../model/meters';
 import {
   virtualCard,
   virtualPlace,
@@ -75,12 +75,13 @@ function Monitor({
     settings.orders[kind].equipmentIds,
   );
   const [site] = useState(siteInfo);
+  const measured = measuredCards(data, liveReadings, kind);
   // 虛擬電表只出現在電表頁
   const virtuals =
     kind === 'electric'
       ? settings.virtualMeters.map((item) => ({
           item,
-          card: virtualCard(item, cards),
+          card: virtualCard(item, measured),
         }))
       : [];
   const colorOf = meterColors(

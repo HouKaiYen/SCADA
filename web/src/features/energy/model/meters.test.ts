@@ -46,7 +46,12 @@ describe('能源管理卡片', () => {
     expect(meterCards(site(true, true), {}, 'electric')).toEqual([]);
     expect(cards[0].status).toBe('正常');
     expect(cards[0].readings).toEqual([
-      { label: '瞬間流量', value: '1,234.6', unit: 'm³/h' },
+      {
+        label: '瞬間流量',
+        value: '1,234.6',
+        unit: 'm³/h',
+        amount: 1234.56,
+      },
       { label: '累計流量', value: '未設定', unit: '' },
     ]);
   });

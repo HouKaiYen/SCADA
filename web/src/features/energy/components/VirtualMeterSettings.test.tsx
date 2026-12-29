@@ -84,3 +84,34 @@ it('名稱已被使用時保留輸入，可以修正後再存', async () => {
     ).toBe(false),
   );
 });
+
+it('可選擇顯示虛功率與功率因數，勾選後依固定順序儲存', async () => {
+  const bodies: unknown[] = [];
+  vi.stubGlobal('fetch', async (request: Request) => {
+    if (request.method === 'PUT') bodies.push(await request.json());
+    return Response.json(null);
+  });
+  render(
+    <QueryClientProvider
+      client={
+        new QueryClient({ defaultOptions: { queries: { retry: false } } })
+      }
+    >
+      <VirtualMeterSettings
+        saved={[saved]}
+        onReload={() => Promise.resolve()}
+      />
+    </QueryClientProvider>,
+  );
+  const box = (name: string) =>
+    screen.getByRole<HTMLInputElement>('checkbox', { name });
+  expect(box('功率').checked).toBe(true);
+  expect(box('虛功率').checked).toBe(false);
+  fireEvent.click(box('功率因數'));
+  fireEvent.click(screen.getByRole('button', { name: '儲存' }));
+  await vi.waitFor(() =>
+    expect(bodies).toEqual([
+      expect.objectContaining({ items: ['power', 'powerFactor', 'energy'] }),
+    ]),
+  );
+});

@@ -2316,6 +2316,16 @@ namespace Scada.Server.Database.Migrations
                         .HasColumnName("show_power")
                         .HasComment("卡片是否顯示功率");
 
+                    b.Property<bool>("ShowPowerFactor")
+                        .HasColumnType("boolean")
+                        .HasColumnName("show_power_factor")
+                        .HasComment("卡片是否顯示功率因數");
+
+                    b.Property<bool>("ShowReactivePower")
+                        .HasColumnType("boolean")
+                        .HasColumnName("show_reactive_power")
+                        .HasComment("卡片是否顯示虛功率");
+
                     b.HasKey("Id")
                         .HasName("pk_virtual_meters");
 
@@ -2327,7 +2337,7 @@ namespace Scada.Server.Database.Migrations
                         {
                             t.HasComment("虛擬電表");
 
-                            t.HasCheckConstraint("ck_virtual_meters_items", "show_power OR show_energy");
+                            t.HasCheckConstraint("ck_virtual_meters_items", "show_power OR show_reactive_power OR show_power_factor OR show_energy");
 
                             t.HasCheckConstraint("ck_virtual_meters_name", "length(trim(name)) > 0");
                         });

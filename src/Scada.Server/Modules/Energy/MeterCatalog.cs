@@ -9,10 +9,18 @@ internal static class MeterCatalog
     public const string Electric = "electric";
     public const string Water = "water";
 
+    public const string Power = "power";
+    public const string ReactivePower = "reactivePower";
+    public const string PowerFactor = "powerFactor";
+    public const string Energy = "energy";
+
     private static readonly string[] ElectricItems =
-        ["voltage", "current", "power", "frequency", "reactivePower", "powerFactor", "energy"];
+        ["voltage", "current", Power, "frequency", ReactivePower, PowerFactor, Energy];
 
     private static readonly string[] WaterItems = ["flow", "volume"];
+
+    /// <summary>虛擬電表可顯示與查詢的項目：可相加的項目，以及由總功率與總虛功率計算的功率因數。</summary>
+    public static readonly string[] VirtualItems = [Power, ReactivePower, PowerFactor, Energy];
 
     public static bool IsKind(string? kind) => kind is Electric or Water;
 

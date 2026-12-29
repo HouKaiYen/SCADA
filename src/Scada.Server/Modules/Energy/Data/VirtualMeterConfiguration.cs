@@ -12,12 +12,14 @@ internal sealed class VirtualMeterConfiguration : IEntityTypeConfiguration<Virtu
         {
             table.HasComment("虛擬電表");
             table.HasCheckConstraint("ck_virtual_meters_name", "length(trim(name)) > 0");
-            table.HasCheckConstraint("ck_virtual_meters_items", "show_power OR show_energy");
+            table.HasCheckConstraint("ck_virtual_meters_items", "show_power OR show_reactive_power OR show_power_factor OR show_energy");
         });
         entity.HasKey(item => item.Id).HasName("pk_virtual_meters");
         entity.Property(item => item.Id).HasColumnName("id").ValueGeneratedNever().HasComment("虛擬電表識別碼");
         entity.Property(item => item.Name).HasColumnName("name").HasMaxLength(160).HasComment("名稱，不可重複");
         entity.Property(item => item.ShowPower).HasColumnName("show_power").HasComment("卡片是否顯示功率");
+        entity.Property(item => item.ShowReactivePower).HasColumnName("show_reactive_power").HasComment("卡片是否顯示虛功率");
+        entity.Property(item => item.ShowPowerFactor).HasColumnName("show_power_factor").HasComment("卡片是否顯示功率因數");
         entity.Property(item => item.ShowEnergy).HasColumnName("show_energy").HasComment("卡片是否顯示累計電量");
         entity.Property(item => item.Revision).HasColumnName("revision").IsConcurrencyToken().HasComment("修訂號，偵測多人同時修改");
         entity.HasIndex(item => item.Name).IsUnique().HasDatabaseName("ux_virtual_meters_name");

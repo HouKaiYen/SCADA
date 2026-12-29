@@ -2,7 +2,8 @@ import { meterItems } from '@/features/equipment';
 import type { MeterCard } from './meters';
 
 /**
- * 虛擬電表：把數顆實體電表的功率與累計電量加總成一張卡片，
+ * 虛擬電表：把數顆實體電表的功率、虛功率與累計電量加總成一張卡片，
+ * 並由總功率與總虛功率計算功率因數，
  * 例如空調、動力、插座、電梯或全部。成員只能是實體電表，
  * 同一顆電表可屬於多個虛擬電表。
  */
@@ -11,8 +12,8 @@ export type VirtualMeter = {
   readonly name: string;
   /** 實體電表的設備 id */
   readonly memberIds: readonly string[];
-  /** 卡片顯示的項目；未設定時兩項都顯示 */
-  readonly items?: readonly SumKey[];
+  /** 卡片顯示的項目；未設定時全部顯示 */
+  readonly items?: readonly VirtualItemKey[];
 };
 
 /** 伺服器上的虛擬電表，帶修訂號避免互相覆蓋。 */
@@ -23,9 +24,12 @@ export const sameVirtual = (a: VirtualMeter, b: VirtualMeter) =>
   JSON.stringify([a.id, a.name, a.memberIds, a.items]) ===
   JSON.stringify([b.id, b.name, b.memberIds, b.items]);
 
-export type SumKey = 'power' | 'energy';
-export const sumItems: readonly { key: SumKey; label: string }[] = [
+export type VirtualItemKey =
+  'power' | 'reactivePower' | 'powerFactor' | 'energy';
+export const virtualItems: readonly { key: VirtualItemKey; label: string }[] = [
   { key: 'power', label: '功率' },
+  { key: 'reactivePower', label: '虛功率' },
+  { key: 'powerFactor', label: '功率因數' },
   { key: 'energy', label: '累計電量' },
 ];
 
@@ -55,7 +59,48 @@ export function virtualProblems(
 export const parseReading = (text: string) =>
   text === '—' || text === '未設定' ? NaN : Number(text.replaceAll(',', ''));
 
-/** 以成員卡片加總出虛擬電表卡片；離線成員不計入並降為部分離線。 */
+const itemOf = (key: VirtualItemKey) =>
+  meterItems.electric.find((item) => item.key === key)!;
+
+/**
+ * 各項總和；沒有讀值為 undefined。有成員只有功率或只有虛功率時，
+ * 總虛功率與功率因數會失真，兩項都不提供。
+ */
+function memberTotals(
+  members: readonly MeterCard[],
+): Partial<Record<VirtualItemKey, number>> {
+  const valuesOf = (key: VirtualItemKey) =>
+    members.map(({ readings }) => {
+      const reading = readings.find(({ label }) => label === itemOf(key).label);
+      return reading ? (reading.amount ?? parseReading(reading.value)) : NaN;
+    });
+  const total = (values: readonly number[]) => {
+    const known = values.filter(Number.isFinite);
+    return known.length
+      ? known.reduce((sum, value) => sum + value, 0)
+      : undefined;
+  };
+  const powers = valuesOf('power');
+  const reactives = valuesOf('reactivePower');
+  const paired = powers.every(
+    (value, index) =>
+      Number.isFinite(value) === Number.isFinite(reactives[index]),
+  );
+  const power = total(powers);
+  const reactivePower = paired ? total(reactives) : undefined;
+  const apparent = Math.hypot(power ?? 0, reactivePower ?? 0);
+  return {
+    power,
+    reactivePower,
+    powerFactor:
+      power !== undefined && reactivePower !== undefined && apparent > 0
+        ? Math.abs(power) / apparent
+        : undefined,
+    energy: total(valuesOf('energy')),
+  };
+}
+
+/** 以成員卡片（measuredCards）算出虛擬電表卡片；離線成員不計入並降為部分離線。 */
 export function virtualCard(
   meter: VirtualMeter,
   cards: readonly MeterCard[],
@@ -71,28 +116,19 @@ export function virtualCard(
       : online > 0 || members.some(({ status }) => status === '部分離線')
         ? '部分離線'
         : '離線';
-  const readings = sumItems
-    .map(({ key }) => key)
-    .filter((itemKey) => !meter.items || meter.items.includes(itemKey))
-    .map((itemKey) => {
-      const item = meterItems.electric.find(({ key }) => key === itemKey)!;
-      const values = members
-        .map(({ readings }) =>
-          readings.find(({ label }) => label === item.label),
-        )
-        .map((reading) => (reading ? parseReading(reading.value) : NaN))
-        .filter(Number.isFinite);
+  const totals = memberTotals(members);
+  const readings = virtualItems
+    .filter(({ key }) => !meter.items || meter.items.includes(key))
+    .map(({ key }) => {
+      const { label, unit, digits } = itemOf(key);
       return {
-        label: item.label,
-        unit: item.unit,
-        value: values.length
-          ? values
-              .reduce((sum, value) => sum + value, 0)
-              .toLocaleString('en-US', {
-                minimumFractionDigits: item.digits,
-                maximumFractionDigits: item.digits,
-              })
-          : '—',
+        label,
+        unit,
+        value:
+          totals[key]?.toLocaleString('en-US', {
+            minimumFractionDigits: digits,
+            maximumFractionDigits: digits,
+          }) ?? '—',
       };
     });
   return {

@@ -4,7 +4,7 @@ using Scada.Server.Database;
 
 namespace Scada.Server.Modules.Energy.VirtualMeters;
 
-/// <summary>Items 為卡片顯示項目（power、energy），null 代表兩項都顯示。</summary>
+/// <summary>Items 為卡片顯示項目（MeterCatalog.VirtualItems），null 代表全部顯示。</summary>
 internal sealed record VirtualMeterInput(int Revision, string? Name, Guid[]? MemberIds, string[]? Items);
 
 internal sealed record VirtualMeterView(Guid Id, int Revision, string Name, Guid[] MemberIds, string[] Items);
@@ -12,8 +12,6 @@ internal sealed record VirtualMeterView(Guid Id, int Revision, string Name, Guid
 internal sealed class VirtualMeterService(ScadaDbContext database)
 {
     private const int MaxName = 160;
-    private const string Power = "power";
-    private const string Energy = "energy";
 
     public async Task<VirtualMeterView[]> ListAsync(CancellationToken token)
     {
@@ -45,9 +43,9 @@ internal sealed class VirtualMeterService(ScadaDbContext database)
             failure.Add("name", $"名稱必填且不超過 {MaxName} 字");
         }
 
-        if (input.Items is { } items && (items.Length == 0 || items.Any(item => item is not (Power or Energy))))
+        if (input.Items is { } items && (items.Length == 0 || !items.All(MeterCatalog.VirtualItems.Contains)))
         {
-            failure.Add("items", "請至少選功率或累計電量");
+            failure.Add("items", "請至少選一個虛擬電表可顯示的項目");
         }
 
         HashSet<Guid> electric = [.. (await MeterListReader.ReadAsync(database, token))
@@ -84,8 +82,11 @@ internal sealed class VirtualMeterService(ScadaDbContext database)
         }
 
         meter.Name = name;
-        meter.ShowPower = input.Items?.Contains(Power) ?? true;
-        meter.ShowEnergy = input.Items?.Contains(Energy) ?? true;
+        string[] shown = input.Items ?? MeterCatalog.VirtualItems;
+        meter.ShowPower = shown.Contains(MeterCatalog.Power);
+        meter.ShowReactivePower = shown.Contains(MeterCatalog.ReactivePower);
+        meter.ShowPowerFactor = shown.Contains(MeterCatalog.PowerFactor);
+        meter.ShowEnergy = shown.Contains(MeterCatalog.Energy);
         meter.Revision = input.Revision + 1;
 
         await using IDbContextTransaction transaction = await database.Database.BeginTransactionAsync(token);
@@ -135,6 +136,12 @@ internal sealed class VirtualMeterService(ScadaDbContext database)
             .ToLookup(item => item.VirtualMeterId, item => item.EquipmentId);
         return [.. meters.Select(meter => new VirtualMeterView(meter.Id, meter.Revision, meter.Name,
             [.. electric.Select(item => item.EquipmentId).Intersect(members[meter.Id])],
-            [.. new[] { meter.ShowPower ? Power : null, meter.ShowEnergy ? Energy : null }.OfType<string>()]))];
+            [.. MeterCatalog.VirtualItems.Where(item => item switch
+            {
+                MeterCatalog.Power => meter.ShowPower,
+                MeterCatalog.ReactivePower => meter.ShowReactivePower,
+                MeterCatalog.PowerFactor => meter.ShowPowerFactor,
+                _ => meter.ShowEnergy
+            })]))];
     }
 }
