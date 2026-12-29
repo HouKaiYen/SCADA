@@ -8,6 +8,7 @@ type OptionInput = {
   readonly chartHeight: number;
   readonly x: Range;
   readonly ys: readonly Range[];
+  readonly timeLabels?: number[];
   /** 提示框與軸標籤在繪製當下才讀，拿到最新資料 */
   readonly latest: () => {
     readonly series: readonly TrendSeries[];
@@ -21,6 +22,7 @@ export function trendOption({
   chartHeight,
   x,
   ys,
+  timeLabels,
   latest,
 }: OptionInput) {
   const rects = panelRects(chartHeight, panels.length);
@@ -94,6 +96,7 @@ export function trendOption({
         color: chartTheme.text.muted,
         fontSize: chartTheme.fontSize,
         hideOverlap: true,
+        customValues: timeLabels,
         formatter: (value: number) => latest().formatTime(value),
       },
     })),
@@ -150,9 +153,11 @@ export function trendOption({
               ...base,
               type: 'line',
               connectNulls: item.connect ?? false,
-              // 連線時只標記沒有其他資料可連的單點
+              symbol: item.markers === true ? 'circle' : undefined,
+              showAllSymbol: item.markers === true ? true : 'auto',
+              // 未指定時，連線圖只標記沒有其他資料可連的單點
               showSymbol:
-                item.markers !== false &&
+                item.markers ??
                 (item.connect
                   ? item.points.filter(({ value }) => value !== null).length ===
                     1

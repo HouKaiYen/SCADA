@@ -35,11 +35,11 @@ export function panelsOf(series: readonly TrendSeries[]): Panel[] {
 }
 
 /** 資料範圍：時間軸全範圍（左右各留半個間隔，長條才不會被切掉）、各圖層的資料。 */
-export function extentOf(series: readonly TrendSeries[]) {
-  const times = series[0]?.points.map(({ time }) => time) ?? [];
-  const step = times.length > 1 ? times[1] - times[0] : 1;
-  const first = times[0] ?? 0;
-  const last = times.at(-1) ?? 0;
+export function extentOf(series: readonly TrendSeries[], timeStep?: number) {
+  const points = series[0]?.points ?? [];
+  const first = points[0]?.time ?? 0;
+  const last = points.at(-1)?.time ?? 0;
+  const step = timeStep ?? (points.length > 1 ? points[1].time - first : 1);
   return {
     step,
     full: { min: first - step / 2, max: last + step / 2 } as Range,

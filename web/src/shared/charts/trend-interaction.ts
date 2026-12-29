@@ -15,6 +15,7 @@ export type TrendViewport = {
   readonly latest: () => {
     readonly panels: readonly Panel[];
     readonly series: readonly TrendSeries[];
+    readonly timeStep?: number;
   };
   readonly effective: () => { x: Range; ys: Range[] };
   readonly setX: (next: Range) => void;
@@ -69,15 +70,14 @@ export function attachTrendInteraction(
 
   /** 各種縮放與平移的限制：最少 minVisible 筆、最多放大到全範圍的 3 倍，可拖出資料一倍寬的留白。 */
   const limits = (panel: number) => {
-    const { step, full } = extentOf(view.latest().series);
+    const { series, timeStep, panels } = view.latest();
+    const { step, full } = extentOf(series, timeStep);
     const width = full.max - full.min;
     const auto = autoRange(
-      view
-        .latest()
-        .panels[panel]?.series.flatMap((item) => [
-          ...item.points.map(({ value }) => value ?? 0),
-          ...(item.references ?? []).map(({ value }) => value),
-        ]) ?? [],
+      panels[panel]?.series.flatMap((item) => [
+        ...item.points.map(({ value }) => value ?? 0),
+        ...(item.references ?? []).map(({ value }) => value),
+      ]) ?? [],
     );
     return {
       xMin: step * (minVisible - 1),

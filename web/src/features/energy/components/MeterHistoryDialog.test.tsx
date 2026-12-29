@@ -7,7 +7,7 @@ import {
   screen,
   waitFor,
 } from '@testing-library/react';
-import { http, HttpResponse } from 'msw';
+import { delay, http, HttpResponse } from 'msw';
 import { setupServer } from 'msw/node';
 import type { ComponentProps } from 'react';
 import { afterAll, afterEach, beforeAll, expect, it, vi } from 'vitest';
@@ -83,11 +83,13 @@ it('預設讀取近 24 小時的功率，沒有資料的區間留空', async () 
   open();
   await screen.findByTestId('chart');
   expect(requests).toEqual(['/api/meters/m1/history?range=day&measure=power']);
+  expect(chart().timeStep).toBe(3_600_000);
   expect(chart().series).toMatchObject([
     {
       id: 'power',
       unit: 'kW',
       connect: true,
+      markers: true,
       points: [
         { time: Date.parse('2026-12-25T00:00:00Z'), value: null },
         { time: Date.parse('2026-12-25T01:00:00Z'), value: 42.5 },
@@ -119,9 +121,10 @@ it('依回應的儲存週期重新讀取', async () => {
 
 it('可選資料間隔，比儲存週期細的停用，換範圍回到自動', async () => {
   server.use(
-    http.get('*/api/meters/m1/history', ({ request }) => {
+    http.get('*/api/meters/m1/history', async ({ request }) => {
       const url = new URL(request.url);
       requests.push(url.pathname + url.search);
+      if (url.searchParams.has('step')) await delay(100);
       return HttpResponse.json({
         step: Number(url.searchParams.get('step') ?? 900),
         refreshSec: 900,
@@ -144,11 +147,15 @@ it('可選資料間隔，比儲存週期細的停用，換範圍回到自動', a
   ]);
 
   fireEvent.change(select, { target: { value: '3600' } });
+  expect(screen.queryByTestId('chart')).toBeNull();
+  expect(screen.getByRole('status').textContent).toContain('正在讀取歷史趨勢');
   await waitFor(() =>
     expect(requests.at(-1)).toBe(
       '/api/meters/m1/history?range=day&step=3600&measure=power',
     ),
   );
+  await screen.findByTestId('chart');
+  expect(chart().timeStep).toBe(3_600_000);
   fireEvent.change(screen.getByLabelText('時間範圍'), {
     target: { value: 'week' },
   });

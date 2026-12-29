@@ -10,6 +10,15 @@ const clamp = (value: number, low: number, high: number) =>
 export const sameRange = (a: Range, b: Range) =>
   Math.abs(a.min - b.min) < 1e-9 && Math.abs(a.max - b.max) < 1e-9;
 
+/** 時間刻度對齊資料起點，範圍較大時省略整數個資料間隔。 */
+export function alignedTimeLabels(range: Range, origin: number, step: number) {
+  const stride =
+    step * Math.max(1, Math.ceil((range.max - range.min) / step / 8));
+  const first = origin + Math.ceil((range.min - origin) / stride) * stride;
+  const count = Math.floor((range.max - first) / stride) + 1;
+  return Array.from({ length: count }, (_, index) => first + index * stride);
+}
+
 /**
  * 以錨點為中心縮放：factor < 1 放大（範圍變小），> 1 縮小。
  * anchor 為 0～1 的相對位置；範圍寬度限制在 minWidth～maxWidth。

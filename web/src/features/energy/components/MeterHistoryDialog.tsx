@@ -67,6 +67,8 @@ export function MeterHistoryDialog({
   );
   // 換範圍時不把前一個範圍的資料當成新範圍顯示
   const loaded = history.data?.range === range ? history.data : undefined;
+  const changingInterval =
+    history.isPlaceholderData && loaded?.requestedStep !== step;
   const refreshSec = loaded?.refreshSec;
   const useAuto =
     step === undefined || (refreshSec !== undefined && step < refreshSec);
@@ -88,6 +90,7 @@ export function MeterHistoryDialog({
           digits: measure.digits,
           form: measure.form,
           connect: measure.form === 'line',
+          markers: measure.form === 'line',
           colorIndex: index,
           points,
         })),
@@ -133,6 +136,8 @@ export function MeterHistoryDialog({
             onChange={(event) => {
               const value = event.target.value;
               setStep(value === 'auto' ? undefined : Number(value));
+              setCustom(false);
+              setToken(token + 1);
             }}
           >
             <option value="auto">
@@ -183,7 +188,9 @@ export function MeterHistoryDialog({
         </fieldset>
       </div>
       <div className="history-dialog__chart" style={{ height: height + 120 }}>
-        {history.isError && !series.length ? (
+        {changingInterval ? (
+          <LoadingBlock what="歷史趨勢" minHeight={height} />
+        ) : history.isError && !series.length ? (
           <LoadError
             what="歷史趨勢"
             error={history.error}
@@ -201,6 +208,7 @@ export function MeterHistoryDialog({
               key={`${range}-${token}`}
               series={series}
               height={height}
+              timeStep={loaded?.step ? loaded.step * 1000 : undefined}
               formatTime={(time) =>
                 formatHistoryTime(range, time, loaded?.step)
               }

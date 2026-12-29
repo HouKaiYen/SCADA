@@ -11,6 +11,8 @@ type Props = {
   readonly series: readonly TrendSeries[];
   /** 軸與提示框的時間格式 */
   readonly formatTime: (time: number) => string;
+  /** 有固定資料間隔時，以該間隔（毫秒）對齊時間刻度。 */
+  readonly timeStep?: number;
   /** 圖表區的建議高度；圖層多時會自動加高 */
   readonly height?: number;
   /** 檢視範圍是否被使用者改過（縮放、平移）；還原為自動時回報 false */
@@ -34,6 +36,7 @@ type Props = {
 export function TrendChart({
   series,
   formatTime,
+  timeStep,
   height = 280,
   onCustomChange,
   live,
@@ -44,17 +47,23 @@ export function TrendChart({
   const count = series[0]?.points.length ?? 0;
 
   const [controller] = useState(() =>
-    createTrendController({ formatTime, onCustomChange, panels, series }),
+    createTrendController({
+      formatTime,
+      timeStep,
+      onCustomChange,
+      panels,
+      series,
+    }),
   );
   useEffect(() => {
-    controller.update({ formatTime, onCustomChange, panels, series });
+    controller.update({ formatTime, timeStep, onCustomChange, panels, series });
   });
   useEffect(() => {
     if (box.current) return controller.mount(box.current);
   }, [controller]);
   useEffect(() => {
     controller.apply(series, panels, chartHeight);
-  }, [controller, series, panels, chartHeight]);
+  }, [controller, series, panels, chartHeight, timeStep]);
 
   return (
     <figure className="chart">

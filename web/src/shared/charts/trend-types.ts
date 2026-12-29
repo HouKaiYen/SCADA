@@ -19,7 +19,7 @@ export type TrendSeries = {
   readonly band?: string;
   /** Y 軸貼近資料範圍，不從 0 起；同一圖層的數據都設定才生效 */
   readonly fit?: boolean;
-  /** false：斷開處也不逐點標記，點數很多的曲線使用 */
+  /** true：標記所有有效資料；false：隱藏圓點。 */
   readonly markers?: boolean;
   /** 連接空區間兩側的有效值。 */
   readonly connect?: boolean;

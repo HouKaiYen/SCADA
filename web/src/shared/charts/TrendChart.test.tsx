@@ -14,7 +14,7 @@ vi.mock('./echarts-setup', () => ({ echarts: { init: () => chart } }));
 
 type Range = { min: number; max: number };
 type Option = {
-  xAxis: (Range & { axisLabel: { show: boolean } })[];
+  xAxis: (Range & { axisLabel: { show: boolean; customValues?: number[] } })[];
   yAxis: (Range & { name?: string })[];
   series: {
     type: string;
@@ -132,13 +132,64 @@ it('單位不同分圖層，建立線與長條設定', () => {
 
 it('指定連線時跨過沒有資料的區間', () => {
   render(
-    <TrendChart series={[{ ...power, connect: true }]} formatTime={formatTime} />,
+    <TrendChart
+      series={[{ ...power, connect: true }]}
+      formatTime={formatTime}
+    />,
   );
 
   expect(built().series[0]).toMatchObject({
     connectNulls: true,
     showSymbol: false,
   });
+});
+
+it('時間標籤縮放後仍對齊資料間隔，折線逐點顯示圓點和提示', () => {
+  const hour = 3_600_000;
+  const start = Date.UTC(2026, 11, 25, 1);
+  const meter = {
+    ...power,
+    markers: true,
+    connect: true,
+    points: points([10, null, 30, 40, 50, 60, 70, 80, 90, 100]).map(
+      ({ value }, index) => ({ time: start + index * hour, value }),
+    ),
+  };
+  render(
+    <TrendChart series={[meter]} timeStep={hour} formatTime={formatTime} />,
+  );
+
+  const option = built();
+  expect(option.xAxis[0].axisLabel.customValues).toEqual(
+    [0, 2, 4, 6, 8].map((index) => start + index * hour),
+  );
+  expect(option.series[0]).toMatchObject({
+    symbol: 'circle',
+    showSymbol: true,
+    showAllSymbol: true,
+    connectNulls: true,
+  });
+  expect(option.series[0].data[1]).toEqual([start + hour, null]);
+  expect(option.tooltip.formatter([{ value: [start, 10] }])).toContain(
+    `<small>T${start}</small>`,
+  );
+  expect(option.tooltip.formatter([{ value: [start, 10] }])).toContain(
+    '10.0 kW',
+  );
+  expect(option.tooltip.formatter([{ value: [start + hour, null] }])).toContain(
+    '無資料',
+  );
+
+  const element = plot();
+  for (let count = 0; count < 5; count += 1) {
+    fireEvent.wheel(element, { clientX: 300, clientY: 100, deltaY: -100 });
+  }
+  const { min, max, axisLabel } = ranges().xAxis[0];
+  const expected = meter.points
+    .map(({ time }) => time)
+    .filter((time) => time >= min && time <= max);
+  expect(expected.length).toBeGreaterThan(1);
+  expect(axisLabel.customValues).toEqual(expected);
 });
 
 it('提示框列出該時間的數值與事件並跳脫文字', () => {

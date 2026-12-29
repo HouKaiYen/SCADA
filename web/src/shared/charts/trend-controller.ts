@@ -1,4 +1,10 @@
-import { autoRange, fitRange, sameRange, type Range } from './axis';
+import {
+  alignedTimeLabels,
+  autoRange,
+  fitRange,
+  sameRange,
+  type Range,
+} from './axis';
 import { echarts } from './echarts-setup';
 import { extentOf, type Panel } from './trend-data';
 import { attachTrendInteraction } from './trend-interaction';
@@ -7,6 +13,7 @@ import type { TrendSeries } from './trend-types';
 
 type Latest = {
   readonly formatTime: (time: number) => string;
+  readonly timeStep?: number;
   readonly onCustomChange?: (custom: boolean) => void;
   readonly panels: readonly Panel[];
   readonly series: readonly TrendSeries[];
@@ -28,9 +35,14 @@ export function createTrendController(initial: Latest) {
 
   /** 目前實際顯示的範圍：使用者調整過的用調整值，否則自動。 */
   const effective = () => {
-    const { panels: current, series: all } = latest;
-    const { full } = extentOf(all);
+    const { panels: current, series: all, timeStep } = latest;
+    const { full } = extentOf(all, timeStep);
     const x = view.x ?? full;
+    const origin = all[0]?.points[0]?.time;
+    const timeLabels =
+      timeStep === undefined || origin === undefined
+        ? undefined
+        : alignedTimeLabels(x, origin, timeStep);
     const ys = current.map((panel, index) => {
       const manual = view.ys[index];
       if (manual) return manual;
@@ -44,7 +56,7 @@ export function createTrendController(initial: Latest) {
       const fit = panel.series.every((item) => item.fit);
       return (fit ? fitRange : autoRange)(visible);
     });
-    return { x, ys, full };
+    return { x, ys, full, timeLabels };
   };
 
   /** 自訂狀態改變時回報。 */
@@ -58,9 +70,13 @@ export function createTrendController(initial: Latest) {
 
   /** 把範圍同步到圖表，並回報是否為自訂。 */
   const render = () => {
-    const { x, ys } = effective();
+    const { x, ys, timeLabels } = effective();
     chart?.setOption({
-      xAxis: ys.map(() => ({ min: x.min, max: x.max })),
+      xAxis: ys.map(() => ({
+        min: x.min,
+        max: x.max,
+        axisLabel: { customValues: timeLabels },
+      })),
       yAxis: ys.map((y) => ({ min: y.min, max: y.max })),
     });
     report();
@@ -73,7 +89,7 @@ export function createTrendController(initial: Latest) {
 
   /** 更新時間軸範圍；回到全範圍時視為自動。 */
   const setX = (next: Range) => {
-    const { full } = extentOf(latest.series);
+    const { full } = extentOf(latest.series, latest.timeStep);
     view = {
       ...view,
       x: sameRange(next, full) ? undefined : next,
@@ -138,7 +154,7 @@ export function createTrendController(initial: Latest) {
       const rebuild = structure !== built;
       built = structure;
       latest = { ...latest, panels, series };
-      const { full } = extentOf(series);
+      const { full } = extentOf(series, latest.timeStep);
       if (rebuild) {
         view = { x: view.x, ys: panels.map(() => undefined) };
       } else if (view.x && prevFull && view.x.max >= prevFull.max - 1) {
@@ -154,13 +170,14 @@ export function createTrendController(initial: Latest) {
           };
       }
       prevFull = full;
-      const { x, ys } = effective();
+      const { x, ys, timeLabels } = effective();
       chart?.setOption(
         trendOption({
           panels,
           chartHeight,
           x,
           ys,
+          timeLabels,
           latest: () => latest,
         }),
         rebuild,

@@ -8,6 +8,7 @@ export type MeterHistory = {
   readonly range: HistoryRange;
   readonly series: Series;
   readonly refreshSec: number | undefined;
+  readonly requestedStep: number | undefined;
   /** 每一點涵蓋的秒數 */
   readonly step: number | undefined;
 };
@@ -64,6 +65,7 @@ export const meterHistoryQuery = (
     queryKey: ['meter-history', meter, range, step, measures],
     queryFn: async (): Promise<MeterHistory> => ({
       range,
+      requestedStep: step,
       ...(await readHistory(meter, { range, step, measure: [...measures] })),
     }),
     // 依歷史儲存週期重讀；分頁在背景時不更新，回到前景立即補一次
