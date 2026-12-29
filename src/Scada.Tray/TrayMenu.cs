@@ -1,3 +1,5 @@
+using System.Reflection;
+
 namespace Scada.Tray;
 
 internal enum TrayCommand { Open, Start, Restart, Quit }
@@ -16,9 +18,27 @@ internal static class TrayMenu
         _ => "服務異常",
     };
 
-    public static IReadOnlyList<string> Info(TrayReading reading)
+    public static string ReadVersion(Assembly assembly)
+    {
+        string? info = assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion;
+        if (!string.IsNullOrWhiteSpace(info))
+        {
+            int metadata = info.IndexOf('+');
+            return metadata >= 0 ? info[..metadata] : info;
+        }
+        return assembly.GetName().Version?.ToString(3) ?? "0.0.0";
+    }
+
+    public static IReadOnlyList<string> Info(TrayReading reading, string? fallbackVersion = null)
     {
         List<string> lines = [Tooltip(reading.State)];
+        string? version = !string.IsNullOrWhiteSpace(reading.Host?.Version)
+            ? reading.Host.Version
+            : fallbackVersion;
+        if (!string.IsNullOrWhiteSpace(version))
+        {
+            lines.Add($"版本：{version}");
+        }
         if (reading.Host is not { } host)
         {
             return lines;

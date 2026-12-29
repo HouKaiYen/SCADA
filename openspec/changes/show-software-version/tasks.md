@@ -7,7 +7,7 @@
 
 ## 2. Windows 右下角圖示顯示版本
 
-- [ ] 2.1 在 `src/Scada.Tray` 的 `HostStatus`、`TrayMenu` 與 `TrayApplication` 加入版本讀取與右鍵選單上方資訊行（運行時優先顯示伺服器版本，停止或無回應時顯示圖示程式自身組件版本；滑鼠懸停提示維持只顯示狀態）；更新 `tests/Scada.Tray.Tests/TrayMenuTests.cs` 涵蓋運行中、試用結束、無回應／已停止與懸停提示測試並通過。
+- [x] 2.1 在 `src/Scada.Tray` 的 `HostStatus`、`TrayMenu` 與 `TrayApplication` 加入版本讀取與右鍵選單上方資訊行（運行時優先顯示伺服器版本，停止或無回應時顯示圖示程式自身組件版本；滑鼠懸停提示維持只顯示狀態）；更新 `tests/Scada.Tray.Tests/TrayMenuTests.cs` 涵蓋運行中、試用結束、無回應／已停止與懸停提示測試並通過。
 
 ## 3. 系統設定頁顯示版本與更新提示
 

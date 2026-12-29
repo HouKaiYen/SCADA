@@ -7,6 +7,7 @@ namespace Scada.Tray;
 
 internal sealed class TrayApplication : ApplicationContext
 {
+    private static readonly string TrayVersion = TrayMenu.ReadVersion(typeof(TrayApplication).Assembly);
     private readonly TrayOptions options;
     private readonly NotifyIcon icon;
     private readonly TrayIcons icons = new();
@@ -140,7 +141,7 @@ internal sealed class TrayApplication : ApplicationContext
         {
             item.Dispose();
         }
-        foreach (string line in TrayMenu.Info(reading))
+        foreach (string line in TrayMenu.Info(reading, TrayVersion))
         {
             menu.Items.Add(new ToolStripMenuItem(line) { Enabled = false });
         }

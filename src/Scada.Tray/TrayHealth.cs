@@ -9,7 +9,7 @@ internal sealed record ServiceSnapshot(ServiceControllerStatus? Status, int Exit
 
 /// <summary>GET /api/host-status 中圖示會用到的欄位。</summary>
 internal sealed record HostStatus(bool Running, IReadOnlyList<string> InternalAddresses, string? ExternalAddress, int Port,
-    HostLicense License);
+    HostLicense License, string? Version = null);
 
 internal sealed record HostLicense(bool IsTrial, int? TrialSeconds, int UsedPoints, int? PointLimit);
 
