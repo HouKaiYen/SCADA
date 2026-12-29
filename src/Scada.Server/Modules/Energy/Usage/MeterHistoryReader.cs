@@ -6,7 +6,7 @@ using Scada.Server.Modules.Points;
 
 namespace Scada.Server.Modules.Energy.Usage;
 
-/// <summary>指定 Range（day、week、month）與選填的 Step，或 From、To 與必填的 Step（秒）。</summary>
+/// <summary>指定預設 Range 與選填的 Step，或 From、To 與必填的 Step（秒）。</summary>
 internal sealed record MeterHistoryQuery(string? Range, DateTimeOffset? From, DateTimeOffset? To, int? Step,
     string[] Measures);
 
@@ -55,6 +55,7 @@ internal sealed class MeterHistoryReader(ScadaDbContext database, MeterSampleRea
         DateTime from;
         DateTime to;
         TimeSpan step;
+        bool wholeRange = false;
         if (query.Range is not null)
         {
             if (MeterPeriod.ForHistory(query.Range, clock.GetUtcNow().UtcDateTime, zone,
@@ -64,6 +65,7 @@ internal sealed class MeterHistoryReader(ScadaDbContext database, MeterSampleRea
             }
 
             (from, to, step) = (period.From, period.To, period.Step);
+            wholeRange = period.WholeRange;
         }
         else if (query is { From: { } start, To: { } end, Step: int seconds } && seconds >= MinimumStep
             && start < end && end - start <= LongestRange)
@@ -75,10 +77,10 @@ internal sealed class MeterHistoryReader(ScadaDbContext database, MeterSampleRea
             return OperationResult.Invalid;
         }
 
-        // 區間對齊案場當地零時
-        DateTime origin = MeterPeriod.ToUtc(TimeZoneInfo.ConvertTimeFromUtc(from, zone).Date, zone);
+        // 整段彙總從查詢起點開始，其餘區間對齊案場當地零時。
+        DateTime origin = wholeRange ? from : MeterPeriod.ToUtc(TimeZoneInfo.ConvertTimeFromUtc(from, zone).Date, zone);
         DateTime first = origin + TimeSpan.FromTicks((from - origin).Ticks / step.Ticks * step.Ticks);
-        long count = query.Range is null
+        long count = query.Range is null || wholeRange
             ? (to - first + step - TimeSpan.FromTicks(1)).Ticks / step.Ticks
             : (to - first).Ticks / step.Ticks + 1;
         if (query.Range is null && count > MaximumBuckets)

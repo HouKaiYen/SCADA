@@ -185,6 +185,35 @@ it('加選數據與切換範圍時重新讀取', async () => {
   );
 });
 
+it.each([
+  ['15m', '近 15 分鐘', 10, '10 秒'],
+  ['1h', '近 1 小時', 60, '1 分鐘'],
+  ['6h', '近 6 小時', 300, '5 分鐘'],
+])('可選短時間範圍 %s', async (range, title, step, interval) => {
+  server.use(
+    http.get('*/api/meters/m1/history', ({ request }) => {
+      const url = new URL(request.url);
+      requests.push(url.pathname + url.search);
+      return HttpResponse.json({
+        step: url.searchParams.get('range') === range ? step : 300,
+        refreshSec: 10,
+        series: [{ measure: 'power', points: [] }],
+      });
+    }),
+  );
+  open();
+  await screen.findByTestId('chart');
+  expect(screen.getByRole('option', { name: title })).toBeTruthy();
+  fireEvent.change(screen.getByLabelText('時間範圍'), {
+    target: { value: range },
+  });
+  await screen.findByRole('option', { name: `自動（${interval}）` });
+  expect(requests.at(-1)).toBe(
+    `/api/meters/m1/history?range=${range}&measure=power`,
+  );
+  expect(chart().timeStep).toBe(step * 1000);
+});
+
 it('虛擬電表讀取虛擬電表的歷史', async () => {
   server.use(history('*/api/virtual-meters/m1/history'));
   open(true);

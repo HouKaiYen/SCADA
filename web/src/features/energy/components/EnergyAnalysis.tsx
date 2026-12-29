@@ -17,7 +17,7 @@ import {
   type AnalysisView,
   type Subject,
 } from '../model/energy-analysis';
-import { historyRanges, type HistoryRange } from '../model/meter-history';
+import { usageRanges, type UsageRange } from '../model/meter-history';
 import { AnalysisSplit } from './AnalysisSplit';
 import { MonthCost } from './MonthCost';
 import { MonthPicker } from './MonthPicker';
@@ -42,7 +42,7 @@ export function EnergyAnalysis({
   settings,
   engineering = false,
 }: Props) {
-  const [range, setRange] = useState<HistoryRange>('month');
+  const [range, setRange] = useState<UsageRange>('month');
   const [month, setMonth] = useState<string>();
   const live = view === 'live';
   // 期間只影響用量分析
@@ -95,8 +95,8 @@ function Comparison({
   kind: MeterKind;
   view: 'usage' | 'live' | 'compare';
   subjects: readonly Subject[];
-  range: HistoryRange;
-  onRange: (range: HistoryRange) => void;
+  range: UsageRange;
+  onRange: (range: UsageRange) => void;
   /** 換了期間，新資料還沒讀到 */
   updating: boolean;
 }) {
@@ -168,11 +168,9 @@ function Comparison({
               期間
               <select
                 value={range}
-                onChange={(event) =>
-                  onRange(event.target.value as HistoryRange)
-                }
+                onChange={(event) => onRange(event.target.value as UsageRange)}
               >
-                {historyRanges.map(({ key: value, label }) => (
+                {usageRanges.map(({ key: value, label }) => (
                   <option key={value} value={value}>
                     {label}
                   </option>
@@ -215,7 +213,7 @@ function Comparison({
             valueOf={(item) => (view === 'usage' ? item.usage : item.live)}
             title={
               view === 'usage'
-                ? `${unit.amountName}（${historyRanges.find(({ key: value }) => value === range)!.label}）`
+                ? `${unit.amountName}（${usageRanges.find(({ key: value }) => value === range)!.label}）`
                 : `目前${unit.rateName}（每 ${liveRefreshSec} 秒更新）`
             }
             unit={view === 'usage' ? unit.amount : unit.rate}

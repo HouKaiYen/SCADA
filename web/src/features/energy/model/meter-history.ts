@@ -1,22 +1,27 @@
 import type { MeterKind } from '@/features/equipment';
 
-/** 歷史區間。 */
-export type HistoryRange = 'day' | 'week' | 'month';
-
-export const historyRanges: readonly {
-  readonly key: HistoryRange;
-  readonly label: string;
-}[] = [
+export const usageRanges = [
   { key: 'day', label: '近 24 小時' },
   { key: 'week', label: '近 7 天' },
   { key: 'month', label: '近 30 天' },
-];
+] as const;
+export type UsageRange = (typeof usageRanges)[number]['key'];
 
-const dayIntervals = [10, 60, 300, 900, 3600] as const;
+export const historyRanges = [
+  { key: '15m', label: '近 15 分鐘' },
+  { key: '1h', label: '近 1 小時' },
+  { key: '6h', label: '近 6 小時' },
+  ...usageRanges,
+] as const;
+export type HistoryRange = (typeof historyRanges)[number]['key'];
+
+const quarterHourIntervals = [10, 60, 300, 900] as const;
+const dayIntervals = [...quarterHourIntervals, 3600] as const;
 const longIntervals = [300, 900, 3600, 14400, 86400] as const;
 
 export function historyIntervals(range: HistoryRange): readonly number[] {
-  return range === 'day' ? dayIntervals : longIntervals;
+  if (range === '15m') return quarterHourIntervals;
+  return range === 'week' || range === 'month' ? longIntervals : dayIntervals;
 }
 
 export function formatHistoryInterval(seconds: number) {
@@ -39,9 +44,8 @@ export function formatHistoryTime(
   const exact =
     step && step < 60 ? `${clock}:${pad(date.getSeconds())}` : clock;
   if (step === 86_400) return day;
-  if (range === 'day') return exact;
-  if (range === 'week') return `${day} ${exact}`;
-  return step && step < 86_400 ? `${day} ${exact}` : day;
+  if (range === 'week' || (range === 'month' && step)) return `${day} ${exact}`;
+  return range === 'month' ? day : exact;
 }
 
 /** 歷史趨勢可顯示的量測項目。 */

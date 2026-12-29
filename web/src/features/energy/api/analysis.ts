@@ -2,7 +2,7 @@ import { keepPreviousData, queryOptions } from '@tanstack/react-query';
 import { api, send } from '@/shared/api';
 import type { MeterKind } from '@/features/equipment';
 import type { MeterUsage } from '../model/energy-analysis';
-import type { HistoryRange } from '../model/meter-history';
+import type { UsageRange } from '../model/meter-history';
 import type { PeriodUsage, Segment } from '../model/range-comparison';
 
 /** 比較對象與總表，跟著登入帳號保存；subjectIds 為 null 表示尚未選過。 */
@@ -42,7 +42,7 @@ export const liveRefreshSec = 1;
 /** 各表的即時值、期間用量與基準期用量；虛擬電表在前，實體表依卡片順序。 */
 export const meterUsagesQuery = (
   kind: MeterKind,
-  range: HistoryRange,
+  range: UsageRange,
   live: boolean,
 ) =>
   queryOptions({

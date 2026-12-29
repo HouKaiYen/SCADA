@@ -81,6 +81,19 @@ async function verifyEnergyHistory(client, url, administrator) {
     await client.query('UPDATE scada_equipment_points SET history_period_sec = 900 WHERE point_id = $1', [point.aPower]);
     const fallback = await read(`${historyPath}?range=day&step=10`);
     assert.deepEqual([fallback.refreshSec, fallback.step], [900, 900]);
+    const recentAt = new Date(Date.now() - 8 * 60_000);
+    await add(point.aPower, recentAt, 42);
+    const recent = await read(`${historyPath}?range=15m`);
+    assert.deepEqual([recent.refreshSec, recent.step, ...values(recent).power], [900, 900, 42]);
+    assert.equal(Date.parse(recent.to) - Date.parse(recent.from), 900_000);
+    assert.equal(recent.series[0].points[0].at, recent.from);
+    await client.query('DELETE FROM scada_point_samples WHERE point_id = $1 AND sampled_at = $2', [point.aPower, recentAt]);
+    await client.query('UPDATE scada_equipment_points SET history_period_sec = 10 WHERE point_id = $1', [point.aPower]);
+    for (const [range, span, step] of [['15m', 900, 10], ['1h', 3600, 60], ['6h', 21600, 300]]) {
+      const history = await read(`${historyPath}?range=${range}`);
+      assert.equal(Date.parse(history.to) - Date.parse(history.from), span * 1000);
+      assert.equal(history.step, step);
+    }
     // 沒有綁定點位的項目整列為空
     assert.ok((await read(`/api/meters/${meterA}/history?range=day&measure=voltage`))
       .series[0].points.every(entry => entry.value === null));

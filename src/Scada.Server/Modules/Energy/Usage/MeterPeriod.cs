@@ -13,28 +13,45 @@ internal sealed record MeterPeriod(DateTime From, DateTime To, TimeSpan Step, Ti
     ];
 
     private static readonly int[] DaySteps = [10, 60, 300, 900, 3600];
+    private static readonly int[] QuarterHourSteps = [10, 60, 300, 900];
     private static readonly int[] LongRangeSteps = [300, 900, 3600, 14400, 86400];
+
+    /// <summary>將整個短範圍彙總成一個從 From 開始的區間。</summary>
+    public bool WholeRange { get; init; }
 
     /// <summary>歷史趨勢依範圍選擇區間長度，並遵守顯示中點位最短的儲存週期。</summary>
     public static MeterPeriod? ForHistory(string range, DateTime now, TimeZoneInfo zone, int refreshSec, int? requestedStep)
     {
-        int automatic = range switch
+        (int SpanSec, int Automatic, int[] Options) setting = range switch
         {
-            "day" => 300,
-            "week" => 3600,
-            "month" => 14400,
-            _ => 0
+            "15m" => (900, 10, QuarterHourSteps),
+            "1h" => (3600, 60, DaySteps),
+            "6h" => (21600, 300, DaySteps),
+            "day" => (0, 300, DaySteps),
+            "week" => (0, 3600, LongRangeSteps),
+            "month" => (0, 14400, LongRangeSteps),
+            _ => (0, 0, [])
         };
-        int[] options = range == "day" ? DaySteps : LongRangeSteps;
-        if (automatic == 0 || (requestedStep is int requested && !options.Contains(requested)))
+        if (setting.Automatic == 0 || (requestedStep is int requested && !setting.Options.Contains(requested)))
         {
             return null;
         }
 
+        int fallback = setting.SpanSec > 0 ? setting.SpanSec : 86400;
         int seconds = requestedStep is int step && step >= refreshSec
             ? step
-            : options.FirstOrDefault(option => option >= Math.Max(automatic, refreshSec), 86400);
-        return Of(range, now, zone, TimeSpan.FromSeconds(seconds));
+            : setting.Options.FirstOrDefault(option => option >= Math.Max(setting.Automatic, refreshSec), fallback);
+        if (setting.SpanSec == 0)
+        {
+            return Of(range, now, zone, TimeSpan.FromSeconds(seconds));
+        }
+
+        // 捨去毫秒以下，讓回應、資料庫區間起點與瀏覽器時間一致。
+        DateTime end = new(now.Ticks - now.Ticks % TimeSpan.TicksPerMillisecond, DateTimeKind.Utc);
+        return new(end.AddSeconds(-setting.SpanSec), end, TimeSpan.FromSeconds(seconds), zone)
+        {
+            WholeRange = seconds == setting.SpanSec
+        };
     }
 
     /// <summary>

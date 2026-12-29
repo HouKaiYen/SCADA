@@ -34,6 +34,21 @@ public sealed class MeterPeriodTests
         Assert.Equal(TimeSpan.FromSeconds(step), MeterPeriod.ForHistory(range, Now, Taipei, period, null)!.Step);
 
     [Theory]
+    [InlineData("15m", 900, 10, null, 10)]
+    [InlineData("1h", 3600, 10, null, 60)]
+    [InlineData("6h", 21600, 10, null, 300)]
+    [InlineData("6h", 21600, 10, 10, 10)]
+    [InlineData("15m", 900, 900, null, 900)]
+    [InlineData("15m", 900, 3600, null, 900)]
+    public void ShortHistoryStartsAtTheRequestedLookback(string range, int span, int period, int? requested, int step)
+    {
+        DateTime now = Now.AddSeconds(17);
+        MeterPeriod? result = MeterPeriod.ForHistory(range, now, Taipei, period, requested);
+        Assert.NotNull(result);
+        Assert.Equal((now.AddSeconds(-span), now, TimeSpan.FromSeconds(step)), (result.From, result.To, result.Step));
+    }
+
+    [Theory]
     [InlineData("day", 10, 10, 10)]
     [InlineData("day", 900, 10, 900)]
     [InlineData("day", 7200, null, 86400)]
@@ -41,9 +56,11 @@ public sealed class MeterPeriodTests
     public void HistoryUsesAnAllowedIntervalOrFallsBackToAuto(string range, int period, int? requested, int step) =>
         Assert.Equal(TimeSpan.FromSeconds(step), MeterPeriod.ForHistory(range, Now, Taipei, period, requested)!.Step);
 
-    [Fact]
-    public void HistoryRejectsAnIntervalOutsideTheRangeOptions() =>
-        Assert.Null(MeterPeriod.ForHistory("week", Now, Taipei, 10, 10));
+    [Theory]
+    [InlineData("week", 10)]
+    [InlineData("15m", 3600)]
+    public void HistoryRejectsAnIntervalOutsideTheRangeOptions(string range, int step) =>
+        Assert.Null(MeterPeriod.ForHistory(range, Now, Taipei, 10, step));
 
     [Fact]
     public void UnknownRangeIsRejected() => Assert.Null(MeterPeriod.Of("year", Now, Taipei));
