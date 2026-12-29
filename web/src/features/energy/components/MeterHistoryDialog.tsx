@@ -209,6 +209,7 @@ export function MeterHistoryDialog({
               series={series}
               height={height}
               timeStep={loaded?.step ? loaded.step * 1000 : undefined}
+              historyNavigation
               formatTime={(time) =>
                 formatHistoryTime(range, time, loaded?.step)
               }

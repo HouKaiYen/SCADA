@@ -13,6 +13,8 @@ type Props = {
   readonly formatTime: (time: number) => string;
   /** 有固定資料間隔時，以該間隔（毫秒）對齊時間刻度。 */
   readonly timeStep?: number;
+  /** 歷史視窗以最新資料縮放 X 軸、以可見中位數縮放 Y 軸，並沿單軸拖曳平移。 */
+  readonly historyNavigation?: boolean;
   /** 圖表區的建議高度；圖層多時會自動加高 */
   readonly height?: number;
   /** 檢視範圍是否被使用者改過（縮放、平移）；還原為自動時回報 false */
@@ -37,6 +39,7 @@ export function TrendChart({
   series,
   formatTime,
   timeStep,
+  historyNavigation,
   height = 280,
   onCustomChange,
   live,
@@ -50,13 +53,21 @@ export function TrendChart({
     createTrendController({
       formatTime,
       timeStep,
+      historyNavigation,
       onCustomChange,
       panels,
       series,
     }),
   );
   useEffect(() => {
-    controller.update({ formatTime, timeStep, onCustomChange, panels, series });
+    controller.update({
+      formatTime,
+      timeStep,
+      historyNavigation,
+      onCustomChange,
+      panels,
+      series,
+    });
   });
   useEffect(() => {
     if (box.current) return controller.mount(box.current);
@@ -84,8 +95,9 @@ export function TrendChart({
         style={{ height: chartHeight }}
       />
       <p className="chart__hint">
-        拖曳移動圖表 · 滾輪縮放 · 在 X／Y 軸數字區滾輪或拖曳可縮放該軸 ·
-        雙擊或按「自動」還原
+        {historyNavigation
+          ? '水平或垂直拖曳可單軸平移 · X 軸縮放固定最新資料，Y 軸縮放固定可見資料的中位數 · 雙擊或按「自動」還原'
+          : '拖曳移動圖表 · 滾輪縮放 · 在 X／Y 軸數字區滾輪或拖曳可縮放該軸 · 雙擊或按「自動」還原'}
       </p>
       <TrendTable series={series} formatTime={formatTime} />
     </figure>

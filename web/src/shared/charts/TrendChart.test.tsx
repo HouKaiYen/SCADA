@@ -277,6 +277,141 @@ it('拖曳繪圖區平移時間與數值，拖曳軸區只縮放該軸', () => {
   expect(scaled.max - scaled.min).toBeLessThan(10000);
 });
 
+it('歷史圖的 X 軸滾輪和拖曳固定多序列中最新的有效點', () => {
+  const recent = {
+    ...usage,
+    points: points([1, 2, 3, 4, 5, 6, 7, 8, null, null]),
+  };
+  const series = [
+    {
+      ...power,
+      points: points([10, 20, 30, 40, 50, 60, 70, null, null, null]),
+    },
+    recent,
+  ];
+  const { rerender } = render(
+    <TrendChart series={series} historyNavigation formatTime={formatTime} />,
+  );
+  const element = plot();
+  const position = ({ min, max }: Range, time: number) =>
+    (time - min) / (max - min);
+  const before = built().xAxis[0];
+  fireEvent.wheel(element, { clientX: 80, clientY: 285, deltaY: -100 });
+  const zoomed = ranges().xAxis[0];
+  expect(zoomed.max - zoomed.min).toBeLessThan(before.max - before.min);
+  expect(position(zoomed, 8000)).toBeCloseTo(position(before, 8000));
+
+  pointer(element, 'pointerdown', 300, 285);
+  pointer(element, 'pointermove', 350, 285);
+  pointer(element, 'pointerup', 350, 285);
+  const dragged = ranges().xAxis[0];
+  expect(dragged.max - dragged.min).toBeLessThan(zoomed.max - zoomed.min);
+  expect(position(dragged, 8000)).toBeCloseTo(position(before, 8000));
+
+  rerender(
+    <TrendChart
+      series={[
+        series[0],
+        { ...recent, points: points([1, 2, 3, 4, 5, 6, 7, 8, 9, null]) },
+      ]}
+      historyNavigation
+      formatTime={formatTime}
+    />,
+  );
+  expect(built().xAxis[0]).toMatchObject({
+    min: dragged.min + 1000,
+    max: dragged.max + 1000,
+  });
+});
+
+it('歷史圖向後平移後，在 X 軸縮放會把最新點帶回右側', () => {
+  render(
+    <TrendChart series={[power]} historyNavigation formatTime={formatTime} />,
+  );
+  const element = plot();
+  pointer(element, 'pointerdown', 300, 100);
+  pointer(element, 'pointermove', 400, 100);
+  pointer(element, 'pointerup', 400, 100);
+  expect(ranges().xAxis[0].max).toBeLessThan(10000);
+
+  fireEvent.wheel(element, { clientX: 80, clientY: 285, deltaY: -100 });
+  expect(ranges().xAxis[0].max).toBe(10000);
+});
+
+it('歷史圖的 Y 軸滾輪和拖曳固定該圖層可見期間的中位數', () => {
+  const series = [
+    {
+      ...power,
+      events: [],
+      references: [{ label: '參考', value: 200, colorIndex: 0 }],
+      points: points([1, 1, 1, 1, 1, 1, null, 20, 30, 80]),
+    },
+    usage,
+  ];
+  render(
+    <TrendChart series={series} historyNavigation formatTime={formatTime} />,
+  );
+  const element = plot();
+  for (let count = 0; count < 6; count += 1) {
+    fireEvent.wheel(element, { clientX: 584, clientY: 90, deltaY: -100 });
+  }
+  const { xAxis, yAxis } = ranges();
+  const median = 30;
+  const position = ({ min, max }: Range) => (median - min) / (max - min);
+  expect(xAxis[0].min).toBeGreaterThan(6000);
+
+  fireEvent.wheel(element, { clientX: 20, clientY: 100, deltaY: -100 });
+  const zoomed = ranges().yAxis[0];
+  expect(zoomed.max - zoomed.min).toBeLessThan(yAxis[0].max - yAxis[0].min);
+  expect(position(zoomed)).toBeCloseTo(position(yAxis[0]));
+
+  pointer(element, 'pointerdown', 20, 100);
+  pointer(element, 'pointermove', 20, 70);
+  pointer(element, 'pointerup', 20, 70);
+  expect(position(ranges().yAxis[0])).toBeCloseTo(position(yAxis[0]));
+  expect(ranges().xAxis).toEqual(xAxis);
+  expect(ranges().yAxis[1]).toEqual(yAxis[1]);
+});
+
+it('歷史圖每次拖曳以起始方向鎖定時間軸或所在圖層的 Y 軸', () => {
+  const peak = {
+    ...power,
+    references: [],
+    points: points([10, 20, 10, 20, 10, 20, 10, 20, 10, 1000]),
+  };
+  render(
+    <TrendChart
+      series={[peak, usage]}
+      historyNavigation
+      formatTime={formatTime}
+    />,
+  );
+  const element = plot();
+  const auto = built();
+  pointer(element, 'pointerdown', 300, 100);
+  pointer(element, 'pointermove', 302, 101);
+  expect(ranges()).toBe(auto);
+  pointer(element, 'pointermove', 400, 110);
+  const horizontal = ranges().xAxis[0];
+  pointer(element, 'pointermove', 400, 220);
+  pointer(element, 'pointerup', 400, 220);
+  expect(horizontal.min).toBeLessThan(auto.xAxis[0].min);
+  expect(ranges().xAxis[0]).toEqual(horizontal);
+  expect(ranges().yAxis.map(({ max }) => max)).toEqual(
+    auto.yAxis.map(({ max }) => max),
+  );
+
+  pointer(element, 'pointerdown', 300, 90);
+  pointer(element, 'pointermove', 310, 120);
+  const vertical = ranges().yAxis[0];
+  pointer(element, 'pointermove', 450, 120);
+  pointer(element, 'pointerup', 450, 120);
+  expect(vertical.min).toBeGreaterThan(auto.yAxis[0].min);
+  expect(ranges().yAxis[0]).toEqual(vertical);
+  expect(ranges().yAxis[1].max).toBe(auto.yAxis[1].max);
+  expect(ranges().xAxis[0]).toEqual(horizontal);
+});
+
 it('資料更新時保留縮放，停在右緣時跟著前進', () => {
   const view = render(<TrendChart series={[power]} formatTime={formatTime} />);
   const element = plot();

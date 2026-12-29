@@ -84,6 +84,7 @@ it('預設讀取近 24 小時的功率，沒有資料的區間留空', async () 
   await screen.findByTestId('chart');
   expect(requests).toEqual(['/api/meters/m1/history?range=day&measure=power']);
   expect(chart().timeStep).toBe(3_600_000);
+  expect(chart().historyNavigation).toBe(true);
   expect(chart().series).toMatchObject([
     {
       id: 'power',

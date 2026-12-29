@@ -34,6 +34,22 @@ export function panelsOf(series: readonly TrendSeries[]): Panel[] {
   return panels;
 }
 
+/** 顯示中數據的最新有效時間；全為空值時以最後一個區間為準。 */
+export function latestTimeOf(
+  series: readonly TrendSeries[],
+): number | undefined {
+  let latest: number | undefined;
+  for (const { points } of series) {
+    for (let index = points.length - 1; index >= 0; index -= 1) {
+      const { time, value } = points[index];
+      if (value === null) continue;
+      latest = Math.max(latest ?? time, time);
+      break;
+    }
+  }
+  return latest ?? series[0]?.points.at(-1)?.time;
+}
+
 /** 資料範圍：時間軸全範圍（左右各留半個間隔，長條才不會被切掉）、各圖層的資料。 */
 export function extentOf(series: readonly TrendSeries[], timeStep?: number) {
   const points = series[0]?.points ?? [];

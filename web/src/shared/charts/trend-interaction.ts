@@ -7,7 +7,7 @@ import {
   zoomRange,
   type Range,
 } from './axis';
-import { extentOf, type Panel } from './trend-data';
+import { extentOf, latestTimeOf, type Panel } from './trend-data';
 import type { TrendSeries } from './trend-types';
 
 /** 互動需要的圖表檢視操作 */
@@ -16,9 +16,10 @@ export type TrendViewport = {
     readonly panels: readonly Panel[];
     readonly series: readonly TrendSeries[];
     readonly timeStep?: number;
+    readonly historyNavigation?: boolean;
   };
   readonly effective: () => { x: Range; ys: Range[] };
-  readonly setX: (next: Range) => void;
+  readonly setX: (next: Range, followLatest?: boolean) => void;
   readonly setY: (panel: number, next: Range) => void;
   readonly render: () => void;
   readonly reset: () => void;
@@ -27,19 +28,36 @@ export type TrendViewport = {
 /** 最少同時顯示的資料點數 */
 const minVisible = 5;
 
+type ZoomTarget = { range: Range; anchor: number };
+
+/** 可見的錨點維持原位；不在畫面時將它帶回指定的相對位置。 */
+function zoomTarget(
+  range: Range,
+  value: number,
+  offscreenAnchor: number,
+): ZoomTarget {
+  const width = range.max - range.min;
+  if (value >= range.min && value <= range.max) {
+    return { range, anchor: (value - range.min) / width };
+  }
+  const min = value - width * offscreenAnchor;
+  return { range: { min, max: min + width }, anchor: offscreenAnchor };
+}
+
 type Drag =
   | {
       mode: 'pan';
       px: number;
       py: number;
       x: Range;
-      y: Range;
+      ys: Range[];
       panel: number;
       width: number;
       height: number;
+      axis?: 'x' | 'y';
     }
-  | { mode: 'scaleX'; px: number; x: Range }
-  | { mode: 'scaleY'; py: number; y: Range; panel: number };
+  | { mode: 'scaleX'; px: number; target: ZoomTarget; ys: Range[] }
+  | { mode: 'scaleY'; py: number; target: ZoomTarget; panel: number };
 
 /** 在圖表元素上掛拖曳、滾輪與雙擊；回傳解除函式。 */
 export function attachTrendInteraction(
@@ -89,6 +107,26 @@ export function attachTrendInteraction(
     };
   };
 
+  const newestX = (x: Range) =>
+    zoomTarget(x, latestTimeOf(view.latest().series) ?? x.max, 1);
+
+  const medianY = (panel: number, x: Range, y: Range) => {
+    const values = view
+      .latest()
+      .panels[panel].series.flatMap(({ points }) =>
+        points
+          .filter(({ time }) => time >= x.min && time <= x.max)
+          .map(({ value }) => value),
+      )
+      .filter((value): value is number => value !== null)
+      .sort((a, b) => a - b);
+    if (values.length === 0) return { range: y, anchor: 0.5 };
+    const middle = (values.length - 1) / 2;
+    const median =
+      values[Math.floor(middle)] / 2 + values[Math.ceil(middle)] / 2;
+    return zoomTarget(y, median, 0.5);
+  };
+
   // 滾輪：Y 軸區縮放該圖層的 Y，X 軸區與繪圖區縮放時間軸，Ctrl＋滾輪縮放 Y
   const onWheel = (event: WheelEvent) => {
     const { zone, panel, ax, ay } = locate(event);
@@ -97,12 +135,27 @@ export function attachTrendInteraction(
     const factor = Math.exp(Math.sign(event.deltaY) * 0.18);
     const { x, ys } = view.effective();
     const limit = limits(panel);
-    if (zone === 'yAxis' || (zone === 'plot' && event.ctrlKey))
+    const historyNavigation = view.latest().historyNavigation;
+    if (zone === 'yAxis' || (zone === 'plot' && event.ctrlKey)) {
+      const { range, anchor } =
+        zone === 'yAxis' && historyNavigation
+          ? medianY(panel, x, ys[panel])
+          : { range: ys[panel], anchor: ay };
       view.setY(
         panel,
-        zoomRange(ys[panel], ay, factor, limit.yMin, limit.yMax),
+        zoomRange(range, anchor, factor, limit.yMin, limit.yMax),
       );
-    else view.setX(zoomRange(x, ax, factor, limit.xMin, limit.xMax));
+    } else {
+      const followLatest = zone === 'xAxis' && historyNavigation;
+      const { range, anchor } = followLatest
+        ? newestX(x)
+        : { range: x, anchor: ax };
+      view.setX(
+        zoomRange(range, anchor, factor, limit.xMin, limit.xMax),
+        followLatest,
+      );
+      if (followLatest) ys.forEach((y, index) => view.setY(index, y));
+    }
     view.render();
   };
 
@@ -125,17 +178,32 @@ export function attachTrendInteraction(
     const { zone, panel, width, height: panelHeight } = locate(event);
     if (zone === 'outside') return;
     const { x, ys } = view.effective();
+    const historyNavigation = view.latest().historyNavigation;
     drag =
       zone === 'yAxis'
-        ? { mode: 'scaleY', py: event.clientY, y: ys[panel], panel }
+        ? {
+            mode: 'scaleY',
+            py: event.clientY,
+            target: historyNavigation
+              ? medianY(panel, x, ys[panel])
+              : { range: ys[panel], anchor: 0.5 },
+            panel,
+          }
         : zone === 'xAxis'
-          ? { mode: 'scaleX', px: event.clientX, x }
+          ? {
+              mode: 'scaleX',
+              px: event.clientX,
+              target: historyNavigation
+                ? newestX(x)
+                : { range: x, anchor: 0.5 },
+              ys,
+            }
           : {
               mode: 'pan',
               px: event.clientX,
               py: event.clientY,
               x,
-              y: ys[panel],
+              ys,
               panel,
               width,
               height: panelHeight,
@@ -150,38 +218,55 @@ export function attachTrendInteraction(
       return;
     }
     if (drag.mode === 'pan') {
-      const limit = limits(drag.panel);
       const dx = event.clientX - drag.px;
       const dy = event.clientY - drag.py;
+      if (view.latest().historyNavigation && drag.axis === undefined) {
+        const horizontal = Math.abs(dx);
+        const vertical = Math.abs(dy);
+        if (Math.max(horizontal, vertical) < 4) return;
+        drag.axis = horizontal >= vertical ? 'x' : 'y';
+        if (drag.axis === 'x')
+          drag.ys.forEach((y, index) => view.setY(index, y));
+      }
+
+      const limit = limits(drag.panel);
       // 圖表跟著滑鼠走：往右拖看到更早的資料、往下拖看到更高的數值範圍
-      view.setX(
-        panRange(
-          drag.x,
-          -(dx / drag.width) * (drag.x.max - drag.x.min),
-          limit.xBounds,
-        ),
-      );
-      view.setY(
-        drag.panel,
-        panRange(
-          drag.y,
-          (dy / drag.height) * (drag.y.max - drag.y.min),
-          limit.yBounds,
-        ),
-      );
+      if (drag.axis !== 'y') {
+        view.setX(
+          panRange(
+            drag.x,
+            -(dx / drag.width) * (drag.x.max - drag.x.min),
+            limit.xBounds,
+          ),
+        );
+      }
+      if (drag.axis !== 'x') {
+        const y = drag.ys[drag.panel];
+        view.setY(
+          drag.panel,
+          panRange(y, (dy / drag.height) * (y.max - y.min), limit.yBounds),
+        );
+      }
     } else if (drag.mode === 'scaleY') {
       // 往上拖放大、往下拖縮小
       const limit = limits(drag.panel);
       const factor = Math.exp((event.clientY - drag.py) / 150);
+      const { range, anchor } = drag.target;
       view.setY(
         drag.panel,
-        zoomRange(drag.y, 0.5, factor, limit.yMin, limit.yMax),
+        zoomRange(range, anchor, factor, limit.yMin, limit.yMax),
       );
     } else {
       // 往右拖放大、往左拖縮小
       const limit = limits(0);
       const factor = Math.exp(-(event.clientX - drag.px) / 150);
-      view.setX(zoomRange(drag.x, 0.5, factor, limit.xMin, limit.xMax));
+      const { range, anchor } = drag.target;
+      const followLatest = view.latest().historyNavigation;
+      view.setX(
+        zoomRange(range, anchor, factor, limit.xMin, limit.xMax),
+        followLatest,
+      );
+      if (followLatest) drag.ys.forEach((y, index) => view.setY(index, y));
     }
     view.render();
   };
