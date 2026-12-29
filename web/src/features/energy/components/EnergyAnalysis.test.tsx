@@ -410,6 +410,22 @@ it('用量佔比依總表計算，可換期間與總表並列出沒有資料的�
   ).toBeTruthy();
 });
 
+it('即時分析每 1 秒重新讀取目前值', async () => {
+  let reads = 0;
+  server.use(
+    http.get('*/api/meter-usages', () => {
+      reads += 1;
+      return HttpResponse.json({ items: [item('a', '電表 A', 50)] });
+    }),
+    comparison(null),
+  );
+  open({ view: 'live' });
+
+  expect((await screen.findAllByText(/每 1 秒更新/)).length).toBeGreaterThan(0);
+  const first = reads;
+  await waitFor(() => expect(reads).toBeGreaterThan(first), { timeout: 2_000 });
+});
+
 describe('查看其他月份', () => {
   beforeEach(() => {
     vi.useFakeTimers({ toFake: ['Date'], now: new Date(2026, 11, 26, 9) });

@@ -37,7 +37,7 @@ export type BillingUsage = {
 };
 
 /** 即時值的更新週期（秒）。 */
-export const liveRefreshSec = 10;
+export const liveRefreshSec = 1;
 
 /** 各表的即時值、期間用量與基準期用量；虛擬電表在前，實體表依卡片順序。 */
 export const meterUsagesQuery = (
