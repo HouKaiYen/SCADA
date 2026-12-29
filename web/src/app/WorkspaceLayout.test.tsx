@@ -92,7 +92,6 @@ function open(
             onLogout={() => undefined}
           >
             內容
-            <input aria-label="編輯中的名稱" />
           </WorkspaceLayout>
         </RealtimeProvider>
       </MemoryRouter>
@@ -103,29 +102,19 @@ function open(
 const menu = () => screen.queryByRole('navigation', { name: '監控導覽' });
 const toggle = () => screen.getByRole('button', { name: '選單' });
 
-it('立即切換顯示風格，保留正在輸入的資料並記住偏好', () => {
-  open('/monitoring/alarms');
-  const styleControl = () =>
-    screen.getByRole<HTMLSelectElement>('combobox', { name: '介面風格' });
-  const style = () => document.documentElement.dataset.uiStyle;
-  const draft = screen.getByRole<HTMLInputElement>('textbox', {
-    name: '編輯中的名稱',
-  });
-  expect(styleControl().value).toBe('airy');
-  expect(style()).toBe('airy');
-  fireEvent.change(draft, { target: { value: '未儲存資料' } });
-  fireEvent.change(styleControl(), { target: { value: 'compact' } });
-  expect(style()).toBe('compact');
-  expect(draft.value).toBe('未儲存資料');
-
-  cleanup();
-  expect(style()).toBeUndefined();
-  open('/monitoring/records');
-  expect(styleControl().value).toBe('compact');
-  expect(style()).toBe('compact');
-  fireEvent.change(styleControl(), { target: { value: 'airy' } });
-  expect(style()).toBe('airy');
-});
+it.each(['airy', 'compact'])(
+  '舊風格偏好為 %s 時，頁首也沒有風格選單',
+  (style) => {
+    localStorage.setItem('scada-ui-style', style);
+    open('/monitoring/alarms');
+    expect(
+      within(screen.getByRole('banner')).queryByRole('combobox', {
+        name: '介面風格',
+      }),
+    ).toBeNull();
+    expect(document.documentElement.getAttribute('data-ui-style')).toBeNull();
+  },
+);
 
 it('監控選單在頁首以外，列出全部子系統並標示目前頁面', () => {
   open('/monitoring/subsystems/energy');

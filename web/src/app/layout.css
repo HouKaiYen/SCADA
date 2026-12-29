@@ -44,19 +44,6 @@ html {
   flex: none;
   min-height: 36px;
 }
-.workspace-style {
-  display: flex;
-  flex: none;
-  align-items: center;
-  gap: var(--space-4);
-  color: var(--color-text-muted);
-  font-size: var(--font-size-875);
-}
-.workspace-style select {
-  min-height: var(--ui-nav-height, 36px);
-  padding-inline: var(--space-8);
-  color: var(--color-text-secondary);
-}
 .workspace-shell {
   --workspace-gutter: clamp(16px, 4vw, 40px);
   --monitoring-menu-width: 176px;
@@ -424,9 +411,6 @@ html {
   }
   .topbar-user {
     max-width: 7em;
-  }
-  .workspace-style > span {
-    display: none;
   }
   .workspace-nav a {
     padding-inline: var(--space-8);

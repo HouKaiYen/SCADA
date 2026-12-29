@@ -302,26 +302,8 @@
   --radius-pill: 999px;
 }
 
-/* 工作區各風格的留白、表面與資料密度。 */
-:root[data-ui-style='airy'] {
-  --ui-workspace-bg: var(--color-page-bg);
-  --ui-table-head-bg: var(--color-gray-18);
-  --ui-panel-padding: 24px;
-  --ui-panel-padding-narrow: 16px;
-  --ui-panel-radius: var(--radius-12);
-  --ui-section-gap: var(--space-20);
-  --ui-form-gap: var(--space-12);
-  --ui-content-padding: var(--space-20);
-  --ui-control-height: 44px;
-  --ui-nav-height: 40px;
-  --ui-small-nav-height: 36px;
-  --ui-row-padding: var(--space-8);
-  --ui-row-control-height: 36px;
-  --ui-subsystem-min-width: 248px;
-  --ui-meter-min-width: 320px;
-}
-
-:root[data-ui-style='compact'] {
+/* 工作區採緊湊排版，掛在根元素下的對話框也共用這些尺寸。 */
+:root:has(.workspace-shell) {
   --ui-workspace-bg: var(--color-surface-sunken);
   --ui-table-head-bg: var(--color-slate-69);
   --ui-panel-padding: var(--space-12);
