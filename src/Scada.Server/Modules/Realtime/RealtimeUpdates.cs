@@ -7,9 +7,8 @@ using Connection = Scada.Server.Modules.Realtime.RealtimeSubscriptions.Connectio
 namespace Scada.Server.Modules.Realtime;
 
 /// <summary>
-/// 即時推送：訂閱畫面的連線只收該畫面且有權查看的點位變化（<c>ScreenPointSamplesChanged</c>，
-/// 舊入口為 <c>PagePointSamplesChanged</c>）；從未訂閱的舊連線收全域 <c>PointSamplesChanged</c>。
-/// 畫面內容變更或推送失敗時送 <c>ScreenSnapshotRequired</c>（舊入口為 <c>PageSnapshotRequired</c>）。
+/// 即時推送：訂閱畫面的連線只收該畫面且有權查看的點位變化（<c>ScreenPointSamplesChanged</c>）；
+/// 未訂閱畫面的連線不接收點位採樣推送。畫面內容變更或推送失敗時送 <c>ScreenSnapshotRequired</c>。
 /// 警報事件（<c>AlarmEvent</c>）與訂閱的畫面無關，收件與遮蔽依 <see cref="IAlarmAudience"/>。
 /// </summary>
 internal sealed partial class RealtimeUpdates : IRealtimeUpdates
@@ -41,13 +40,8 @@ internal sealed partial class RealtimeUpdates : IRealtimeUpdates
         // 每次推送前重新判斷訪客；不再符合者已中斷並移除訂閱
         await DropVisitorsAsync();
         KeyValuePair<string, Connection>[] connections = subscriptions.Connections.ToArray();
-        // 訪客不收全域通知
-        string[] legacy = connections.Where(item => !item.Value.Scoped && !VisitorPrincipal.Is(item.Value.Principal))
-            .Select(item => item.Key).ToArray();
-        await Task.WhenAll(
-            NotifyAsync("PointSamplesChanged", hub.Clients.Clients(legacy)),
-            Parallel.ForEachAsync(connections.Where(item => item.Value.Screen is not null), PublicationLimit,
-                (item, _) => new ValueTask(PublishAsync(item.Key, item.Value, samples))));
+        await Parallel.ForEachAsync(connections.Where(item => item.Value.Screen is not null), PublicationLimit,
+            (item, _) => new ValueTask(PublishAsync(item.Key, item.Value, samples)));
     }
 
     public Task AlarmsChangedAsync() => NotifyAllAsync("AlarmsChanged");

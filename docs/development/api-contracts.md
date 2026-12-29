@@ -158,14 +158,13 @@ SignalR Hub 路徑為 `/hubs/realtime`，同來源客戶端使用登入 Cookie�
 
 | 伺服器事件 | 參數 | 收到事件後 |
 |---|---|---|
-| `PointSamplesChanged` | 無 | 重新讀取目前開啟的畫面快照或 `/api/points/{pointId}/latest` |
 | `AlarmsChanged` | 無 | 重新讀取 `/api/alarms?state=active`，需要時更新已開啟的警報詳情 |
 
-各事件會在資料寫入成功後送出。未啟用畫面訂閱的連線持續接收上述通知。所有登入連線都保留 `AlarmsChanged`，控制與設定仍由 HTTP API 處理。
+各事件會在資料寫入成功後送出。所有符合授權條件的連線都保留警報通知，控制與設定仍由 HTTP API 處理。點位採樣不再廣播全域通知，須透過畫面訂閱接收 `ScreenPointSamplesChanged`。
 
 ### 畫面訂閱
 
-呼叫 Hub 方法 `SubscribeScreen(screen)` 訂閱或切換一個畫面，子系統頁面為 `page:{子系統代碼}:{頁面識別碼}`。只有具備該畫面讀取權限的工作階段可訂閱。呼叫 `UnsubscribeScreen()` 停止該畫面更新。成功訂閱或取消後，該連線停收全域 `PointSamplesChanged`。
+呼叫 Hub 方法 `SubscribeScreen(screen)` 訂閱或切換一個畫面，子系統頁面為 `page:{子系統代碼}:{頁面識別碼}`。只有具備該畫面讀取權限的工作階段可訂閱。呼叫 `UnsubscribeScreen()` 停止該畫面更新。
 
 `ScreenPointSamplesChanged` 帶一個 `{screen,changes}` 物件。每筆變更為 `{pointId,value,quality,sampledAt,version}`。畫面快照也回傳每筆 `version`，沒有歷史採樣時為 null。版本是固定六位小數的 UTC 字串，可用字串順序比較同一點位的更新，避免 JavaScript 日期轉換丟失微秒精度。
 

@@ -1,4 +1,3 @@
-import { verifyRealtimeNotification } from './realtime.mjs';
 import assert from 'node:assert/strict';
 
 export async function verifyAcquisition(client, url, administrator) {
@@ -63,7 +62,6 @@ export const scenario = {
   name: 'acquisition',
   order: 70,
   run: async ({ url, administrator, client }) => {
-    await verifyRealtimeNotification(url, administrator, 'PointSamplesChanged',
-    () => verifyAcquisition(client, url, administrator));
+    await verifyAcquisition(client, url, administrator);
   },
 };

@@ -148,7 +148,7 @@ export async function verifyRealtimeScreens(
   try {
     const operator = await connect(viewer);
     const engineer = await connect(administrator);
-    const legacy = await connect(administrator);
+    const unsubscribed = await connect(administrator);
     assert.ok(
       (await operator.call('SubscribeScreen', 'page:hvac:' + a)).error,
       '頁面不屬於可查看的子系統',
@@ -172,16 +172,18 @@ export async function verifyRealtimeScreens(
       (await engineer.call('SubscribeScreen', screenB)).error,
       undefined,
     );
-    // 訂閱前仍會收到全域通知（換算點位的第一次讀值），只看訂閱之後的
-    operator.messages.length = 0;
 
     await change(91);
     await expect(operator, screenA, 91);
-    await legacy.wait((frame) => frame.target === 'PointSamplesChanged');
     await delay(250);
     assert.equal(received(engineer, 91), false, '其他畫面的點位不推送');
+    assert.equal(received(unsubscribed, 91), false, '未訂閱的連線不推送點位');
     assert.equal(
       operator.messages.some((frame) => frame.target === 'PointSamplesChanged'),
+      false,
+    );
+    assert.equal(
+      unsubscribed.messages.some((frame) => frame.target === 'PointSamplesChanged'),
       false,
     );
     console.log(
@@ -194,9 +196,12 @@ export async function verifyRealtimeScreens(
       undefined,
     );
     await change(92);
-    await legacy.wait((frame) => frame.target === 'PointSamplesChanged');
     await delay(250);
     assert.equal(received(operator, 92), false);
+    assert.equal(
+      unsubscribed.messages.some((frame) => frame.target === 'PointSamplesChanged'),
+      false,
+    );
     assert.equal(
       (await operator.call('SubscribeScreen', screenA)).error,
       undefined,

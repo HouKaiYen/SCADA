@@ -109,7 +109,7 @@ export async function verifyPageSubscriptions(database, url, administrator) {
     return changes[0];
   };
   try {
-    const legacy = await connect(administrator);
+    const unsubscribed = await connect(administrator);
     const first = await connect(administrator);
     const second = await connect(administrator);
     const restricted = await connect(viewer);
@@ -126,7 +126,9 @@ export async function verifyPageSubscriptions(database, url, administrator) {
     assert.equal(newer(before, changed).value, 81);
     assert.equal(newer(changed, before).value, 81);
     assert.equal((await snapshot()).version, changed.version);
-    assert.deepEqual((await legacy.wait(frame => frame.target === 'PointSamplesChanged')).arguments, []);
+    await delay(250);
+    assert.equal(pending(unsubscribed, 'PointSamplesChanged'), false);
+    assert.equal(pending(unsubscribed, update), false);
     assert.equal(pending(second, update), false);
     assert.equal(pending(first, 'PointSamplesChanged'), false);
     assert.equal(pending(second, 'PointSamplesChanged'), false);
@@ -134,7 +136,7 @@ export async function verifyPageSubscriptions(database, url, administrator) {
     const alarm = alarms.find(item => !item.acknowledgedAt);
     assert.ok(alarm);
     assert.equal((await api('/api/alarms/' + alarm.id + '/acknowledgement', administrator, 'PUT')).status, 204);
-    for (const client of [legacy, first]) {
+    for (const client of [unsubscribed, first]) {
       assert.deepEqual((await client.wait(frame => frame.target === 'AlarmsChanged')).arguments, []);
     }
 
