@@ -1,3 +1,5 @@
+import type { ModbusConnection } from '@/features/communication';
+import { DeviceImportDialog } from '@/features/device-templates';
 import {
   newEquipment,
   EquipmentCopyForm,
@@ -13,18 +15,24 @@ export function EquipmentAddForms({
   data,
   equipment,
   filter,
+  connections,
   onChange,
   onClose,
   onCreated,
+  onImported,
+  onUseTemplate,
 }: {
-  mode: 'new' | 'copy' | undefined;
+  mode: 'new' | 'copy' | 'template' | undefined;
   data: EquipmentData;
   /** 目前開啟的設備，複製時的來源 */
   equipment: Equipment | undefined;
   filter: EquipmentFilter;
+  connections: readonly ModbusConnection[];
   onChange: (next: EquipmentData) => void;
   onClose: () => void;
   onCreated: (id: string) => void;
+  onImported: (message: string) => void;
+  onUseTemplate: () => void;
 }) {
   const { subsystemFilter, floorFilter } = filter;
   return (
@@ -50,6 +58,7 @@ export function EquipmentAddForms({
           }
           defaultFloor={floorFilter === 'all' ? undefined : floorFilter}
           onCancel={onClose}
+          onUseTemplate={onUseTemplate}
           onCreate={(values) => {
             const id = crypto.randomUUID();
             onChange({
@@ -58,6 +67,18 @@ export function EquipmentAddForms({
             });
             onClose();
             onCreated(id);
+          }}
+        />
+      )}
+      {mode === 'template' && (
+        <DeviceImportDialog
+          mode="create"
+          connections={connections}
+          data={data}
+          onCancel={onClose}
+          onImported={(message) => {
+            onClose();
+            onImported(message);
           }}
         />
       )}

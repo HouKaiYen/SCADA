@@ -38,7 +38,11 @@ beforeAll(async () => {
 afterEach(cleanup);
 afterAll(() => server.close());
 
-function open(subsystem = 'fire', equipment: unknown[] = []) {
+function open(
+  subsystem = 'fire',
+  equipment: unknown[] = [],
+  onUseTemplate?: () => void,
+) {
   const onCreate = vi.fn();
   render(
     <MemoryRouter>
@@ -48,6 +52,7 @@ function open(subsystem = 'fire', equipment: unknown[] = []) {
         }
         defaultSubsystem={subsystem}
         onCreate={onCreate}
+        onUseTemplate={onUseTemplate}
         onCancel={vi.fn()}
       />
     </MemoryRouter>,
@@ -57,6 +62,14 @@ function open(subsystem = 'fire', equipment: unknown[] = []) {
   });
   return onCreate;
 }
+
+it('從新增設備切換到設定檔流程時，不會手動建立設備', () => {
+  const useTemplate = vi.fn();
+  const onCreate = open('fire', [], useTemplate);
+  fireEvent.click(screen.getByRole('button', { name: '從設備設定檔建立' }));
+  expect(useTemplate).toHaveBeenCalledOnce();
+  expect(onCreate).not.toHaveBeenCalled();
+});
 const create = () =>
   screen.getByRole<HTMLButtonElement>('button', { name: /^(新增|建立)/ });
 

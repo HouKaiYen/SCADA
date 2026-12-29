@@ -25,6 +25,7 @@ export function EquipmentSection({
   initialEquipment,
   initialPoint,
   onChange: changeData,
+  onImported,
   onCheckAddress,
 }: {
   data: EquipmentData;
@@ -33,11 +34,12 @@ export function EquipmentSection({
   /** 進入時開啟設定的點位 */
   initialPoint?: string;
   onChange: (next: EquipmentData) => void;
+  onImported: (message: string) => void;
   onCheckAddress: (addressId: string) => void;
 }) {
   const boardPlacement = useBoardPlacement();
   // 點位位址顯示模組所在的連線（IP 或序列埠）與 Slave ID
-  const [connections] = useState(loadConnections);
+  const connections = loadConnections();
   const filter = useEquipmentFilter(data);
   const selection = useEquipmentSelection(data, initialEquipment, initialPoint);
   const { selected, selectEquipment } = selection;
@@ -46,7 +48,7 @@ export function EquipmentSection({
   const locked = claim.status === 'blocked';
   const onChange = locked ? ignoreChange : changeData;
   const session = useQuery(sessionQuery);
-  const [creating, setCreating] = useState<'new' | 'copy'>();
+  const [creating, setCreating] = useState<'new' | 'copy' | 'template'>();
 
   const { equipmentList } = filter;
   const equipment = data.equipment.find((item) => item.id === selected);
@@ -91,9 +93,12 @@ export function EquipmentSection({
             data={data}
             equipment={equipment}
             filter={filter}
+            connections={connections}
             onChange={onChange}
             onClose={() => setCreating(undefined)}
             onCreated={selectEquipment}
+            onImported={onImported}
+            onUseTemplate={() => setCreating('template')}
           />
         </EquipmentList>
 

@@ -22,6 +22,7 @@ export function NewEquipmentDialog({
   defaultFloor,
   onCreate,
   onCancel,
+  onUseTemplate,
 }: {
   data: EquipmentData;
   defaultSubsystem?: string;
@@ -33,9 +34,11 @@ export function NewEquipmentDialog({
     meter?: Equipment['meter'];
   }) => void;
   onCancel: () => void;
+  onUseTemplate?: () => void;
 }) {
   const site = siteInfo();
   const nameInput = useRef<HTMLInputElement>(null);
+  const useTemplate = useRef(false);
   const [subsystemId, setSubsystemId] = useState(
     defaultSubsystem ?? site.enabledSubsystems[0]?.id ?? '',
   );
@@ -65,7 +68,10 @@ export function NewEquipmentDialog({
       title="新增設備"
       width={440}
       closeOnBackdrop={false}
-      onClose={onCancel}
+      onClose={() => {
+        if (useTemplate.current) onUseTemplate?.();
+        else onCancel();
+      }}
     >
       <form
         className="new-equipment-form"
@@ -169,6 +175,15 @@ export function NewEquipmentDialog({
           )}
         </label>
         <div className="dialog__actions">
+          {onUseTemplate && (
+            <DialogClose
+              onClick={() => {
+                useTemplate.current = true;
+              }}
+            >
+              從設備設定檔建立
+            </DialogClose>
+          )}
           <button className="primary" disabled={!ready}>
             建立設備
           </button>

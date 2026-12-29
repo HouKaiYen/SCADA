@@ -83,6 +83,7 @@ export function AssignmentPage({
           initialEquipment={initialEquipment}
           initialPoint={initialPoint}
           onChange={change}
+          onImported={(text) => void imported(text)}
           onCheckAddress={(id) => {
             setFocusAddress(id);
             setView('address');

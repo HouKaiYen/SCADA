@@ -15,18 +15,26 @@ export function DeviceImportDialog({
   data,
   onImported,
   onCancel,
+  mode = 'import',
 }: {
   connections: readonly ModbusConnection[];
   data: EquipmentData;
   /** 伺服器匯入成功後通知，由呼叫端重新讀取 */
   onImported: (message: string) => void;
   onCancel: () => void;
+  mode?: 'import' | 'create';
 }) {
   const form = useDeviceImport(connections, data, onImported);
   const { template, plan, problems, sending, setRejected, submit } = form;
+  const action = mode === 'create' ? '建立' : '匯入';
 
   return (
-    <Dialog title="匯入設備" closeOnBackdrop={false} onClose={onCancel}>
+    <Dialog
+      title={mode === 'create' ? '從設備設定檔建立' : '匯入設備'}
+      closeOnBackdrop={false}
+      preventClose={sending}
+      onClose={onCancel}
+    >
       <form
         onSubmit={(event) => {
           event.preventDefault();
@@ -53,9 +61,9 @@ export function DeviceImportDialog({
             className="primary"
             disabled={!plan || problems.length > 0 || sending}
           >
-            {plan ? `匯入 ${plan.equipment.length} 台設備` : '匯入'}
+            {plan ? `${action} ${plan.equipment.length} 台設備` : action}
           </button>
-          <DialogClose>取消</DialogClose>
+          <DialogClose disabled={sending}>取消</DialogClose>
         </div>
       </form>
     </Dialog>

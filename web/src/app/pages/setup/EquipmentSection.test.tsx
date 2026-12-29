@@ -107,6 +107,7 @@ function Harness({ start }: { start: EquipmentData }) {
         setData(next);
       }}
       onCheckAddress={vi.fn()}
+      onImported={vi.fn()}
     />
   );
 }
