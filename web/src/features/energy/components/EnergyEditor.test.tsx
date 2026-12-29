@@ -149,11 +149,14 @@ it('用箭頭或拖曳調整卡片順序並儲存', async () => {
   fireEvent.click(
     await screen.findByRole('button', { name: '支線水表往前移' }),
   );
-  const border = (name: string) =>
-    screen.getByRole('heading', { name }).closest('article')!.style.borderColor;
-  const firstColor = border('總水表');
+  const cardColor = (name: string) =>
+    screen
+      .getByRole('heading', { name })
+      .closest('header')!
+      .style.getPropertyValue('--meter-card-color');
+  const firstColor = cardColor('總水表');
   expect(firstColor).toBeTruthy();
-  expect(border('支線水表')).not.toBe(firstColor);
+  expect(cardColor('支線水表')).not.toBe(firstColor);
   expect(names()).toEqual(['支線水表往前移', '總水表往前移']);
   expect(screen.getByText('有未儲存的變更。')).toBeTruthy();
 
@@ -175,7 +178,7 @@ it('用箭頭或拖曳調整卡片順序並儲存', async () => {
   fireEvent.click(screen.getByRole('button', { name: '支線水表往前移' }));
   fireEvent.click(save());
   expect(await screen.findByText('已儲存。')).toBeTruthy();
-  await waitFor(() => expect(border('支線水表')).toBe(firstColor));
+  await waitFor(() => expect(cardColor('支線水表')).toBe(firstColor));
   expect(orders).toEqual([{ revision: 0, equipmentIds: ['w2', 'w'] }]);
 });
 

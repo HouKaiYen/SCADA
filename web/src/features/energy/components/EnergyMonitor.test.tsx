@@ -156,7 +156,7 @@ it('讀不到即時資料時說明並可重試', async () => {
   expect(screen.queryByText('總水表')).toBeNull();
 });
 
-it('卡片邊框與用量及即時分析的色標一致，取消勾選仍保留顏色', async () => {
+it('卡片表色與用量及即時分析的色標一致，取消勾選仍保留顏色', async () => {
   server.use(
     http.get('*/api/screens/energy:water/snapshot', () =>
       HttpResponse.json(snapshot(12, 'good')),
@@ -179,12 +179,12 @@ it('卡片邊框與用量及即時分析的色標一致，取消勾選仍保留�
   const card = (await screen.findByRole('heading', { name: '總水表' })).closest(
     'article',
   )!;
-  const color = card.style.borderColor;
-  expect(color).toBeTruthy();
   const tint = document.createElement('span');
   const header = card.querySelector('header')!;
   tint.style.color = header.style.getPropertyValue('--meter-card-color');
-  expect(tint.style.color).toBe(color);
+  const color = tint.style.color;
+  expect(color).toBeTruthy();
+  expect(card.style.borderColor).toBe('');
   for (const view of ['用量分析', '即時分析']) {
     fireEvent.click(screen.getByRole('button', { name: view }));
     const meter = await screen.findByRole('checkbox', { name: '總水表' });

@@ -194,7 +194,7 @@ export function VirtualMeterSettings({
             <li key={item.id}>
               <EnergyMeterCard
                 card={virtualCard(item, cards)}
-                borderColor={colorOf(item.id)}
+                color={colorOf(item.id)}
                 place={virtualPlace(item)}
                 onOpen={() => setOpen(item)}
               />

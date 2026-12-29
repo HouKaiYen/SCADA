@@ -177,7 +177,7 @@ export function CardOrderEditor({
                     />
                     <EnergyMeterCard
                       card={card}
-                      borderColor={colorOf(id)}
+                      color={colorOf(id)}
                       place={site.pageName(pageId)}
                     />
                   </li>

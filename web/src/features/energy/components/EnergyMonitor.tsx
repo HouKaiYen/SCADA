@@ -114,7 +114,7 @@ function Monitor({
                 <li key={card.equipment.id}>
                   <EnergyMeterCard
                     card={card}
-                    borderColor={colorOf(item.id)}
+                    color={colorOf(item.id)}
                     place={virtualPlace(item)}
                     onOpen={() =>
                       setOpen({
@@ -133,7 +133,7 @@ function Monitor({
                   <li key={card.equipment.id}>
                     <EnergyMeterCard
                       card={card}
-                      borderColor={colorOf(card.equipment.id)}
+                      color={colorOf(card.equipment.id)}
                       place={place}
                       onOpen={() =>
                         setOpen({ name: card.equipment.name, place, card })
