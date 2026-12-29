@@ -25,13 +25,15 @@ const peakTime = (at: string) =>
 
 function ReportTable({
   columns,
+  className,
   children,
 }: {
   columns: readonly string[];
+  className?: string;
   children: ReactNode;
 }) {
   return (
-    <table>
+    <table className={className}>
       <thead>
         <tr>
           {columns.map((name) => (
@@ -99,15 +101,16 @@ function UsageKind({
   const { kind, total, charge } = report;
   const name = kindNames[kind];
   const missing = missingText(report);
+  const columns = [
+    '用量',
+    '佔比',
+    ...(kind === 'electric' ? ['最高需量', '發生時間'] : []),
+  ];
   return (
     <>
       <ReportTable
-        columns={[
-          `${name}表`,
-          '用量',
-          '佔比',
-          ...(kind === 'electric' ? ['最高需量', '發生時間'] : []),
-        ]}
+        className="mgmt-report__meters"
+        columns={[`${name}表`, ...columns]}
       >
         {total && (
           <MeterRow
@@ -121,6 +124,19 @@ function UsageKind({
         ))}
       </ReportTable>
       {missing && <p>{missing}</p>}
+      {report.virtualMeters.length > 0 && (
+        <>
+          <ReportTable
+            className="mgmt-report__meters"
+            columns={['虛擬電表', ...columns]}
+          >
+            {report.virtualMeters.map((meter) => (
+              <MeterRow key={meter.id} report={report} meter={meter} />
+            ))}
+          </ReportTable>
+          <p>同一顆電表可屬於多個虛擬電表，各項不可相加。</p>
+        </>
+      )}
       {period !== 'day' && total && (
         <p>
           {name}費試算：

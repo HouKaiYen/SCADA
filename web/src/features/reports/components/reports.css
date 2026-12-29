@@ -112,6 +112,13 @@
 .mgmt-report thead th {
   background: var(--ui-table-head-bg, transparent);
 }
+/* 各表與虛擬電表是兩張表格，欄寬固定才會對齊 */
+.mgmt-report__meters {
+  table-layout: fixed;
+}
+.mgmt-report__meters th:first-child {
+  width: 34%;
+}
 .mgmt-report__columns {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));

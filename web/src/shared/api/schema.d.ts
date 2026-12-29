@@ -7555,6 +7555,7 @@ export interface components {
       kind: string;
       total: null | components['schemas']['MeterReport'];
       meters: components['schemas']['MeterReport'][];
+      virtualMeters: components['schemas']['MeterReport'][];
       details: (null | number | string)[];
     };
     UsbDrive: {

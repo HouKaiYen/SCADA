@@ -22,12 +22,17 @@ const usageSheets = (data: ReportData): ExportSheet[] => {
     ...(report.total
       ? [{ report, meter: report.total, type: '總計', share: null }]
       : []),
-    ...subMeters(report).map((meter) => ({
-      report,
-      meter,
-      type: '各表',
-      share: shareOf(report, meter),
-    })),
+    ...[
+      { type: '各表', items: subMeters(report) },
+      { type: '虛擬電表', items: report.virtualMeters },
+    ].flatMap(({ type, items }) =>
+      items.map((meter) => ({
+        report,
+        meter,
+        type,
+        share: shareOf(report, meter),
+      })),
+    ),
   ]);
   return [
     exportSheet(

@@ -162,6 +162,14 @@ async function verifyEnergyHistory(client, url, administrator) {
     for (const id of [meterA, meterB])
       assert.equal(marchReport.meters.find(item => item.id === id).usage, wholeMonth.items.find(item => item.id === id).total);
     assert.equal(marchReport.meters.some(item => item.id === virtualId), false, '虛擬電表只作為總表');
+    // 其他虛擬電表另外列出，總表不重複；水表沒有虛擬電表
+    assert.deepEqual(marchReport.virtualMeters, []);
+    const partId = crypto.randomUUID();
+    await ok(await send('PUT', `/api/virtual-meters/${partId}`, { revision: 0, name: 'EH 空調', memberIds: [meterA] }));
+    const parts = (await read('/api/reports/month/2025-03-15?include=usage')).usage;
+    assert.deepEqual(parts.map(item => item.virtualMeters.map(({ id, usage }) => [id, usage])),
+      [[[partId, wholeMonth.items.find(item => item.id === meterA).total]], []]);
+    await status(204, await send('DELETE', `/api/virtual-meters/${partId}?revision=1`));
     const day = await electricOf('/api/reports/day/2025-03-02?include=usage');
     assert.deepEqual([day.total.usage, day.details.length, day.details[9]], [29, 24, 4]);
     const year = await electricOf('/api/reports/year/2025-03-02?include=usage');

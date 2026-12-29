@@ -43,6 +43,8 @@ export type UsageReport = {
   /** 總表，與能源管理頁相同；沒有設定時為 null */
   readonly total: MeterReport | null;
   readonly meters: readonly MeterReport[];
+  /** 總表以外的虛擬電表；可能含相同的電表，不可相加 */
+  readonly virtualMeters: readonly MeterReport[];
   /** 總表的明細：日報 24 小時、月報逐日、年報 12 個月 */
   readonly details: readonly (number | null)[];
   /** 電費或水費試算；日報沒有 */

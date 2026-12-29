@@ -11843,6 +11843,7 @@
           "kind",
           "total",
           "meters",
+          "virtualMeters",
           "details"
         ],
         "type": "object",
@@ -11861,6 +11862,12 @@
             ]
           },
           "meters": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MeterReport"
+            }
+          },
+          "virtualMeters": {
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/MeterReport"

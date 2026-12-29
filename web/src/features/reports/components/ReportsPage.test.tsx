@@ -38,9 +38,16 @@ const view = (period: string, date: string) => ({
       kind: 'electric',
       total: meter('大樓總電表', 1234.5),
       meters: [meter('一樓', 617.25, true), meter('二樓', null)],
+      virtualMeters: [] as unknown[],
       details: [10],
     },
-    { kind: 'water', total: null, meters: [], details: [null] },
+    {
+      kind: 'water',
+      total: null,
+      meters: [],
+      virtualMeters: [],
+      details: [null],
+    },
   ] as unknown[] | null,
   values: [] as unknown[],
   alarms: {
@@ -138,6 +145,39 @@ it('總計採總表，沒有讀值的表標示沒有資料並註明', async () =
   expect(row('一樓（資料不完整）')).toContain('50.0%');
   expect(row('二樓')).toContain('沒有資料');
   expect(preview.getByText('總計未包含沒有資料的表：二樓')).toBeTruthy();
+});
+
+it('虛擬電表另列一區並註明不可相加，沒有虛擬電表時不顯示', async () => {
+  const [electric, water] = view('month', dateKey(now)).usage as object[];
+  patch = {
+    usage: [
+      {
+        ...electric,
+        virtualMeters: [
+          {
+            ...meter('空調', 308.625),
+            peak: { at: now.toISOString(), kw: 42 },
+          },
+        ],
+      },
+      water,
+    ],
+  };
+  show();
+  const preview = within(await sheet());
+  const table = preview
+    .getByRole('columnheader', { name: '虛擬電表' })
+    .closest('table')!;
+  const row = within(table).getByRole('cell', { name: '空調' }).closest('tr')!;
+  expect(row.textContent).toContain('空調308.6 kWh25.0%42.0 kW');
+  expect(within(table).queryByRole('cell', { name: '一樓' })).toBeNull();
+  expect(preview.getByText(/可屬於多個虛擬電表，各項不可相加/)).toBeTruthy();
+  cleanup();
+  patch = {};
+  show();
+  const plain = within(await sheet());
+  expect(plain.queryByRole('columnheader', { name: '虛擬電表' })).toBeNull();
+  expect(plain.queryByText(/各項不可相加/)).toBeNull();
 });
 
 it('沒有記錄中的數值與無法判斷的時數都說明，不顯示為 0', async () => {

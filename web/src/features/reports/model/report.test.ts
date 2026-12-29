@@ -26,6 +26,7 @@ const sample: ReportData = {
         peak: { at: at(12, 3, 14), kw: 55.5 },
       },
       meters: [meter('=1+1', 50), meter('二樓', null)],
+      virtualMeters: [],
       details: Array.from({ length: 31 }, (_, day) => (day < 2 ? 100 : null)),
       charge: {
         planName: '營業用（累進）',
@@ -158,6 +159,25 @@ describe('匯出的工作表', () => {
     expect(rows.map((row) => row.slice(1, 6))).toEqual([
       ['總計', '總表', 200.4, 'kWh', null],
       ['各表', '一樓', 66.8, 'kWh', 33.333333],
+    ]);
+  });
+
+  it('虛擬電表接在各表之後，類別標示為虛擬電表', () => {
+    const [report] = sample.usage!;
+    const virtual = {
+      ...meter('空調', 80),
+      peak: { at: at(12, 3, 14), kw: 20 },
+    };
+    const rows = reportSheets(
+      { ...sample, usage: [{ ...report!, virtualMeters: [virtual] }] },
+      ['usage'],
+      facts,
+    )[1]!.rows;
+    expect(rows.map((row) => row.slice(1, 7))).toEqual([
+      ['總計', '總表', 200, 'kWh', null, 55.5],
+      ['各表', '=1+1', 50, 'kWh', 25, undefined],
+      ['各表', '二樓', null, 'kWh', null, undefined],
+      ['虛擬電表', '空調', 80, 'kWh', 40, 20],
     ]);
   });
 
