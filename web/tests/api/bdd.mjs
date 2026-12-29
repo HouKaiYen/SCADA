@@ -106,8 +106,9 @@ function startServer(extraSettings = {}) {
   return { process: child, exited: once(child, 'close') };
 }
 
+// 強制結束，才會留下異常結束的紀錄；Linux 預設的結束訊號是正常關閉，與 Windows 不同
 async function stopServer({ process, exited }) {
-  if (process.exitCode === null && process.signalCode === null) process.kill();
+  if (process.exitCode === null && process.signalCode === null) process.kill('SIGKILL');
   await exited;
 }
 
