@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import {
   siteInfo,
   type Equipment,
@@ -11,11 +12,13 @@ export function EquipmentHeadFields({
   onUpdate,
   onRemove,
   onCopy,
+  templateAction,
 }: {
   equipment: Equipment;
   onUpdate: (values: Partial<Equipment>) => void;
   onRemove: () => void;
   onCopy: () => void;
+  templateAction: ReactNode;
 }) {
   const site = siteInfo();
   return (
@@ -38,6 +41,7 @@ export function EquipmentHeadFields({
         />
       </label>
       <div className="equipment-head__actions">
+        {templateAction}
         <button type="button" className="equipment-head__copy" onClick={onCopy}>
           複製設備
         </button>

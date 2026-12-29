@@ -17,9 +17,10 @@ import { ObjectRangeForm } from './ObjectRangeForm';
 import { AddressImportForm } from './AddressImportForm';
 import { AddressRangeForm } from './AddressRangeForm';
 import { AddressTable } from './AddressTable';
+import { ModuleTemplateImport } from './ModuleTemplateImport';
 import './address.css';
 
-type Method = 'range' | 'import';
+type Method = 'range' | 'import' | 'template';
 
 /** 模組的原始通訊位址清單（位元或 16 位元暫存器），或 BACnet 設備的物件清單。 */
 export function AddressSection({
@@ -33,7 +34,10 @@ export function AddressSection({
   data: CommunicationData;
   /** 位址被點位使用的情形，由頁面提供 */
   usage: AddressUsage;
-  onChange: (next: CommunicationData, message: string) => void;
+  onChange: (
+    next: CommunicationData,
+    message: string,
+  ) => Promise<boolean> | void;
   /** 操作被拒，資料不變 */
   onReject: (message: string) => void;
 }) {
@@ -69,6 +73,7 @@ export function AddressSection({
         options={[
           { value: 'range', label: `加入${noun}範圍` },
           { value: 'import', label: '匯入 CSV／貼上' },
+          { value: 'template', label: '套用設定檔' },
         ]}
         value={method}
         onChange={(next) => {
@@ -122,6 +127,13 @@ export function AddressSection({
           />
         )}
         {error && <p className="field-error">{error}</p>}
+        {method === 'template' && (
+          <ModuleTemplateImport
+            module={module}
+            data={data}
+            onChange={onChange}
+          />
+        )}
       </div>
 
       <p className="hint address-read-hint">

@@ -13,6 +13,7 @@ import { hasPages } from '@/features/subsystems';
 import { pointLinks } from '../point-links';
 import { EquipmentDisplayFields } from './EquipmentDisplayFields';
 import { EquipmentHeadFields } from './EquipmentHeadFields';
+import { EquipmentTemplateAction } from './EquipmentTemplateAction';
 import { EquipmentLivePreview } from './EquipmentLivePreview';
 import { EquipmentPointsSection } from './EquipmentPointsSection';
 import type { EquipmentSelection } from './use-equipment-selection';
@@ -55,6 +56,9 @@ export function EquipmentDetail({
           onUpdate={update}
           onRemove={onRemove}
           onCopy={onCopy}
+          templateAction={
+            <EquipmentTemplateAction data={data} equipmentId={equipment.id} />
+          }
         />
 
         <div

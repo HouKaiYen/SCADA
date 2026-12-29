@@ -107,9 +107,12 @@ export function CommunicationPage() {
     />
   );
 
-  const moduleActions = (moduleId: string) => (
-    <SaveAsTemplate moduleId={moduleId} assigned={usage.boundTo(moduleId)} />
-  );
+  const moduleActions = (moduleId: string) => {
+    const module = io.modules.find((item) => item.id === moduleId);
+    return (
+      module && <SaveAsTemplate module={module} addresses={io.addresses} />
+    );
+  };
 
   return (
     <DiagnosticReadingsProvider>

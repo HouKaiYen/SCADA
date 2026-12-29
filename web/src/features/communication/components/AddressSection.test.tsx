@@ -49,6 +49,60 @@ const type = (label: string, value: string) =>
   fireEvent.change(screen.getByLabelText(label), { target: { value } });
 
 describe('AddressSection', () => {
+  it('確認後套用模組讀取設定與缺少的位址，保留原有位址備註', async () => {
+    const { onChange } = show();
+    fireEvent.click(screen.getByRole('tab', { name: '套用設定檔' }));
+    const json = {
+      format: 'scada-communication-module-template',
+      version: 1,
+      name: 'IO-1',
+      protocol: 'modbus',
+      registerBlock: 32,
+      coilBlock: 256,
+      addresses: [
+        { area: 'coil', offset: 0, note: '不覆蓋這筆' },
+        { area: 'coil', offset: 15, note: '運轉' },
+      ],
+    };
+    const input = screen.getByLabelText('通訊模組設定檔');
+    fireEvent.change(input, {
+      target: { files: [new File([JSON.stringify(json)], 'io.module.json')] },
+    });
+    const apply = await screen.findByRole('button', { name: '套用設定檔' });
+    expect(onChange).not.toHaveBeenCalled();
+    fireEvent.click(apply);
+    const [next, message] = onChange.mock.lastCall!;
+    expect(next.modules[0]).toMatchObject({
+      id: 'm1',
+      unitId: 1,
+      registerBlock: 32,
+      coilBlock: 256,
+    });
+    expect(next.addresses).toEqual([
+      ...data.addresses,
+      expect.objectContaining({ moduleId: 'm1', offset: 15, note: '運轉' }),
+    ]);
+    expect(message).toContain('新增 1 筆，保留 1 筆');
+  });
+
+  it('設備設定檔不能當作通訊模組設定檔', async () => {
+    const { onChange } = show();
+    fireEvent.click(screen.getByRole('tab', { name: '套用設定檔' }));
+    fireEvent.change(screen.getByLabelText('通訊模組設定檔'), {
+      target: {
+        files: [
+          new File(
+            ['{"format":"scada-device-template","version":1}'],
+            'device.json',
+          ),
+        ],
+      },
+    });
+    expect((await screen.findByRole('alert')).textContent).toBe(
+      '不是通訊模組設定檔',
+    );
+    expect(onChange).not.toHaveBeenCalled();
+  });
   it('加入位址範圍並略過已存在的位址', () => {
     const { onChange } = show();
     type('起始位址', '00001');

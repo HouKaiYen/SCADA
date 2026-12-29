@@ -728,6 +728,11 @@
   flex-wrap: wrap;
   gap: var(--space-8);
 }
+.equipment-head__template {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-6);
+}
 .equipment-head__copy {
   border-color: var(--color-border-accent);
   background: var(--color-primary-bg);

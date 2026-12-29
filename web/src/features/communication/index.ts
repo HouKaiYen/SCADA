@@ -62,6 +62,7 @@ export {
 } from './model/bacnet-objects';
 export { type CommunicationData } from './model/communication-data';
 export { changedNotes, withNotes } from './model/address-notes';
+export { downloadModuleTemplate } from './model/module-template-file';
 export {
   aggregateStatus,
   countsOf,

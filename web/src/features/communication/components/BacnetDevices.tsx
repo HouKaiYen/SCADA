@@ -55,9 +55,11 @@ export function BacnetDevices({
     return { count: objects.length, assigned };
   };
 
-  function change(next: CommunicationData, text: string) {
-    onChange(next);
+  async function change(next: CommunicationData, text: string) {
+    const saved = await onChange(next);
+    if (saved === false) return false;
     if (text) setMessage(text);
+    return true;
   }
 
   function reject(text: string) {

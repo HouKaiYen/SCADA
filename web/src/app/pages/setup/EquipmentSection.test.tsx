@@ -128,6 +128,12 @@ afterEach(() => {
 });
 
 describe('EquipmentSection', () => {
+  it('從設備的通訊來源開啟設備設定檔編輯器', () => {
+    show();
+    const form = button('存成設備設定檔').closest('form')!;
+    expect(form.getAttribute('action')).toBe('/engineering/device-files');
+    expect(new FormData(form).get('module')).toBe('m1');
+  });
   it.each([
     { subsystemId: 'hvac', home: true, icon: true, status: true },
     { subsystemId: 'energy', home: false, icon: false, status: false },
