@@ -1,4 +1,21 @@
 .system-settings-tabs {
   display: grid;
-  gap: var(--space-12);
+  gap: var(--space-16);
+}
+.system-settings-tabs > .segmented {
+  justify-self: start;
+  padding: var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-10);
+  background: var(--color-surface-sunken);
+}
+.system-settings-tabs > .segmented > button {
+  flex: 1 0 auto;
+  border-color: transparent;
+  background: transparent;
+}
+.system-settings-tabs > .segmented > button[aria-selected='true'] {
+  border-color: var(--color-border-accent);
+  background: var(--color-white);
+  color: var(--color-primary-strong);
 }

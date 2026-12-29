@@ -10,7 +10,7 @@ import {
 import { externalUrl, formatUptime, internalUrls } from '../model/host';
 import './system-settings.css';
 
-/** 系統設定：左欄是主機狀態與設定；授權與最近操作由呼叫端傳入，主機狀態讀不到時照常顯示。 */
+/** 系統設定：先顯示主機狀態，再顯示設定、授權及最近操作。 */
 export function SystemSettingsPage({
   licensing,
   recent,
@@ -20,13 +20,9 @@ export function SystemSettingsPage({
 }) {
   return (
     <div className="system-settings">
-      <div className="system-settings__column">
-        <HostSections />
-      </div>
-      <div className="system-settings__column">
-        {licensing}
-        {recent}
-      </div>
+      <HostSections />
+      <div className="system-settings__license">{licensing}</div>
+      <div className="system-settings__recent">{recent}</div>
     </div>
   );
 }
@@ -54,14 +50,18 @@ function HostSections() {
 
   // 重新啟動期間讀不到伺服器時保留畫面
   if (query.data === undefined)
-    return query.isError ? (
-      <LoadError
-        what="主機狀態"
-        error={query.error}
-        onRetry={() => void query.refetch()}
-      />
-    ) : (
-      <LoadingBlock what="主機狀態" minHeight={240} />
+    return (
+      <div className="system-settings__server">
+        {query.isError ? (
+          <LoadError
+            what="主機狀態"
+            error={query.error}
+            onRetry={() => void query.refetch()}
+          />
+        ) : (
+          <LoadingBlock what="主機狀態" minHeight={144} />
+        )}
+      </div>
     );
   const host = query.data;
   const restarting =
@@ -103,43 +103,61 @@ function HostSections() {
 
   return (
     <>
-      <section className="panel" aria-labelledby="system-server">
-        <h2 id="system-server">伺服器狀態</h2>
-        <div className="system-settings__row">
-          <span role="status">
-            <span className="status" data-state={state}>
-              {stateText}
-            </span>
-          </span>
-          <span className="system-settings__grow">
-            {!restarting &&
-              `已執行 ${formatUptime(
+      <section
+        className="panel system-settings__server"
+        aria-labelledby="system-server"
+      >
+        <div>
+          <h2 id="system-server">伺服器狀態</h2>
+          <p
+            className="system-settings__state"
+            data-state={state}
+            role="status"
+          >
+            {stateText}
+          </p>
+          {!restarting && (
+            <p className="system-settings__uptime hint">
+              已執行{' '}
+              {formatUptime(
                 (query.dataUpdatedAt - Date.parse(host.startedAt)) / 1000,
-              )}`}
-          </span>
+              )}
+            </p>
+          )}
+        </div>
+        <div className="system-settings__restart">
           <button
             type="button"
             disabled={!host.installed || restarting || restart.isPending}
+            aria-describedby="system-restart-note"
             onClick={() => void restartServer()}
           >
             重新啟動 SCADA
           </button>
+          <p id="system-restart-note" className="hint">
+            {restarting
+              ? '超過 1 分鐘沒有恢復時，請到主機查看右下角的 SCADA 圖示。'
+              : host.installed
+                ? '重新啟動期間監控、警報、控制與排程會暫停，完成後需重新登入。'
+                : '目前未以 Windows 服務執行。重新啟動與開機自動啟動只有安裝版可以使用。'}
+          </p>
+          <ActionError error={restart.error} />
         </div>
-        <ActionError error={restart.error} />
-        <p className="hint">
-          {restarting
-            ? '超過 1 分鐘沒有恢復時，請到主機查看右下角的 SCADA 圖示。'
-            : host.installed
-              ? '重新啟動期間監控、警報、控制與排程會暫停，完成後需重新登入。'
-              : '目前不是以安裝版（Windows 服務）執行：重新啟動與開機自動啟動只有安裝版可以使用。'}
-        </p>
       </section>
-      <section className="panel" aria-labelledby="system-startup">
-        <h2 id="system-startup">開機啟動</h2>
+      <section
+        className="panel system-settings__host"
+        aria-labelledby="system-host"
+      >
+        <h2 id="system-host">主機設定</h2>
         <div className="system-settings__row">
-          <span className="system-settings__grow">
-            電腦開機後自動啟動 SCADA
-          </span>
+          <div>
+            <h3>開機自動啟動</h3>
+            <p className="hint">
+              {host.startsAtBoot
+                ? '停電或 Windows 更新重新開機後，不需登入 Windows 就會恢復監控。'
+                : '重新開機後不會監控，要有人到主機按兩下桌面的「SCADA」捷徑。'}
+            </p>
+          </div>
           <Switch
             label="電腦開機後自動啟動 SCADA"
             on={host.startsAtBoot}
@@ -148,27 +166,30 @@ function HostSections() {
           />
         </div>
         <ActionError error={startup.error} />
-        <p className="hint">
-          {host.startsAtBoot
-            ? '停電或 Windows 更新重新開機後，不需登入 Windows 就會恢復監控。'
-            : '重新開機後不會監控，要有人到主機按兩下桌面的「SCADA」捷徑。'}
-        </p>
-      </section>
-      <section className="panel" aria-labelledby="system-addresses">
-        <h2 id="system-addresses">連線資訊</h2>
-        <p className="hint">連接埠 {host.port}（網頁與後端共用）</p>
-        <h3>內網</h3>
-        {internal.length === 0 ? (
-          <p>未開放</p>
-        ) : (
-          internal.map((url) => <Address key={url} url={url} />)
-        )}
-        <h3>對外</h3>
-        {external ? (
-          <Address url={external} />
-        ) : (
-          <p>未開放，只有內網的電腦可以連線。</p>
-        )}
+        <div className="system-settings__network">
+          <h3>連線資訊</h3>
+          <p className="hint">連接埠 {host.port}（網頁與後端共用）</p>
+          <dl>
+            <div className="system-settings__network-row">
+              <dt>內網</dt>
+              <dd>
+                {internal.length === 0
+                  ? '未開放'
+                  : internal.map((url) => <Address key={url} url={url} />)}
+              </dd>
+            </div>
+            <div className="system-settings__network-row">
+              <dt>對外</dt>
+              <dd>
+                {external ? (
+                  <Address url={external} />
+                ) : (
+                  '未開放，只有內網的電腦可以連線。'
+                )}
+              </dd>
+            </div>
+          </dl>
+        </div>
       </section>
     </>
   );

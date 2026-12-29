@@ -1,47 +1,161 @@
 .system-settings {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(420px, 100%), 1fr));
+  grid-template:
+    'server server' auto
+    'host license' min-content
+    'recent license' 1fr / minmax(0, 1.1fr) minmax(0, 1fr);
   align-items: start;
-  gap: var(--space-12);
-  max-width: 1280px;
+  gap: var(--space-20);
 }
-.system-settings__column {
-  display: grid;
-  gap: var(--space-12);
+.system-settings > * {
   min-width: 0;
 }
 .system-settings .panel {
-  padding: var(--space-10) var(--space-14);
+  padding: 24px;
+  border-radius: var(--radius-12);
 }
 .system-settings h2 {
-  margin: 0 0 var(--space-6);
-  font-size: 1.05rem;
+  margin: 0 0 var(--space-12);
+  font-size: 1.125rem;
+  line-height: 1.4;
 }
-.system-settings h3 {
-  margin: var(--space-6) 0 var(--space-2);
-  font-size: var(--font-size-850);
+.system-settings__server {
+  grid-area: server;
 }
-.system-settings p {
-  margin: var(--space-4) 0;
-}
-.system-settings__row {
+.system-settings__server.panel {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-10);
-  margin: var(--space-4) 0;
+  justify-content: space-between;
+  gap: var(--space-20);
+  background: var(--color-slate-24);
+  border-color: var(--color-border-accent);
 }
-.system-settings__grow {
-  flex: 1;
+.system-settings__server h2 {
+  margin-bottom: var(--space-4);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-875);
+}
+.system-settings__state {
+  display: flex;
+  align-items: center;
+  gap: var(--space-12);
+  margin: 0;
+  color: var(--color-offline);
+  font-size: 1.75rem;
+  font-weight: 700;
+  line-height: 1.25;
+}
+.system-settings__state::before {
+  width: 12px;
+  height: 12px;
+  flex: none;
+  border-radius: 50%;
+  background: currentColor;
+  content: '';
+}
+.system-settings__state[data-state='正常'] {
+  color: var(--color-success-text);
+}
+.system-settings__state[data-state='異常'] {
+  color: var(--color-alarm);
+}
+.system-settings__uptime {
+  margin: var(--space-4) 0 0 24px;
+  font-variant-numeric: tabular-nums;
+}
+.system-settings__restart {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-8);
+  max-width: 34ch;
+}
+.system-settings__restart p,
+.system-settings__host p {
+  margin: 0;
+}
+.system-settings__host {
+  grid-area: host;
+}
+.system-settings__license {
+  grid-area: license;
+}
+.system-settings__recent {
+  grid-area: recent;
+}
+.system-settings__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-12);
+}
+.system-settings__row > button {
+  flex: none;
+}
+.system-settings__host h3 {
+  margin: 0 0 var(--space-4);
+  font-size: var(--font-size-1000);
+}
+.system-settings__network {
+  margin-top: var(--space-16);
+  padding-top: var(--space-16);
+  border-top: 1px solid var(--color-divider);
+}
+.system-settings__network dl {
+  display: grid;
+  gap: var(--space-8);
+  margin: var(--space-12) 0 0;
+}
+.system-settings__network-row {
+  display: grid;
+  grid-template-columns: 3em minmax(0, 1fr);
+  align-items: baseline;
+  gap: var(--space-8);
+  padding: var(--space-8) var(--space-12);
+  border-radius: var(--radius-8);
+  background: var(--color-surface-muted);
+  font-size: var(--font-size-875);
+}
+.system-settings__network-row dt {
+  color: var(--color-text-muted);
+  font-weight: 600;
+}
+.system-settings__network-row dd {
+  display: grid;
+  gap: var(--space-4);
+  margin: 0;
 }
 .system-settings__row code {
-  min-width: 16em;
   overflow-wrap: anywhere;
+  font-size: var(--font-size-875);
 }
 .system-settings__row code + button {
-  min-height: 0;
-  padding: var(--space-2) var(--space-10);
+  min-height: 32px;
+  padding-inline: var(--space-8);
+  font-size: var(--font-size-875);
 }
 .system-settings__error {
-  color: var(--color-red-669);
+  color: var(--color-alarm);
+}
+@media (max-width: 950px) {
+  .system-settings {
+    grid-template:
+      'server'
+      'host'
+      'license'
+      'recent' / minmax(0, 1fr);
+    gap: var(--space-16);
+  }
+}
+@media (max-width: 600px) {
+  .system-settings .panel {
+    padding: var(--space-16);
+  }
+  .system-settings__host > .system-settings__row {
+    align-items: start;
+  }
+  .system-settings__network-row {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-4);
+  }
 }

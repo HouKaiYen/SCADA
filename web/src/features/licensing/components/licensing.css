@@ -1,20 +1,23 @@
 .license section {
-  margin-top: var(--space-8);
-  padding-top: var(--space-6);
-  border-top: 1px solid var(--color-border-subtle);
+  margin-top: var(--space-16);
+}
+.license section + section {
+  padding-top: var(--space-16);
+  border-top: 1px solid var(--color-divider);
 }
 .license h3 {
-  margin: 0 0 var(--space-4);
-  font-size: var(--font-size-950);
+  margin: 0 0 var(--space-8);
+  font-size: var(--font-size-1000);
 }
 .license p {
   margin: var(--space-4) 0 var(--space-8);
+  font-size: var(--font-size-875);
 }
 .license__head {
   display: flex;
   align-items: center;
-  gap: var(--space-10);
-  margin-bottom: var(--space-8);
+  gap: var(--space-8);
+  margin-bottom: var(--space-12);
 }
 .license__head h3 {
   margin: 0;
@@ -22,32 +25,57 @@
 .license__facts {
   display: flex;
   flex-wrap: wrap;
-  column-gap: var(--space-16);
-  gap: var(--space-8);
-  margin: 0 0 var(--space-8);
+  align-items: start;
+  gap: var(--space-12) var(--space-20);
+  margin: 0 0 var(--space-12);
+  padding: var(--space-12);
+  border-radius: var(--radius-8);
+  background: var(--color-surface-muted);
 }
 .license__facts dt {
   color: var(--color-text-muted);
-  font-size: var(--font-size-820);
+  font-size: var(--font-size-750);
 }
 .license__facts dd {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-8);
-  margin: 0;
+  margin: var(--space-4) 0 0;
+  font-size: var(--font-size-875);
 }
 .license__facts code {
   overflow-wrap: anywhere;
   font-size: var(--font-size-850);
 }
 .license__facts strong {
-  font-size: 1.15rem;
+  font-size: 1.25rem;
   font-variant-numeric: tabular-nums;
 }
 .license__facts button {
   min-height: 0;
   padding: var(--space-2) var(--space-10);
+}
+.license__file input {
+  box-sizing: border-box;
+  width: min(100%, 24rem);
+  min-height: 0;
+  padding: var(--space-4);
+  font-size: var(--font-size-875);
+}
+.license__file input::file-selector-button {
+  min-height: 32px;
+  margin-inline-end: var(--space-8);
+  padding-inline: var(--space-12);
+  border: 0;
+  border-radius: var(--radius-4);
+  background: var(--color-primary-bg);
+  color: var(--color-primary-strong);
+  font: inherit;
+  cursor: pointer;
+}
+.license__file input:disabled::file-selector-button {
+  cursor: not-allowed;
 }
 .license__level {
   padding: 1px var(--space-8);

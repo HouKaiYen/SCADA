@@ -1,6 +1,12 @@
 // @vitest-environment jsdom
 import { QueryClientProvider } from '@tanstack/react-query';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  within,
+} from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
 import { setupServer } from 'msw/node';
 import {
@@ -86,6 +92,19 @@ const restartButton = () =>
   screen.findByRole('button', { name: '重新啟動 SCADA' });
 const bootSwitch = () =>
   screen.findByRole('switch', { name: '電腦開機後自動啟動 SCADA' });
+
+it('先顯示伺服器狀態，再把開機啟動與連線資訊放在主機設定區內', async () => {
+  open();
+  const status = await screen.findByRole('region', { name: '伺服器狀態' });
+  const settings = screen.getByRole('region', { name: '主機設定' });
+
+  expect(screen.getAllByRole('region').slice(0, 2)).toEqual([status, settings]);
+  expect(within(status).getByRole('status').textContent).toContain('正常運行');
+  expect(within(settings).getByRole('switch')).toBe(await bootSwitch());
+  expect(
+    within(settings).getByRole('heading', { name: '連線資訊' }),
+  ).toBeTruthy();
+});
 
 describe('伺服器狀態與重新啟動', () => {
   it('確認後重新啟動：顯示啟動中，恢復後回到正常運行', async () => {

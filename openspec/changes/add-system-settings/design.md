@@ -6,7 +6,7 @@
 - `src/Scada.Tray` 已可每 2 秒檢查服務與 `/api/health`，但沒有啟動、重新啟動與停止，也沒有登入 Windows 後自動出現。
 - SCADA 服務以低權限的 `NT SERVICE\SCADA` 執行，不能改變自己的服務設定；圖示程式以一般使用者執行，預設不能啟動或停止服務。
 - 安裝檔（`add-windows-installer`）尚未實作，服務註冊、權限與捷徑由它負責。本 change 定義行為與程式端，安裝步驟列在該 change。
-- 畫面以使用者試過的範例為準。
+- 「主機與授權」沿用既有功能，依 Apple HIG 的資訊層級、相關控制分組與不同寬度的版面調整。
 
 ## Goals / Non-Goals
 
@@ -74,6 +74,10 @@
 系統設定頁放在 `features/system-settings`，由 `app` 層把 `features/licensing` 的授權區塊傳入，避免功能之間直接依賴。`RunStatusNotice` 增加再次啟用按鈕，頁首與系統設定頁共用同一個確認與送出流程。`/engineering/license` 轉址到 `/engineering/system`。
 
 重新啟動後，畫面沿用「伺服器重新啟動後恢復顯示」的既有行為：訪客畫面自動恢復，登入的畫面重新登入。
+
+「主機與授權」以橫跨內容區的伺服器狀態區作為第一層，將狀態文字放大至 28 px，並把執行時間、重新啟動按鈕與限制說明放在相鄰位置。下方將開機開關與內外網連線資訊合為「主機設定」，以有分隔的設定列顯示。授權保留獨立區塊，近期操作放在主機設定下方。窄版按伺服器狀態、主機設定、授權與試用、最近操作的順序呈現。三個分頁入口維持既有網址與鍵盤操作，視覺上使用同一組導覽列。
+
+參考 [Design principles](https://developer.apple.com/design/human-interface-guidelines/design-principles/)、[Layout](https://developer.apple.com/design/human-interface-guidelines/layout) 與 [Toggles](https://developer.apple.com/design/human-interface-guidelines/toggles)。
 
 ## Risks / Trade-offs
 
