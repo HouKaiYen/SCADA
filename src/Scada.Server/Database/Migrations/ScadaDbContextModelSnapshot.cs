@@ -1368,43 +1368,52 @@ namespace Scada.Server.Database.Migrations
                 {
                     b.Property<Guid>("Id")
                         .HasColumnType("uuid")
-                        .HasColumnName("id");
+                        .HasColumnName("id")
+                        .HasComment("設定檔識別碼");
 
                     b.Property<string>("Addresses")
                         .IsRequired()
                         .HasColumnType("jsonb")
-                        .HasColumnName("addresses");
+                        .HasColumnName("addresses")
+                        .HasComment("通訊位址清單：區域、位址（BACnet 為物件編號）與備註");
 
                     b.Property<int?>("CoilBlock")
                         .HasColumnType("integer")
-                        .HasColumnName("coil_block");
+                        .HasColumnName("coil_block")
+                        .HasComment("一次最多讀取的線圈與接點數；BACnet 為空");
 
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)")
-                        .HasColumnName("name");
+                        .HasColumnName("name")
+                        .HasComment("設定檔名稱，不可重複");
 
                     b.Property<string>("Protocol")
                         .IsRequired()
                         .HasMaxLength(8)
                         .HasColumnType("character varying(8)")
-                        .HasColumnName("protocol");
+                        .HasColumnName("protocol")
+                        .HasComment("協定：modbus 或 bacnet");
 
                     b.Property<int?>("RegisterBlock")
                         .HasColumnType("integer")
-                        .HasColumnName("register_block");
+                        .HasColumnName("register_block")
+                        .HasComment("一次最多讀取的暫存器數；BACnet 為空");
 
                     b.Property<int>("Revision")
                         .IsConcurrencyToken()
                         .HasColumnType("integer")
-                        .HasColumnName("revision");
+                        .HasColumnName("revision")
+                        .HasComment("修訂號，儲存時比對以偵測多人同時修改");
 
                     b.Property<int?>("RoundPauseMs")
                         .HasColumnType("integer")
-                        .HasColumnName("round_pause_ms");
+                        .HasColumnName("round_pause_ms")
+                        .HasComment("每輪讀取完成後的間隔（毫秒）；Modbus 為空");
 
-                    b.HasKey("Id");
+                    b.HasKey("Id")
+                        .HasName("pk_communication_module_templates");
 
                     b.HasIndex("Name")
                         .IsUnique()
