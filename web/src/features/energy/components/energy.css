@@ -54,8 +54,14 @@
   /* 左側色線用來對照分析圖中的同一顆表 */
   box-shadow: inset 4px 0 0 var(--meter-card-color);
 }
+/* 名稱加一行說明仍與圖示等高，有無說明的表頭才會對齊 */
+.meter-card header > div {
+  display: grid;
+  line-height: 1.25;
+}
 .meter-card h2 {
   margin: 0;
+  line-height: inherit;
 }
 .meter-card small {
   color: var(--color-text-muted);

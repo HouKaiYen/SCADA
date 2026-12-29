@@ -3,6 +3,7 @@ import type { MeterCard } from './meters';
 import {
   parseReading,
   virtualCard,
+  virtualPlace,
   virtualProblems,
   type VirtualMeter,
 } from './virtual-meter';
@@ -37,6 +38,10 @@ const reading = (card: MeterCard, label: string) =>
   card.readings.find((item) => item.label === label)?.value;
 
 describe('虛擬電表加總', () => {
+  it('說明只寫加總幾顆電表，卡片表頭維持一行', () => {
+    expect(virtualPlace(meter(['a', 'b']))).toBe('2 顆電表加總');
+  });
+
   it('只加總功率與累計電量，不含電壓等不能相加的項目', () => {
     const result = virtualCard(meter(['a', 'b']), cards);
     expect(result.readings.map(({ label }) => label)).toEqual([

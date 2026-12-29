@@ -110,4 +110,4 @@ export function virtualCard(
 }
 
 export const virtualPlace = (meter: VirtualMeter) =>
-  `虛擬電表 · ${meter.memberIds.length} 顆電表加總`;
+  `${meter.memberIds.length} 顆電表加總`;
