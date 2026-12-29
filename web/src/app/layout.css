@@ -12,7 +12,7 @@ html {
   display: flex;
   align-items: center;
   gap: var(--space-8) var(--space-12);
-  padding: var(--space-8) var(--workspace-gutter);
+  padding: var(--ui-row-padding, var(--space-8)) var(--workspace-gutter);
   background: var(--color-white);
   border-bottom: 1px solid var(--color-divider);
 }
@@ -43,6 +43,19 @@ html {
 .topbar button {
   flex: none;
   min-height: 36px;
+}
+.workspace-style {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-4);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-875);
+}
+.workspace-style select {
+  min-height: var(--ui-nav-height, 36px);
+  padding-inline: var(--space-8);
+  color: var(--color-text-secondary);
 }
 .workspace-shell {
   --workspace-gutter: clamp(16px, 4vw, 40px);
@@ -162,7 +175,7 @@ html {
   position: sticky;
   top: var(--header-height);
   display: grid;
-  gap: var(--space-16);
+  gap: var(--ui-section-gap, var(--space-16));
   /* 收合途中文字不重新折行 */
   width: calc(var(--monitoring-menu-width) - 1px);
   box-sizing: border-box;
@@ -202,7 +215,7 @@ html {
   display: flex;
   align-items: center;
   box-sizing: border-box;
-  min-height: 36px;
+  min-height: var(--ui-nav-height, 36px);
   padding: var(--space-4) var(--space-12);
   border-radius: var(--radius-6);
   color: var(--color-text-secondary);
@@ -211,7 +224,7 @@ html {
   text-decoration: none;
 }
 .monitoring-menu a {
-  min-height: 32px;
+  min-height: var(--ui-small-nav-height, 32px);
   padding-inline: var(--space-8);
 }
 .workspace-nav a:hover,
@@ -270,7 +283,8 @@ html {
   width: min(100%, 1240px);
   box-sizing: border-box;
   margin-inline: auto;
-  padding: var(--space-16) var(--workspace-gutter, clamp(16px, 4vw, 40px));
+  padding: var(--ui-content-padding, var(--space-16))
+    var(--workspace-gutter, clamp(16px, 4vw, 40px));
 }
 /* 圖表與卡片較多的頁面用滿寬度，少捲動 */
 .content:has([data-wide]) {
@@ -381,6 +395,9 @@ html {
   }
   .topbar-user {
     max-width: 7em;
+  }
+  .workspace-style > span {
+    display: none;
   }
   .workspace-nav a {
     padding-inline: var(--space-8);

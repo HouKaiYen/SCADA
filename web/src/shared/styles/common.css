@@ -58,7 +58,7 @@
   display: flex;
   flex-wrap: wrap;
   align-items: end;
-  gap: var(--space-8) var(--space-12);
+  gap: var(--ui-form-gap, var(--space-8)) var(--space-12);
 }
 .filter-bar .rule-field {
   gap: var(--space-4);
@@ -69,6 +69,6 @@
   font-size: var(--font-size-750);
 }
 .filter-bar :is(select, input, button) {
-  min-height: 32px;
+  min-height: var(--ui-small-nav-height, 32px);
   font-size: var(--font-size-875);
 }

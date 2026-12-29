@@ -8,7 +8,7 @@
   display: grid;
   grid-template-columns: max-content minmax(0, 1fr) fit-content(30%);
   gap: var(--space-12);
-  padding-block: var(--space-8);
+  padding-block: var(--ui-row-padding, var(--space-8));
   overflow-wrap: anywhere;
 }
 .recent-operations li + li {

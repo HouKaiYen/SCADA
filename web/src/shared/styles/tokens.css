@@ -301,3 +301,30 @@
   --radius-12: 12px;
   --radius-pill: 999px;
 }
+
+/* 工作區風格以用途覆寫尺寸；元件沿用原有的狀態色與字級。 */
+:root[data-ui-style='airy'] {
+  --ui-panel-padding: 24px;
+  --ui-panel-padding-narrow: 16px;
+  --ui-panel-radius: var(--radius-12);
+  --ui-section-gap: var(--space-20);
+  --ui-form-gap: var(--space-12);
+  --ui-content-padding: var(--space-20);
+  --ui-control-height: 44px;
+  --ui-nav-height: 40px;
+  --ui-small-nav-height: 36px;
+  --ui-row-padding: var(--space-8);
+}
+
+:root[data-ui-style='compact'] {
+  --ui-panel-padding: var(--space-12);
+  --ui-panel-padding-narrow: var(--space-12);
+  --ui-panel-radius: var(--radius-8);
+  --ui-section-gap: var(--space-12);
+  --ui-form-gap: var(--space-8);
+  --ui-content-padding: var(--space-12);
+  --ui-control-height: 36px;
+  --ui-nav-height: 32px;
+  --ui-small-nav-height: 32px;
+  --ui-row-padding: var(--space-4);
+}

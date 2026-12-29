@@ -24,7 +24,7 @@
   display: inline-flex;
   align-items: center;
   gap: var(--space-4);
-  min-height: 32px;
+  min-height: var(--ui-small-nav-height, 32px);
   padding: 0 var(--space-8);
   border-color: transparent;
   border-radius: var(--radius-6);

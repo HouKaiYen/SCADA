@@ -22,7 +22,7 @@
 }
 .operation-log__table th,
 .operation-log__table td {
-  padding: var(--space-6) var(--space-8);
+  padding: var(--ui-row-padding, var(--space-6)) var(--space-8);
   border-bottom: 1px solid var(--color-border-subtle);
   text-align: left;
   vertical-align: top;
@@ -88,7 +88,7 @@
     display: block;
   }
   .operation-log__table tr {
-    padding: var(--space-4) 0;
+    padding: var(--ui-row-padding, var(--space-4)) 0;
     border-bottom: 1px solid var(--color-border-subtle);
   }
   .operation-log__table td {

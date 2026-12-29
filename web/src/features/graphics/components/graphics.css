@@ -2,7 +2,7 @@
   display: grid;
   grid-template-columns: minmax(76px, auto) minmax(0, 1fr);
   align-items: start;
-  gap: var(--space-16);
+  gap: var(--ui-section-gap, var(--space-16));
 }
 /* 工程區圖控善用畫面寬度，與建置流程相同 */
 .workspace-shell:not(.workspace-shell--graphic)
@@ -48,7 +48,7 @@
   width: 100%;
   max-width: 136px;
   overflow-wrap: anywhere;
-  min-height: 34px;
+  min-height: var(--ui-small-nav-height, 34px);
   padding: var(--space-4);
   border: 1px solid transparent;
   background: transparent;
@@ -88,7 +88,7 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-4) var(--space-14);
+  gap: var(--ui-row-padding, var(--space-4)) var(--space-14);
 }
 .graphic-toolbar:empty {
   display: none;

@@ -5,14 +5,14 @@
     'host license' min-content
     'recent license' 1fr / minmax(0, 1.1fr) minmax(0, 1fr);
   align-items: start;
-  gap: var(--space-20);
+  gap: var(--ui-section-gap, var(--space-20));
 }
 .system-settings > * {
   min-width: 0;
 }
 .system-settings .panel {
-  padding: 24px;
-  border-radius: var(--radius-12);
+  padding: var(--ui-panel-padding, 24px);
+  border-radius: var(--ui-panel-radius, var(--radius-12));
 }
 .system-settings h2 {
   margin: 0 0 var(--space-12);
@@ -144,13 +144,15 @@
       'host'
       'license'
       'recent' / minmax(0, 1fr);
-    gap: var(--space-16);
+    gap: var(--ui-section-gap, var(--space-16));
+  }
+}
+@media (max-width: 700px) {
+  .system-settings .panel {
+    padding: var(--ui-panel-padding-narrow, var(--space-16));
   }
 }
 @media (max-width: 600px) {
-  .system-settings .panel {
-    padding: var(--space-16);
-  }
   .system-settings__host > .system-settings__row {
     align-items: start;
   }

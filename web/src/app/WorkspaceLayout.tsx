@@ -1,4 +1,10 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react';
 import { Link, useLocation, useSearchParams } from 'react-router';
 import {
   AlarmBell,
@@ -13,6 +19,53 @@ import { isEngineeringWorkspace, showsAlarmNotice } from './alarm-notice-pages';
 import { monitoringMenuId, useMonitoringMenu } from './use-monitoring-menu';
 
 type Crumb = { label: string; href?: string };
+type UiStyle = 'airy' | 'compact';
+
+const stylePreference = 'scada-ui-style';
+
+function getUiStyle(): UiStyle {
+  try {
+    return localStorage.getItem(stylePreference) === 'compact'
+      ? 'compact'
+      : 'airy';
+  } catch {
+    return 'airy';
+  }
+}
+
+function WorkspaceStylePicker() {
+  const [style, setStyle] = useState(getUiStyle);
+
+  useLayoutEffect(() => {
+    const root = document.documentElement;
+    root.dataset.uiStyle = style;
+    return () => {
+      delete root.dataset.uiStyle;
+    };
+  }, [style]);
+
+  return (
+    <label className="workspace-style">
+      <span aria-hidden="true">風格</span>
+      <select
+        aria-label="介面風格"
+        value={style}
+        onChange={({ currentTarget }) => {
+          const next = currentTarget.value === 'compact' ? 'compact' : 'airy';
+          setStyle(next);
+          try {
+            localStorage.setItem(stylePreference, next);
+          } catch {
+            // 禁止儲存時仍可切換目前畫面。
+          }
+        }}
+      >
+        <option value="airy">清爽</option>
+        <option value="compact">緊湊</option>
+      </select>
+    </label>
+  );
+}
 
 /** 頁面所在位置：區域 › 區域首頁 › 目前頁面。 */
 function breadcrumbs(
@@ -151,6 +204,7 @@ export function WorkspaceLayout({
               )}
             </nav>
             {showsAlarmNotice(path) && <AlarmBell />}
+            <WorkspaceStylePicker />
             <span className="topbar-site">
               {siteName && `${siteName} · `}
               {engineering ? '工程區' : '監控區'}

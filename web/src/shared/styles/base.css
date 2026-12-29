@@ -47,7 +47,7 @@ select:disabled {
 button,
 input,
 select {
-  min-height: 42px;
+  min-height: var(--ui-control-height, 42px);
   border: 1px solid var(--color-border-strong);
   border-radius: var(--radius-6);
   background: var(--color-white);
@@ -79,13 +79,13 @@ input[type='range'] {
 .overview {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr));
-  gap: var(--space-16);
+  gap: var(--ui-section-gap, var(--space-16));
 }
 .panel {
   background: var(--color-white);
   border: 1px solid var(--color-border);
-  border-radius: var(--radius-10);
-  padding: var(--space-20);
+  border-radius: var(--ui-panel-radius, var(--radius-10));
+  padding: var(--ui-panel-padding, var(--space-20));
 }
 :where(.workspace-shell .panel) h2 {
   margin-bottom: var(--space-12);
@@ -94,7 +94,7 @@ input[type='range'] {
 }
 @media (max-width: 700px) {
   :where(.workspace-shell) .panel {
-    padding: var(--space-16);
+    padding: var(--ui-panel-padding-narrow, var(--space-16));
   }
 }
 .wide {
@@ -130,7 +130,7 @@ input[type='range'] {
 }
 form {
   display: grid;
-  gap: var(--space-8);
+  gap: var(--ui-form-gap, var(--space-8));
 }
 form .primary {
   margin-top: var(--space-8);

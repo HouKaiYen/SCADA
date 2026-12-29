@@ -1,15 +1,15 @@
 .subsystems {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
-  gap: var(--space-12);
+  gap: var(--ui-section-gap, var(--space-12));
 }
 .subsystem {
   display: grid;
   grid-template-columns: 1fr auto;
   gap: var(--space-8);
   border: 1px solid var(--color-slate-102);
-  padding: var(--space-14);
-  border-radius: var(--radius-8);
+  padding: var(--ui-panel-padding-narrow, var(--space-14));
+  border-radius: var(--ui-panel-radius, var(--radius-8));
   text-decoration: none;
   align-items: center;
 }

@@ -34,7 +34,7 @@
   grid-template-columns: auto auto minmax(0, 1fr) auto auto;
   align-items: center;
   gap: var(--space-4) var(--space-10);
-  padding: var(--space-4) var(--space-10);
+  padding: var(--ui-row-padding, var(--space-4)) var(--space-10);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-6);
 }
@@ -98,7 +98,7 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--space-12);
-  padding: var(--space-10) 0;
+  padding: var(--ui-row-padding, var(--space-10)) 0;
 }
 .alarm-history li + li {
   border-top: 1px solid var(--color-divider);

@@ -4,14 +4,14 @@
   gap: var(--space-4);
 }
 .segmented > button {
-  min-height: 36px;
+  min-height: var(--ui-nav-height, 36px);
   padding: var(--space-4) var(--space-12);
   color: var(--color-text-secondary);
   font-size: var(--font-size-875);
   line-height: 1.4;
 }
 .segmented[data-small] > button {
-  min-height: 32px;
+  min-height: var(--ui-small-nav-height, 32px);
   padding-inline: var(--space-8);
 }
 .segmented > button:where(:enabled:hover) {
