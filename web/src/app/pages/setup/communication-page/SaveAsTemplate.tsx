@@ -13,6 +13,7 @@ export function SaveAsTemplate({
   return (
     <button
       type="button"
+      className="primary"
       disabled={assigned === 0}
       title={
         assigned === 0

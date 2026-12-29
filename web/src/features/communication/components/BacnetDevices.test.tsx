@@ -1,5 +1,12 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { answerConfirm } from '@/shared/test';
 import type { AddressUsage } from '../model/address-usage';
@@ -31,8 +38,9 @@ const data: CommunicationData = {
   addresses: [],
 };
 
-function show() {
-  const onChange = vi.fn<(next: CommunicationData) => void>();
+function show(
+  onChange = vi.fn<React.ComponentProps<typeof BacnetDevices>['onChange']>(),
+) {
   render(
     <BacnetDevices
       data={data}
@@ -73,5 +81,20 @@ describe('BacnetDevices', () => {
     await answerConfirm(true);
     expect(onChange.mock.lastCall?.[0].modules).toEqual([]);
     expect(screen.getByText('已刪除「CH-01」。')).toBeTruthy();
+  });
+
+  it('在對話框儲存既有設備，成功後關閉', async () => {
+    const onChange = show();
+    click('編輯');
+    const dialog = within(
+      screen.getByRole('dialog', { name: /編輯 BACnet 設備/ }),
+    );
+    fireEvent.change(dialog.getByLabelText('設備名稱'), {
+      target: { value: 'CH-02' },
+    });
+    fireEvent.click(dialog.getByRole('button', { name: '儲存' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(onChange.mock.lastCall?.[0].modules[0].name).toBe('CH-02');
+    expect(screen.getByText('已更新「CH-02」。')).toBeTruthy();
   });
 });

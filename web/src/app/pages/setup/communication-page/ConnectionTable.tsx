@@ -25,16 +25,13 @@ export function ConnectionTable({
   onEdit,
   onDelete,
   form,
-  editingId,
   startId,
   renderNewModule,
   moduleActions,
 }: {
   title: string;
-  /** 此類連線的新增或編輯表單 */
+  /** 此類連線的新增表單 */
   form?: ReactNode;
-  /** 編輯中的連線，表單展開在它的下方；新增時表單在表格上方 */
-  editingId?: string;
   io: CommunicationData;
   usage: AddressUsage;
   onIoChange: (next: CommunicationData, message: string) => Promise<boolean>;
@@ -62,7 +59,7 @@ export function ConnectionTable({
   return (
     <section className="panel" aria-label={title}>
       <h3>{title}</h3>
-      {editingId === undefined && form}
+      {form}
       {connections.length > 0 && (
         <div className="table-scroll">
           <table className="connection-table">
@@ -120,20 +117,23 @@ export function ConnectionTable({
                     </td>
                     <td>
                       <div className="row-actions">
-                        <button type="button" onClick={() => onEdit(item)}>
+                        <button
+                          type="button"
+                          aria-haspopup="dialog"
+                          onClick={() => onEdit(item)}
+                        >
                           編輯
                         </button>
-                        <button type="button" onClick={() => onDelete(item)}>
+                        <button
+                          type="button"
+                          className="danger"
+                          onClick={() => onDelete(item)}
+                        >
                           刪除
                         </button>
                       </div>
                     </td>
                   </tr>,
-                  form && editingId === item.id && (
-                    <tr key={`${item.id}-form`}>
-                      <td colSpan={span}>{form}</td>
-                    </tr>
-                  ),
                   open && (
                     <tr key={`${item.id}-modules`} id={`modules-${item.id}`}>
                       <td colSpan={span} className="attached-devices">

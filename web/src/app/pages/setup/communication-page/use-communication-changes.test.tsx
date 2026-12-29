@@ -56,7 +56,7 @@ beforeEach(() => {
 function show() {
   const client = new QueryClient();
   vi.spyOn(client, 'refetchQueries').mockResolvedValue();
-  return renderHook(() => useCommunicationChanges(() => undefined), {
+  return renderHook(() => useCommunicationChanges(), {
     wrapper: ({ children }: { children: ReactNode }) => (
       <QueryClientProvider client={client}>{children}</QueryClientProvider>
     ),

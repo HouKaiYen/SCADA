@@ -68,13 +68,16 @@
   background: var(--color-gray-18);
   padding: var(--space-6) var(--space-10) var(--space-10) 28px;
 }
-/* 欄寬固定：展開編輯表單時欄位不左右移動 */
+/* 為各層的操作保留欄寬，窄版在表格內捲動。 */
 .module-list > table {
   width: 100%;
   table-layout: fixed;
 }
 .module-list > table > thead th:first-child {
   width: 80px;
+}
+.module-list > table > thead th:last-child {
+  width: 13rem;
 }
 .attached-devices table {
   border-collapse: collapse;
@@ -92,21 +95,6 @@
 .connection-form {
   display: grid;
   gap: var(--space-12);
-}
-.connection-type {
-  border: 0;
-  padding: 0;
-  margin: 0;
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-4) var(--space-20);
-}
-.connection-type legend {
-  font-weight: 600;
-  margin-bottom: var(--space-4);
-}
-.connection-type small {
-  width: 100%;
 }
 .connection-fields {
   display: grid;
@@ -175,13 +163,18 @@
 }
 .communication .row-actions {
   gap: var(--space-4);
+  align-items: center;
 }
 .communication .row-actions button,
 .communication .bacnet-head > button,
 .communication-toolbar > button {
+  box-sizing: border-box;
+  height: var(--ui-row-control-height, 28px);
   min-height: var(--ui-row-control-height, 28px);
+  min-width: 3.25rem;
   padding: 0 var(--space-10);
   font-size: var(--font-size-850);
+  white-space: nowrap;
 }
 .communication .link-button {
   min-height: var(--ui-row-control-height, 28px);
@@ -232,8 +225,29 @@
   border-radius: var(--radius-8);
   background: var(--color-slate-22-b);
 }
-.connection-type[hidden] {
-  display: none;
+.connection-form-body {
+  display: grid;
+  gap: inherit;
+}
+.communication .dialog .connection-form {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+.communication .dialog__actions button {
+  box-sizing: border-box;
+  margin: 0;
+  min-height: var(--ui-control-height, 42px);
+  min-width: 5rem;
+  padding: 0 var(--space-12);
+}
+.module-edit-form .module-form-fields {
+  white-space: normal;
+}
+.module-edit-form .module-form-fields :is(label, input) {
+  max-width: 100%;
+  box-sizing: border-box;
 }
 .communication .connection-form h3 {
   margin: 0;
@@ -319,4 +333,83 @@
 .import-summary {
   margin: var(--space-6) 0;
   font-size: var(--font-size-900);
+}
+
+.communication .table-scroll {
+  container-type: inline-size;
+}
+.communication .address-panel {
+  position: sticky;
+  left: 0;
+  box-sizing: border-box;
+  min-width: 0;
+  max-width: calc(100cqw - 24px);
+  --address-control-height: var(--ui-row-control-height, 28px);
+  gap: var(--space-6);
+  margin: var(--space-2) 0;
+  padding: var(--space-8);
+}
+.communication .address-panel .hint {
+  margin: 0;
+}
+.address-panel .method-form {
+  gap: var(--space-6) var(--space-8);
+}
+.address-panel .method-form label,
+.address-panel .method-import label {
+  gap: var(--space-2);
+  min-width: 0;
+  max-width: 100%;
+  font-size: var(--font-size-850);
+}
+.address-panel .method-form input {
+  width: 7rem;
+}
+.address-panel .method-form :is(input, select, button),
+.address-panel .method-import-actions button,
+.address-panel .address-table :is(input, button.danger) {
+  box-sizing: border-box;
+  height: var(--address-control-height);
+  min-height: var(--address-control-height);
+  max-width: 100%;
+  margin: 0;
+  padding: 0 var(--space-8);
+  font-size: var(--font-size-850);
+}
+.address-format-help {
+  flex-basis: 100%;
+  font-size: var(--font-size-850);
+}
+.address-format-help summary {
+  width: fit-content;
+  color: var(--color-primary-strong);
+  cursor: pointer;
+}
+.communication .address-format-help .hint {
+  margin-top: var(--space-4);
+}
+.communication .address-table :is(th, td) {
+  padding: var(--space-2) var(--space-8);
+}
+.address-table thead th:first-child {
+  width: 7rem;
+}
+.address-table thead th:nth-child(2) {
+  width: 10rem;
+}
+.address-table thead th:nth-child(3) {
+  width: 10rem;
+}
+.communication .address-table td:last-child {
+  width: 1%;
+  text-align: right;
+}
+.address-panel .address-table input {
+  width: 7.5rem;
+}
+
+@media (max-width: 700px) {
+  .communication .module-list > table {
+    min-width: 650px;
+  }
 }

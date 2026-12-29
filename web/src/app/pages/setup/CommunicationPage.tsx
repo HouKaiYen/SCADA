@@ -40,7 +40,7 @@ export function CommunicationPage() {
     commit,
     changeCommunication,
     imported,
-  } = useCommunicationChanges(() => setEditing(undefined));
+  } = useCommunicationChanges();
   const usage = addressUsage(io);
 
   async function remove(connection: ModbusConnection) {
@@ -80,19 +80,22 @@ export function CommunicationPage() {
     } else setEditing({ mode: 'new', transport: value });
   }
 
-  /** 該類連線的新增或編輯表單；不屬於這一類時不顯示。 */
-  const formOf = (transport: 'tcp' | 'rtu') =>
-    editingTransport(editing, original) === transport ? (
-      <ModbusConnectionForm
-        editing={editing}
-        original={original}
-        connections={connections}
-        onCancel={() => setEditing(undefined)}
-        onSave={async (next, text, addedId) => {
-          if ((await commit(next, text)) && addedId) setStarted(addedId);
-        }}
-      />
-    ) : undefined;
+  const connectionForm = editing && (
+    <ModbusConnectionForm
+      editing={editing}
+      original={original}
+      connections={connections}
+      onCancel={() => setEditing(undefined)}
+      onSave={async (next, text, addedId, reportError) => {
+        const saved = await commit(next, text, reportError);
+        if (saved && addedId) {
+          setEditing(undefined);
+          setStarted(addedId);
+        }
+        return saved;
+      }}
+    />
+  );
 
   const newModule = (connection: ModbusConnection, props: NewModuleProps) => (
     <NewModuleForm
@@ -173,12 +176,15 @@ export function CommunicationPage() {
 
         <ConnectionTable
           title="Modbus TCP"
-          editingId={original?.id}
           key={tcp.some(({ id }) => id === started) ? started : 'tcp'}
           startId={started}
           renderNewModule={newModule}
           moduleActions={moduleActions}
-          form={formOf('tcp')}
+          form={
+            editing?.mode === 'new' &&
+            editing.transport === 'tcp' &&
+            connectionForm
+          }
           io={io}
           usage={usage}
           onIoChange={changeCommunication}
@@ -198,12 +204,15 @@ export function CommunicationPage() {
         />
         <ConnectionTable
           title="Modbus RTU 匯流排"
-          editingId={original?.id}
           key={rtu.some(({ id }) => id === started) ? started : 'rtu'}
           startId={started}
           renderNewModule={newModule}
           moduleActions={moduleActions}
-          form={formOf('rtu')}
+          form={
+            editing?.mode === 'new' &&
+            editing.transport === 'rtu' &&
+            connectionForm
+          }
           io={io}
           usage={usage}
           onIoChange={changeCommunication}
@@ -227,11 +236,15 @@ export function CommunicationPage() {
           startNew={bacnetNew > 0}
           data={io}
           usage={usage}
-          onChange={(next) => changeCommunication(next, '')}
+          onChange={(next, reportError) =>
+            changeCommunication(next, '', reportError)
+          }
           onReject={reject}
           renderStatus={(status) => <StatusBadge status={status} />}
           renderActions={moduleActions}
         />
+
+        {original && connectionForm}
 
         {importing && (
           <DeviceImportDialog
@@ -248,7 +261,3 @@ export function CommunicationPage() {
     </DiagnosticReadingsProvider>
   );
 }
-
-/** 編輯中或新增中的表單屬於哪一種連線 */
-const editingTransport = (editing: Editing, original?: ModbusConnection) =>
-  editing?.mode === 'new' ? editing.transport : original?.transport;

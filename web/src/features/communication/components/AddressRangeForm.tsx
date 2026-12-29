@@ -70,13 +70,11 @@ export function AddressRangeForm({
         />
       </label>
       <label>
-        結束位址
+        結束位址（選填）
         <input
           value={to}
           inputMode={protocol ? 'numeric' : undefined}
-          placeholder={
-            protocol ? '7（單一位址可留空）' : '00022（單一位址可留空）'
-          }
+          placeholder={protocol ? '7' : '00022'}
           onChange={(event) => setTo(event.target.value)}
         />
       </label>
@@ -86,11 +84,14 @@ export function AddressRangeForm({
       </label>
       <button className="primary">加入</button>
       {preview && <p className="hint">{preview}</p>}
-      <p className="hint">
-        {protocol
-          ? '協定位址是 Modbus 封包中的位址，自 0 起算；廠商文件寫「位址 0x0001」或「Starting Address 1」時填 1，系統換算為參考位址（例如 Coil 1＝00002）。'
-          : '使用 Modbus 參考位址：0xxxx＝Coil、1xxxx＝Discrete Input、3xxxx＝Input Register、4xxxx＝Holding Register，超過 9999 時用 6 碼（例如 410001）。每個位址是一個位元或一個 16 位元暫存器，資料型別在 ③ 解碼時設定。'}
-      </p>
+      <details className="address-format-help">
+        <summary>位址格式說明</summary>
+        <p className="hint">
+          {protocol
+            ? '協定位址是 Modbus 封包中的位址，自 0 起算；廠商文件寫「位址 0x0001」或「Starting Address 1」時填 1，系統換算為參考位址（例如 Coil 1＝00002）。'
+            : '使用 Modbus 參考位址：0xxxx＝Coil、1xxxx＝Discrete Input、3xxxx＝Input Register、4xxxx＝Holding Register，超過 9999 時用 6 碼（例如 410001）。每個位址是一個位元或一個 16 位元暫存器，資料型別在 ③ 解碼時設定。'}
+        </p>
+      </details>
     </form>
   );
 }

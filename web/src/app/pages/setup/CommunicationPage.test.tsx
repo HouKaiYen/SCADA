@@ -122,15 +122,38 @@ describe('CommunicationPage', () => {
   });
 
   it('編輯連線送出後同步並顯示訊息', async () => {
-    const { container } = show();
+    show();
     const row = screen
       .getAllByRole('button', { name: '編輯' })[0]!
       .closest('tr');
+    click(/^0 個/);
+    const expanded = row?.nextElementSibling;
     click('編輯');
-    // 表單開在該列下方，不推動上方的內容
-    expect(row?.nextElementSibling?.querySelector('form')).toBeTruthy();
-    fireEvent.submit(container.querySelector('form')!);
+    const dialog = screen.getByRole('dialog', { name: /編輯/ });
+    expect(expanded?.textContent).toContain('模組清單 c1');
+    expect(row?.nextElementSibling).toBe(expanded);
+    fireEvent.submit(within(dialog).getByRole('form'));
     expect(await screen.findByText(/^已更新「/)).toBeTruthy();
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(row?.nextElementSibling).toBe(expanded);
+    expect(syncModbus).toHaveBeenCalledOnce();
+  });
+
+  it('儲存被拒時留在彈窗並保留草稿，取消不再送出', async () => {
+    syncModbus.mockRejectedValueOnce(new Error('伺服器拒絕'));
+    show();
+    click('編輯');
+    const dialog = within(screen.getByRole('dialog', { name: /編輯/ }));
+    const ip = dialog.getByLabelText<HTMLInputElement>('IP');
+    fireEvent.change(ip, { target: { value: '192.168.1.11' } });
+    fireEvent.submit(dialog.getByRole('form'));
+    expect((await dialog.findByRole('alert')).textContent).toContain(
+      '伺服器拒絕',
+    );
+    expect(ip.value).toBe('192.168.1.11');
+    fireEvent.click(dialog.getByRole('button', { name: '取消' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(screen.getByText('192.168.1.10')).toBeTruthy();
     expect(syncModbus).toHaveBeenCalledOnce();
   });
 

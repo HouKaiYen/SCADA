@@ -19,8 +19,8 @@ import {
 } from '@/features/equipment';
 import { allMessages } from '@/shared/api';
 
-/** 通訊連線頁的資料與儲存；onApplied 在儲存成功後呼叫。 */
-export function useCommunicationChanges(onApplied: () => void) {
+/** 通訊連線頁的資料與儲存。 */
+export function useCommunicationChanges() {
   const queryClient = useQueryClient();
   const [connections, setConnections] = useState(loadConnections);
   const [saving, setSaving] = useState(false);
@@ -44,6 +44,7 @@ export function useCommunicationChanges(onApplied: () => void) {
     nextConnections: ModbusConnection[],
     nextIo: EquipmentData,
     text: string,
+    reportError = reject,
   ): Promise<boolean> {
     // 編輯備註時不擋其他操作，也不被其他操作擋下
     const notes =
@@ -56,7 +57,7 @@ export function useCommunicationChanges(onApplied: () => void) {
     setSaving(true);
     let saved = false;
     await enqueue(async () => {
-      saved = await send(nextConnections, nextIo, text);
+      saved = await send(nextConnections, nextIo, text, reportError);
     });
     setSaving(false);
     return saved;
@@ -81,6 +82,7 @@ export function useCommunicationChanges(onApplied: () => void) {
     nextConnections: ModbusConnection[],
     nextIo: EquipmentData,
     text: string,
+    reportError = reject,
   ): Promise<boolean> {
     const before = stored.current;
     try {
@@ -90,12 +92,11 @@ export function useCommunicationChanges(onApplied: () => void) {
       );
       await syncBacnet(before.io, nextIo);
       saveEquipmentData(nextIo);
-      onApplied();
       if (text) setMessage(text);
       closeRejection();
       return true;
     } catch (error) {
-      reject(
+      reportError(
         error instanceof Error
           ? allMessages(error)
               .map((item) => item.message)
@@ -131,20 +132,23 @@ export function useCommunicationChanges(onApplied: () => void) {
   }
 
   /** 儲存連線；回傳是否成功 */
-  const commit = (next: ModbusConnection[], text: string) =>
-    apply(next, io, text);
+  const commit = (
+    next: ModbusConnection[],
+    text: string,
+    reportError?: (message: string) => void,
+  ) => apply(next, io, text, reportError);
 
   function reject(text: string) {
     setMessage('');
     setRejection((current) => ({ id: (current?.id ?? 0) + 1, text }));
   }
 
-  const changeIo = (next: EquipmentData, text: string) =>
-    apply(connections, next, text);
-
   /** 通訊資料併回預覽資料（設備與點位不變） */
-  const changeCommunication = (next: CommunicationData, text: string) =>
-    changeIo({ ...io, ...next }, text);
+  const changeCommunication = (
+    next: CommunicationData,
+    text: string,
+    reportError?: (message: string) => void,
+  ) => apply(connections, { ...io, ...next }, text, reportError);
   return {
     connections,
     io,

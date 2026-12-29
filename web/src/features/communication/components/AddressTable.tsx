@@ -85,6 +85,7 @@ export function AddressTable({
                 <td>
                   <button
                     type="button"
+                    className="danger"
                     onClick={() => {
                       if (users.length > 0) {
                         onReject(

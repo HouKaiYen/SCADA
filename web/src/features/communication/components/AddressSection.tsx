@@ -64,6 +64,7 @@ export function AddressSection({
     <div className="address-panel">
       <SegmentedTabs
         tabs
+        small
         label={`新增${noun}方式`}
         options={[
           { value: 'range', label: `加入${noun}範圍` },

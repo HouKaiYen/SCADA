@@ -9,6 +9,7 @@ import type { CommunicationData } from '../model/communication-data';
 import { AddressSection } from './AddressSection';
 import { BacnetDeviceForm } from './BacnetDeviceForm';
 import { BacnetObjectTypeHelp } from './BacnetObjectTypeHelp';
+import type { ReportSaveError } from './use-communication-edit';
 
 /** ② 的 BACnet/IP 設備：維護設備的 IP 與連接埠，展開可管理設備的物件。 */
 export function BacnetDevices({
@@ -25,7 +26,10 @@ export function BacnetDevices({
   usage: AddressUsage;
   /** 由「新增連線」選擇 BACnet/IP 時，直接打開新增表單 */
   startNew?: boolean;
-  onChange: (next: CommunicationData) => void;
+  onChange: (
+    next: CommunicationData,
+    reportError?: ReportSaveError,
+  ) => Promise<boolean> | void;
   /** 操作被拒，資料不變 */
   onReject: (message: string) => void;
   renderStatus: (status: LinkStatus) => ReactNode;
@@ -61,7 +65,7 @@ export function BacnetDevices({
     onReject(text);
   }
 
-  function save(draft: BacnetDraft) {
+  async function save(draft: BacnetDraft, reportError?: ReportSaveError) {
     const values = {
       name: draft.name.trim(),
       host: draft.host.trim(),
@@ -69,30 +73,34 @@ export function BacnetDevices({
       roundPauseMs: Number(draft.roundPauseMs),
     };
     if (original) {
-      change(
+      const saved = await onChange(
         {
           ...data,
           modules: data.modules.map((item) =>
             item.id === original.id ? { ...original, ...values } : item,
           ),
         },
-        `已更新「${values.name}」。`,
+        reportError,
       );
-    } else {
-      const id = crypto.randomUUID();
-      change(
-        {
-          ...data,
-          modules: [
-            ...data.modules,
-            { id, protocol: 'bacnetIp', online: true, ...values },
-          ],
-        },
-        `已新增「${values.name}」，請接著建立它的物件。`,
-      );
-      setOpen(id);
+      if (saved === false) return false;
+      setMessage(`已更新「${values.name}」。`);
+      return true;
     }
+
+    const id = crypto.randomUUID();
+    change(
+      {
+        ...data,
+        modules: [
+          ...data.modules,
+          { id, protocol: 'bacnetIp', online: true, ...values },
+        ],
+      },
+      `已新增「${values.name}」，請接著建立它的物件。`,
+    );
+    setOpen(id);
     setEditing(undefined);
+    return true;
   }
 
   async function remove(device: BacnetDevice) {
@@ -125,7 +133,7 @@ export function BacnetDevices({
     <section className="panel" aria-labelledby="bacnet-title">
       <div className="bacnet-head">
         <h3 id="bacnet-title">BACnet/IP 設備</h3>
-        {editing === undefined && (
+        {editing !== 'new' && (
           <button type="button" onClick={() => setEditing('new')}>
             ＋ 新增 BACnet 設備
           </button>
@@ -197,12 +205,17 @@ export function BacnetDevices({
                         <div className="row-actions">
                           <button
                             type="button"
+                            aria-haspopup="dialog"
                             onClick={() => setEditing(device.id)}
                           >
                             編輯
                           </button>
                           {renderActions?.(device.id)}
-                          <button type="button" onClick={() => remove(device)}>
+                          <button
+                            type="button"
+                            className="danger"
+                            onClick={() => remove(device)}
+                          >
                             刪除
                           </button>
                         </div>

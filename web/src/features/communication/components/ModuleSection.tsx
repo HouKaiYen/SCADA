@@ -8,6 +8,7 @@ import { AddressSection } from './AddressSection';
 import { type ModuleValues } from '../model/module-form';
 import { ModuleForm } from './ModuleForm';
 import { moduleColumns } from './ModuleFormRow';
+import type { ReportSaveError } from './use-communication-edit';
 import './address.css';
 
 /** 頁面替換新增表單時取得的內容。 */
@@ -42,6 +43,7 @@ export function ModuleSection({
   onChange: (
     next: CommunicationData,
     message: string,
+    reportError?: ReportSaveError,
   ) => Promise<boolean> | void;
   /** 操作被拒，資料不變 */
   onReject: (message: string) => void;
@@ -60,7 +62,13 @@ export function ModuleSection({
     (a, b) => a.unitId - b.unitId,
   );
 
-  async function submit(values: ModuleValues, again: boolean) {
+  const original = modules.find((module) => module.id === editing);
+
+  async function submit(
+    values: ModuleValues,
+    again: boolean,
+    reportError?: ReportSaveError,
+  ) {
     if (editing === 'new') {
       const id = crypto.randomUUID();
       const saved = await onChange(
@@ -81,16 +89,18 @@ export function ModuleSection({
         return true;
       }
       setOpen(id);
-    } else {
-      onChange(
+    } else if (original) {
+      const saved = await onChange(
         {
           ...data,
           modules: data.modules.map((item) =>
-            item.id === editing ? { ...item, ...values } : item,
+            item.id === original.id ? { ...item, ...values } : item,
           ),
         },
         `已更新「${values.name}」。`,
+        reportError,
       );
+      return saved !== false;
     }
     setEditing(undefined);
     return true;
@@ -171,8 +181,6 @@ export function ModuleSection({
             </tr>
           )}
           {modules.map((module) => {
-            if (editing === module.id)
-              return <Fragment key={module.id}>{formFor(module)}</Fragment>;
             const addresses = data.addresses.filter(
               (item) => item.moduleId === module.id,
             );
@@ -200,12 +208,17 @@ export function ModuleSection({
                     <div className="row-actions">
                       <button
                         type="button"
+                        aria-haspopup="dialog"
                         onClick={() => setEditing(module.id)}
                       >
                         編輯
                       </button>
                       {renderActions?.(module.id)}
-                      <button type="button" onClick={() => remove(module)}>
+                      <button
+                        type="button"
+                        className="danger"
+                        onClick={() => remove(module)}
+                      >
                         刪除
                       </button>
                     </div>
@@ -233,7 +246,8 @@ export function ModuleSection({
           {editing === 'new' && newForm()}
         </tbody>
       </table>
-      {editing === undefined && (
+      {original && formFor(original)}
+      {editing !== 'new' && (
         <button
           type="button"
           className="link-button"

@@ -19,7 +19,12 @@ export function ModbusConnectionForm({
   connections: ModbusConnection[];
   onCancel: () => void;
   /** 新增時另帶新連線的識別碼 */
-  onSave: (next: ModbusConnection[], message: string, addedId?: string) => void;
+  onSave: (
+    next: ModbusConnection[],
+    message: string,
+    addedId?: string,
+    reportError?: (message: string) => void,
+  ) => Promise<boolean>;
 }) {
   return (
     <ConnectionForm
@@ -28,18 +33,20 @@ export function ModbusConnectionForm({
       connections={connections}
       original={original}
       onCancel={onCancel}
-      onSubmit={(draft) => {
+      onSubmit={(draft, reportError) => {
         if (original) {
           const updated = toConnection(draft, original.id, original.devices);
-          onSave(
+          return onSave(
             connections.map((item) =>
               item.id === original.id ? updated : item,
             ),
             `已更新「${connectionLabel(updated)}」。`,
+            undefined,
+            reportError,
           );
         } else {
           const added = toConnection(draft, crypto.randomUUID());
-          onSave(
+          return onSave(
             [...connections, added],
             `已新增「${connectionLabel(added)}」，請接著新增通訊模組。`,
             added.id,

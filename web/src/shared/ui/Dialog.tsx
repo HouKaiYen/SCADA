@@ -13,6 +13,7 @@ export function Dialog({
   width = 640,
   closeButton,
   closeOnBackdrop = true,
+  preventClose = false,
   role,
   describedBy,
   onClose,
@@ -26,6 +27,8 @@ export function Dialog({
   closeButton?: boolean;
   /** 有輸入內容的視窗設為 false，避免誤點背景遺失輸入 */
   closeOnBackdrop?: boolean;
+  /** 儲存等操作進行時暫停使用者關閉視窗。 */
+  preventClose?: boolean;
   /** 需要立即回答的確認使用 alertdialog */
   role?: 'alertdialog';
   /** 說明文字的 id，開啟時一併朗讀 */
@@ -49,15 +52,22 @@ export function Dialog({
       aria-describedby={describedBy}
       aria-labelledby={titleId}
       onClose={onClose}
+      onCancel={(event) => {
+        if (preventClose) event.preventDefault();
+      }}
       onClick={(event) => {
         // 內容鋪滿視窗，點到 dialog 本身就是點背景
-        if (closeOnBackdrop && event.target === event.currentTarget)
+        if (
+          !preventClose &&
+          closeOnBackdrop &&
+          event.target === event.currentTarget
+        )
           event.currentTarget.close();
       }}
     >
       <header className="dialog__head">
         <h2 id={titleId}>{title}</h2>
-        {closeButton && <DialogClose>關閉</DialogClose>}
+        {closeButton && <DialogClose disabled={preventClose}>關閉</DialogClose>}
       </header>
       <div className="dialog__body">{children}</div>
     </dialog>

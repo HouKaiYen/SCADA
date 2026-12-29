@@ -52,7 +52,7 @@ describe('AddressSection', () => {
   it('加入位址範圍並略過已存在的位址', () => {
     const { onChange } = show();
     type('起始位址', '00001');
-    type('結束位址', '00003');
+    type('結束位址（選填）', '00003');
     fireEvent.click(screen.getByRole('button', { name: '加入' }));
     expect(onChange.mock.lastCall?.[0].addresses).toHaveLength(3);
     expect(onChange.mock.lastCall?.[1]).toBe(
