@@ -20,11 +20,7 @@ export function EnergyMeterCard({
   return (
     <article
       className={`panel meter-card${onOpen ? ' meter-card--open' : ''}`}
-      style={
-        borderColor
-          ? ({ borderColor, '--meter-card-color': borderColor } as CSSProperties)
-          : undefined
-      }
+      style={borderColor ? { borderColor } : undefined}
     >
       {onOpen && (
         <button
@@ -34,7 +30,13 @@ export function EnergyMeterCard({
           onClick={onOpen}
         />
       )}
-      <header>
+      <header
+        style={
+          borderColor
+            ? ({ '--meter-card-color': borderColor } as CSSProperties)
+            : undefined
+        }
+      >
         <EquipmentIcon kind={card.kind === 'water' ? 'waterMeter' : 'meter'} />
         <div>
           <h2>{card.equipment.name}</h2>

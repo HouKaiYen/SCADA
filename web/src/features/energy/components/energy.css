@@ -25,22 +25,26 @@
   list-style: none;
 }
 .meter-card {
+  --meter-card-padding: var(--ui-panel-padding-narrow, var(--space-12));
   display: grid;
-  gap: var(--ui-form-gap, var(--space-8));
-  padding: var(--ui-panel-padding-narrow, var(--space-12));
 }
+/* 內距放在表頭與數值區，表頭色塊才能鋪滿卡片左右 */
 .panel.meter-card {
-  background-image: linear-gradient(
-    to bottom,
-    color-mix(in srgb, var(--meter-card-color, transparent) 23%, transparent),
-    transparent 52px
-  );
+  padding: 0;
 }
 .meter-card header {
   display: grid;
   grid-template-columns: auto 1fr auto;
   align-items: center;
   gap: var(--space-10);
+  padding: var(--space-8) var(--meter-card-padding);
+  border-radius: calc(var(--ui-panel-radius, var(--radius-10)) - 1px)
+    calc(var(--ui-panel-radius, var(--radius-10)) - 1px) 0 0;
+  background: color-mix(
+    in srgb,
+    var(--meter-card-color, transparent) 22%,
+    var(--color-white)
+  );
 }
 .meter-card h2 {
   margin: 0;
@@ -57,6 +61,7 @@
   grid-template-columns: 1fr 1fr;
   gap: var(--space-6);
   margin: 0;
+  padding: var(--space-8) var(--meter-card-padding) var(--meter-card-padding);
 }
 /* 名稱與數值同一列，兩排卡片可在一個畫面內看完 */
 .meter-card dl > div {

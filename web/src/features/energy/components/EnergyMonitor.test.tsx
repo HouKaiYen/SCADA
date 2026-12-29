@@ -182,7 +182,8 @@ it('卡片邊框與用量及即時分析的色標一致，取消勾選仍保留�
   const color = card.style.borderColor;
   expect(color).toBeTruthy();
   const tint = document.createElement('span');
-  tint.style.color = card.style.getPropertyValue('--meter-card-color');
+  const header = card.querySelector('header')!;
+  tint.style.color = header.style.getPropertyValue('--meter-card-color');
   expect(tint.style.color).toBe(color);
   for (const view of ['用量分析', '即時分析']) {
     fireEvent.click(screen.getByRole('button', { name: view }));
