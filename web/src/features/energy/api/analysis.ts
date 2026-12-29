@@ -44,12 +44,20 @@ export const meterUsagesQuery = (
   kind: MeterKind,
   range: UsageRange,
   live: boolean,
+  dates?: { readonly from: string; readonly to: string },
 ) =>
   queryOptions({
-    queryKey: ['meter-usages', kind, range],
+    queryKey: ['meter-usages', kind, range, dates?.from, dates?.to],
     queryFn: async () => {
       const body: unknown = await send(
-        api.GET('/api/meter-usages', { params: { query: { kind, range } } }),
+        api.GET('/api/meter-usages', {
+          params: {
+            query: {
+              kind,
+              ...(dates ? { from: dates.from, to: dates.to } : { range }),
+            },
+          },
+        }),
       );
       return (body as { items: MeterUsage[] }).items;
     },

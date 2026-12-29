@@ -15,6 +15,10 @@ internal sealed record UsagePeriod(DateOnly From, DateOnly To, DateTime Start, D
 
     public int Days => To.DayNumber - From.DayNumber + 1;
 
+    /// <summary>自訂日期有任一輸入時優先使用自訂區間，避免不完整輸入退回快捷期間。</summary>
+    public static UsagePeriod? ForUsage(DateOnly? from, DateOnly? to, DateTime now, TimeZoneInfo zone) =>
+        from is not null || to is not null ? Of(from, to, now, zone) : null;
+
     /// <summary>缺少日期、起訖顛倒、晚於今天或超過 366 天時為 null。</summary>
     public static UsagePeriod? Of(DateOnly? from, DateOnly? to, DateTime now, TimeZoneInfo zone)
     {

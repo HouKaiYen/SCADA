@@ -51,6 +51,28 @@ public sealed class UsagePeriodTests
     [Fact]
     public void NoReadingsMeansNoTotal() => Assert.Null(Of("2026-11-01", "2026-11-03")!.Summarize([]).Total);
 
+    [Fact]
+    public void CustomDateRangeIsPreferredOverShortcutRange()
+    {
+        UsagePeriod period = UsagePeriod.ForUsage(DateOnly.Parse("2026-12-01", CultureInfo.InvariantCulture),
+            DateOnly.Parse("2026-12-03", CultureInfo.InvariantCulture), Now, Taipei)!;
+
+        Assert.Equal(new DateOnly(2026, 12, 1), period.From);
+        Assert.Equal(new DateOnly(2026, 12, 3), period.To);
+        Assert.Equal(3, period.Days);
+    }
+
+    [Theory]
+    [InlineData(null, "2026-12-03")]
+    [InlineData("2026-12-03", null)]
+    [InlineData("2026-12-04", "2026-12-03")]
+    [InlineData("2026-12-01", "2026-12-26")]
+    [InlineData("2025-12-24", "2026-12-25")]
+    public void InvalidCustomDateRangeIsRejected(string? from, string? to) =>
+        Assert.Null(UsagePeriod.ForUsage(Parse(from), Parse(to), Now, Taipei));
+
+    private static DateOnly? Parse(string? value) => value is null ? null : DateOnly.Parse(value, CultureInfo.InvariantCulture);
+
     [Theory]
     [InlineData("2026-11", true)]
     [InlineData("2026-12", true)]

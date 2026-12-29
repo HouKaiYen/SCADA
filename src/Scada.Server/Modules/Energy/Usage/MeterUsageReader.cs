@@ -28,10 +28,20 @@ internal sealed record BillingUsageView(Guid? BillingId, string? Name, bool Virt
 internal sealed class MeterUsageReader(ScadaDbContext database, MeterSampleReader samples, MeterSubjectReader meterSubjects,
     IConfiguration configuration, TimeProvider clock)
 {
-    public async Task<OperationResult> ReadAsync(string? kind, string? range, Guid[] ids, CancellationToken token)
+    public async Task<OperationResult> ReadAsync(string? kind, string? range, DateOnly? from, DateOnly? to,
+        Guid[] ids, CancellationToken token)
     {
         TimeZoneInfo zone = SiteTimeZone.From(configuration);
-        if (!MeterCatalog.IsKind(kind) || MeterPeriod.Of(range, clock.GetUtcNow().UtcDateTime, zone) is not { } period)
+        DateTime now = clock.GetUtcNow().UtcDateTime;
+        UsagePeriod? custom = UsagePeriod.ForUsage(from, to, now, zone);
+        if (!MeterCatalog.IsKind(kind) || ((from is not null || to is not null) && custom is null))
+        {
+            return OperationResult.Invalid;
+        }
+        MeterPeriod? period = custom is not null
+            ? new(custom.Start, custom.End, TimeSpan.FromDays(1), zone)
+            : MeterPeriod.Of(range, now, zone);
+        if (period is null)
         {
             return OperationResult.Invalid;
         }

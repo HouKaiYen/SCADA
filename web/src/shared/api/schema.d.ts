@@ -4226,6 +4226,8 @@ export interface paths {
         query?: {
           kind?: string;
           range?: string;
+          from?: string;
+          to?: string;
           id?: string[];
         };
         header?: never;

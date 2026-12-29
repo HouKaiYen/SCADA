@@ -25,6 +25,7 @@ import { ShareView } from './ShareSection';
 import { SubjectPicker } from './SubjectPicker';
 import { TariffSection } from './TariffSection';
 import { noSubject, UsageComparison } from './UsageComparison';
+import { UsageDateRangeFields } from './UsageDateRangeFields';
 import { WaterTariffSection } from './WaterTariffSection';
 import './energy-analysis.css';
 
@@ -35,6 +36,24 @@ type Props = {
   engineering?: boolean;
 };
 
+type UsageSelection = UsageRange | 'custom';
+type CustomDates = { readonly from: string; readonly to: string };
+
+function dateKey(date = new Date()) {
+  const pad = (value: number) => String(value).padStart(2, '0');
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+}
+
+function customDateError({ from, to }: CustomDates) {
+  if (!from || !to) return '請選擇開始與結束日期。';
+  if (from > to) return '開始日期不可晚於結束日期。';
+  if (to > dateKey()) return '結束日期不可晚於今天。';
+  const start = Date.parse(`${from}T00:00:00Z`);
+  const end = Date.parse(`${to}T00:00:00Z`);
+  if ((end - start) / 86_400_000 + 1 > 366) return '日期區間不可超過 366 天。';
+  return null;
+}
+
 /** 電表、水表分頁底下的分析內容（卡片以外的四種）。 */
 export function EnergyAnalysis({
   kind,
@@ -42,12 +61,26 @@ export function EnergyAnalysis({
   settings,
   engineering = false,
 }: Props) {
-  const [range, setRange] = useState<UsageRange>('month');
+  const [range, setRange] = useState<UsageSelection>('month');
+  const [customDates, setCustomDates] = useState<CustomDates>({
+    from: '',
+    to: '',
+  });
+  const [query, setQuery] = useState<{
+    range: UsageRange;
+    dates?: CustomDates;
+  }>({ range: 'month' });
   const [month, setMonth] = useState<string>();
   const live = view === 'live';
+  const customError = range === 'custom' ? customDateError(customDates) : null;
   // 期間只影響用量分析
   const usages = useQuery(
-    meterUsagesQuery(kind, view === 'usage' ? range : 'day', live),
+    meterUsagesQuery(
+      kind,
+      view === 'usage' ? query.range : 'day',
+      live,
+      view === 'usage' ? query.dates : undefined,
+    ),
   );
   if (!usages.data)
     return usages.isError ? (
@@ -79,7 +112,17 @@ export function EnergyAnalysis({
       subjects={subjects}
       order={settings.orders[kind].equipmentIds}
       range={range}
-      onRange={setRange}
+      customDates={customDates}
+      customError={customError}
+      onRange={(next) => {
+        setRange(next);
+        if (next !== 'custom') setQuery({ range: next });
+      }}
+      onCustomDate={(field, value) => {
+        const next = { ...customDates, [field]: value };
+        setCustomDates(next);
+        if (!customDateError(next)) setQuery({ range: 'month', dates: next });
+      }}
       updating={usages.isPlaceholderData}
     />
   );
@@ -91,15 +134,21 @@ function Comparison({
   subjects,
   order,
   range,
+  customDates,
+  customError,
   onRange,
+  onCustomDate,
   updating,
 }: {
   kind: MeterKind;
   view: 'usage' | 'live' | 'compare';
   subjects: readonly Subject[];
   order: readonly string[];
-  range: UsageRange;
-  onRange: (range: UsageRange) => void;
+  range: UsageSelection;
+  customDates: CustomDates;
+  customError: string | null;
+  onRange: (range: UsageSelection) => void;
+  onCustomDate: (field: 'from' | 'to', value: string) => void;
   /** 換了期間，新資料還沒讀到 */
   updating: boolean;
 }) {
@@ -170,15 +219,26 @@ function Comparison({
               期間
               <select
                 value={range}
-                onChange={(event) => onRange(event.target.value as UsageRange)}
+                onChange={(event) =>
+                  onRange(event.target.value as UsageSelection)
+                }
               >
                 {usageRanges.map(({ key: value, label }) => (
                   <option key={value} value={value}>
                     {label}
                   </option>
                 ))}
+                <option value="custom">自訂日期</option>
               </select>
             </label>
+          )}
+          {view === 'usage' && range === 'custom' && (
+            <UsageDateRangeFields
+              dates={customDates}
+              today={dateKey()}
+              error={customError}
+              onChange={onCustomDate}
+            />
           )}
           {targets}
           <label className="analysis__field">
@@ -215,7 +275,12 @@ function Comparison({
             valueOf={(item) => (view === 'usage' ? item.usage : item.live)}
             title={
               view === 'usage'
-                ? `${unit.amountName}（${usageRanges.find(({ key: value }) => value === range)!.label}）`
+                ? `${unit.amountName}（${
+                    range === 'custom'
+                      ? `${customDates.from} 至 ${customDates.to}`
+                      : usageRanges.find(({ key: value }) => value === range)!
+                          .label
+                  }）`
                 : `目前${unit.rateName}（每 ${liveRefreshSec} 秒更新）`
             }
             unit={view === 'usage' ? unit.amount : unit.rate}

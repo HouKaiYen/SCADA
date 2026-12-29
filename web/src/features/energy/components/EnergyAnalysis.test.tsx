@@ -248,6 +248,86 @@ describe('用量比較', () => {
   });
 });
 
+describe('用量分析自訂日期', () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date(2026, 11, 26, 9) });
+  });
+  afterEach(() => vi.useRealTimers());
+
+  it('合法日期以 from/to 查詢，日期顛倒時不送出查詢', async () => {
+    const requests: string[] = [];
+    server.use(
+      http.get('*/api/meter-usages', ({ request }) => {
+        requests.push(new URL(request.url).search);
+        return HttpResponse.json({
+          items: [item('a', '總表', 100), item('b', '空調', null)],
+        });
+      }),
+      comparison(['a']),
+    );
+    open({ view: 'usage' });
+    await screen.findByRole('checkbox', { name: /總表/ });
+    requests.length = 0;
+
+    fireEvent.change(screen.getByLabelText('期間'), {
+      target: { value: 'custom' },
+    });
+    fireEvent.change(screen.getByLabelText('開始日期'), {
+      target: { value: '2026-12-01' },
+    });
+    fireEvent.change(screen.getByLabelText('結束日期'), {
+      target: { value: '2026-12-25' },
+    });
+    await waitFor(() =>
+      expect(requests).toContain(
+        '?kind=electric&from=2026-12-01&to=2026-12-25',
+      ),
+    );
+
+    requests.length = 0;
+    fireEvent.change(screen.getByLabelText('開始日期'), {
+      target: { value: '2026-12-26' },
+    });
+    expect(screen.getByRole('alert').textContent).toContain(
+      '開始日期不可晚於結束日期。',
+    );
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(requests).toEqual([]);
+  });
+
+  it('切回快捷期間後恢復快捷查詢', async () => {
+    const requests: string[] = [];
+    server.use(
+      http.get('*/api/meter-usages', ({ request }) => {
+        requests.push(new URL(request.url).search);
+        return HttpResponse.json({
+          items: [item('a', '總表', 100), item('b', '空調', null)],
+        });
+      }),
+      comparison(['a']),
+    );
+    open({ view: 'usage' });
+    await screen.findByRole('checkbox', { name: /總表/ });
+    requests.length = 0;
+
+    fireEvent.change(screen.getByLabelText('期間'), {
+      target: { value: 'custom' },
+    });
+    fireEvent.change(screen.getByLabelText('開始日期'), {
+      target: { value: '2026-12-01' },
+    });
+    fireEvent.change(screen.getByLabelText('結束日期'), {
+      target: { value: '2026-12-25' },
+    });
+    await waitFor(() => expect(requests.length).toBe(1));
+
+    fireEvent.change(screen.getByLabelText('期間'), {
+      target: { value: 'week' },
+    });
+    await waitFor(() => expect(requests).toContain('?kind=electric&range=week'));
+  });
+});
+
 const tariff = (caliber: number | null) => ({
   revision: 3,
   billingId: null,
