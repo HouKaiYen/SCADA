@@ -7,6 +7,7 @@ import {
   aggregateStatus,
 } from '@/features/communication';
 import type { CodeRadix } from './code-radix';
+import { indexById, pointsOf } from './equipment-index';
 
 export type AlarmLevel = '重大' | '一般' | '提示';
 
@@ -251,16 +252,16 @@ export function equipmentStatus(
   equipmentId: string,
   data: EquipmentData,
 ): LinkStatus {
+  const addressesById = indexById(data.addresses);
+  const modulesById = indexById(data.modules);
   return aggregateStatus(
-    data.points
-      .filter((item) => item.equipmentId === equipmentId)
-      .map((item) => {
-        const address = data.addresses.find((a) => a.id === item.addressId);
-        const online = data.modules.find(
-          (m) => m.id === address?.moduleId,
-        )?.online;
-        return online ? { good: 1, lost: 0 } : { good: 0, lost: 1 };
-      }),
+    pointsOf(data.points, equipmentId).map((item) => {
+      const address = addressesById.get(item.addressId);
+      const online = address
+        ? modulesById.get(address.moduleId)?.online
+        : undefined;
+      return online ? { good: 1, lost: 0 } : { good: 0, lost: 1 };
+    }),
   );
 }
 

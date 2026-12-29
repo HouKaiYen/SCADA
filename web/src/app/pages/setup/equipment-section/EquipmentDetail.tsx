@@ -3,6 +3,7 @@ import {
   energySubsystem,
   EquipmentPagesField,
   HomePageOptions,
+  pointsOf,
   siteInfo,
   type Equipment,
   type EquipmentData,
@@ -41,9 +42,7 @@ export function EquipmentDetail({
   onRemove: () => void;
   onCopy: () => void;
 }) {
-  const points = data.points.filter(
-    (item) => item.equipmentId === equipment.id,
-  );
+  const points = pointsOf(data.points, equipment.id);
   const update = (values: Partial<Equipment>) =>
     onChange(updatedEquipmentData(data, equipment, values));
   const hasHomePage = hasPages(equipment.subsystemId);

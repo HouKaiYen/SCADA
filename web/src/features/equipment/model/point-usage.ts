@@ -17,13 +17,11 @@ export function usedAddresses(
   point: Point,
   addresses: readonly Address[],
 ): (Address | undefined)[] {
-  const start = indexById(addresses).get(point.addressId);
+  const byId = indexById(addresses);
+  const start = byId.get(point.addressId);
   if (!start) return [undefined];
   if (point.decode.kind === 'bitCombo')
-    return [
-      start,
-      ...point.decode.otherAddressIds.map((id) => indexById(addresses).get(id)),
-    ];
+    return [start, ...point.decode.otherAddressIds.map((id) => byId.get(id))];
   const count =
     point.decode.kind === 'number' ? wordsOf(point.decode.format) : 1;
   return Array.from({ length: count }, (_, index) =>
@@ -31,22 +29,98 @@ export function usedAddresses(
   );
 }
 
+type SourceUser = { readonly point: Point; readonly role: string };
+type AddressUsageIndex = {
+  readonly byAddress: ReadonlyMap<string, readonly Point[]>;
+  readonly sourcesByAddress: ReadonlyMap<string, readonly SourceUser[]>;
+};
+
+const emptyPoints: readonly Point[] = [];
+const emptySources: readonly SourceUser[] = [];
+const usageCache = new WeakMap<
+  readonly Point[],
+  WeakMap<readonly Address[], AddressUsageIndex>
+>();
+
+/**
+ * 一次掃描建立「位址 → 佔用點位／來源點位」索引，並依 points 與 addresses 陣列參考快取。
+ * 讓 AssignmentPage、AddressCheck、AddressPicker 與 addressUsage 從 O(|A| × |P|) 降為 O(|P|) 建表 + O(1) 查詢。
+ */
+function addressUsageIndex(data: EquipmentData): AddressUsageIndex {
+  const byPoints = usageCache.get(data.points);
+  const cached = byPoints?.get(data.addresses);
+  if (cached) return cached;
+
+  const byAddress = new Map<string, Point[]>();
+  const sourcesByAddress = new Map<string, SourceUser[]>();
+  const pushPoint = (addressId: string, point: Point) => {
+    const list = byAddress.get(addressId);
+    if (list) list.push(point);
+    else byAddress.set(addressId, [point]);
+  };
+  const pushSource = (addressId: string, point: Point, role: string) => {
+    const list = sourcesByAddress.get(addressId);
+    const entry = { point, role };
+    if (list) list.push(entry);
+    else sourcesByAddress.set(addressId, [entry]);
+  };
+
+  const addressesById = indexById(data.addresses);
+  for (const point of data.points) {
+    const start = addressesById.get(point.addressId);
+    if (start) {
+      if (point.decode.kind === 'bitCombo') {
+        const seen = new Set<string>([start.id]);
+        pushPoint(start.id, point);
+        for (const id of point.decode.otherAddressIds) {
+          const other = addressesById.get(id);
+          if (other && !seen.has(other.id)) {
+            seen.add(other.id);
+            pushPoint(other.id, point);
+          }
+        }
+      } else {
+        const count =
+          point.decode.kind === 'number' ? wordsOf(point.decode.format) : 1;
+        const seen = count > 1 ? new Set<string>() : undefined;
+        for (let index = 0; index < count; index++) {
+          const address =
+            index === 0 ? start : addressAfter(data.addresses, start, index);
+          if (address && (!seen || !seen.has(address.id))) {
+            seen?.add(address.id);
+            pushPoint(address.id, point);
+          }
+        }
+      }
+    }
+
+    if (point.decode.kind === 'number') {
+      const { decimalsSource, multiplierSource } = point.decode;
+      if (decimalsSource && decimalsSource === multiplierSource) {
+        pushSource(decimalsSource, point, '小數位來源、放大倍率來源');
+      } else {
+        if (decimalsSource) pushSource(decimalsSource, point, '小數位來源');
+        if (multiplierSource)
+          pushSource(multiplierSource, point, '放大倍率來源');
+      }
+    }
+  }
+
+  const index: AddressUsageIndex = { byAddress, sourcesByAddress };
+  if (byPoints) byPoints.set(data.addresses, index);
+  else usageCache.set(data.points, new WeakMap([[data.addresses, index]]));
+  return index;
+}
+
 export function pointsOnAddress(addressId: string, data: EquipmentData) {
-  return data.points.filter((point) =>
-    usedAddresses(point, data.addresses).some((item) => item?.id === addressId),
-  );
+  return addressUsageIndex(data).byAddress.get(addressId) ?? emptyPoints;
 }
 
 /** 以此位址作為小數位或倍率來源的點位。 */
 export function sourceUsers(addressId: string, data: EquipmentData) {
-  return data.points.flatMap((point) => {
-    if (point.decode.kind !== 'number') return [];
-    const roles = [
-      point.decode.decimalsSource === addressId ? '小數位來源' : '',
-      point.decode.multiplierSource === addressId ? '放大倍率來源' : '',
-    ].filter(Boolean);
-    return roles.length ? [{ point, role: roles.join('、') }] : [];
-  });
+  return (
+    addressUsageIndex(data).sourcesByAddress.get(addressId) ?? emptySources
+  );
 }
 
 /** 移除點位，並清除以它作為實際值的可控制點位設定。 */

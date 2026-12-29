@@ -84,4 +84,18 @@ describe('位址的使用情形', () => {
     ]);
     expect(usage.decodesOf('m-1')).toEqual([]);
   });
+
+  it('pointsOnAddress 與 sourceUsers 在更換清單參考後會重新計算', () => {
+    expect(pointsOnAddress('m-2', data)).toEqual([]);
+    const added: EquipmentData = {
+      ...data,
+      points: [...data.points, point('新點位', 'm-2', { kind: 'bit' })],
+    };
+    expect(pointsOnAddress('m-2', added).map((item) => item.pointName)).toEqual(
+      ['新點位'],
+    );
+    expect(
+      sourceUsers('m-2', added).map(({ point: item }) => item.pointName),
+    ).toEqual(['電能', '電壓']);
+  });
 });

@@ -8,6 +8,7 @@ import {
   type Address,
   ModuleOptions,
 } from '@/features/communication';
+import { indexById } from '@/features/equipment/model/equipment-index';
 import { bitLabel } from '@/features/equipment/model/point-decoding';
 import {
   pointsOnAddress,
@@ -42,9 +43,10 @@ export function AddressPicker({
   const addresses = sortAddresses(
     data.addresses.filter((item) => item.moduleId === moduleId),
   );
-  const usage = (address: Address) => {
+  const equipmentById = indexById(data.equipment);
+  const usageOf = (address: Address) => {
     const points = pointsOnAddress(address.id, data).map((point) => {
-      const owner = data.equipment.find((e) => e.id === point.equipmentId);
+      const owner = equipmentById.get(point.equipmentId);
       const bit = bitLabel(point.decode) ? `（${bitLabel(point.decode)}）` : '';
       return `${owner?.name ?? ''}｜${point.pointName}${bit}`;
     });
@@ -54,9 +56,9 @@ export function AddressPicker({
     return [...points, ...sources];
   };
   const hasRegisters = addresses.some((item) => isRegister(item.area));
-  const visible = addresses.filter(
-    (item) => !unusedOnly || usage(item).length === 0,
-  );
+  const rows = addresses
+    .map((item) => ({ item, used: usageOf(item) }))
+    .filter(({ used }) => !unusedOnly || used.length === 0);
 
   return (
     <div className="address-picker" role="dialog" aria-label={title}>
@@ -97,7 +99,7 @@ export function AddressPicker({
             </tr>
           </thead>
           <tbody>
-            {visible.length === 0 && (
+            {rows.length === 0 && (
               <tr>
                 <td colSpan={3}>
                   {addresses.length === 0
@@ -106,8 +108,7 @@ export function AddressPicker({
                 </td>
               </tr>
             )}
-            {visible.map((item) => {
-              const used = usage(item);
+            {rows.map(({ item, used }) => {
               const taken = !isRegister(item.area) && used.length > 0;
               return (
                 <tr key={item.id}>

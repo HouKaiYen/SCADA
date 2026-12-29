@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 
 import {
   equipmentStatus,
+  pointsOf,
   siteInfo,
   useEditLocks,
   type EquipmentData,
@@ -31,8 +32,12 @@ export function EquipmentList({
   const { equipmentList } = filter;
 
   /** 他人（含自己的另一個分頁）正在編輯某台設備時的編輯者。 */
-  const editorOf = (id: string) =>
-    locks.find((item) => item.equipmentId === id && !item.mine)?.user;
+  const editors = new Map<string, string>();
+  for (const item of locks) {
+    if (!item.mine && !editors.has(item.equipmentId)) {
+      editors.set(item.equipmentId, item.user);
+    }
+  }
 
   return (
     <aside className="panel equipment-list" aria-label="設備清單">
@@ -69,9 +74,8 @@ export function EquipmentList({
           <li className="hint">沒有符合的設備。</li>
         )}
         {equipmentList.map((item) => {
-          const count = data.points.filter(
-            (p) => p.equipmentId === item.id,
-          ).length;
+          const count = pointsOf(data.points, item.id).length;
+          const editor = editors.get(item.id);
           return (
             <li key={item.id}>
               <button
@@ -86,10 +90,8 @@ export function EquipmentList({
                   {count} 點
                 </small>
                 <StatusBadge status={equipmentStatus(item.id, data)} />
-                {editorOf(item.id) && (
-                  <small className="edit-lock-badge">
-                    {editorOf(item.id)}編輯中
-                  </small>
+                {editor && (
+                  <small className="edit-lock-badge">{editor}編輯中</small>
                 )}
               </button>
             </li>

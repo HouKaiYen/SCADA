@@ -4,6 +4,7 @@ import {
   sortAddresses,
   ModuleOptions,
 } from '@/features/communication';
+import { indexById } from '../model/equipment-index';
 import { bitLabel, pointProblem } from '../model/point-decoding';
 import { pointsOnAddress, sourceUsers } from '../model/point-usage';
 import { type EquipmentData } from '../model/equipment';
@@ -31,8 +32,11 @@ export function AddressCheck({
     () =>
       data.points.find((item) => item.addressId === initialAddress)?.id ?? '',
   );
-  const moduleOrder = (id: string) =>
-    data.modules.findIndex((item) => item.id === id);
+  const modulesById = indexById(data.modules);
+  const equipmentById = indexById(data.equipment);
+  const moduleOrder = new Map(
+    data.modules.map((item, index) => [item.id, index]),
+  );
   const addresses = sortAddresses(
     data.addresses.filter(
       (item) =>
@@ -41,8 +45,11 @@ export function AddressCheck({
           (pointsOnAddress(item.id, data).length === 0 &&
             sourceUsers(item.id, data).length === 0)),
     ),
-  ).sort((a, b) => moduleOrder(a.moduleId) - moduleOrder(b.moduleId));
-  const current = data.addresses.find((item) => item.id === selected);
+  ).sort(
+    (a, b) =>
+      (moduleOrder.get(a.moduleId) ?? -1) - (moduleOrder.get(b.moduleId) ?? -1),
+  );
+  const current = indexById(data.addresses).get(selected ?? '');
 
   function select(addressId: string) {
     setSelected(addressId);
@@ -101,9 +108,7 @@ export function AddressCheck({
                     aria-selected={item.id === selected}
                     onClick={() => select(item.id)}
                   >
-                    <td>
-                      {data.modules.find((m) => m.id === item.moduleId)?.name}
-                    </td>
+                    <td>{modulesById.get(item.moduleId)?.name}</td>
                     <th scope="row">
                       <button
                         type="button"
@@ -120,8 +125,8 @@ export function AddressCheck({
                       ) : (
                         points
                           .map((point) => {
-                            const equipment = data.equipment.find(
-                              (e) => e.id === point.equipmentId,
+                            const equipment = equipmentById.get(
+                              point.equipmentId,
                             );
                             const tail =
                               point.addressId !== item.id

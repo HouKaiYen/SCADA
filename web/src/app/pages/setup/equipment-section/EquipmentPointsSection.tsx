@@ -5,6 +5,7 @@ import {
   LightingSlots,
   MeterFields,
   pointRows,
+  pointsOf,
   slotPoint,
   withSlots,
   type Equipment,
@@ -54,9 +55,7 @@ export function EquipmentPointsSection({
 }) {
   const isMeter = equipment.subsystemId === energySubsystem;
   const isLighting = equipment.subsystemId === 'lighting';
-  const points = data.points.filter(
-    (item) => item.equipmentId === equipment.id,
-  );
+  const points = pointsOf(data.points, equipment.id);
   // 照明設備的四個功能格各綁一個點位，不再列在「其他點位」
   const slotPointIds = new Set(
     isLighting
