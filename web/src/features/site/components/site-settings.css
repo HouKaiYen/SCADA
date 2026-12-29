@@ -1,0 +1,301 @@
+.site-floor-list {
+  list-style: none;
+  margin: 0 0 var(--space-16);
+  padding: 0;
+  display: grid;
+  gap: var(--ui-row-padding, var(--space-6));
+  max-height: 420px;
+  overflow-y: auto;
+}
+.site-floor-list li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-6);
+  align-items: center;
+}
+.site-floor-list input {
+  flex: 1 1 120px;
+  max-width: 14rem;
+  min-width: 0;
+}
+.site-floor-list input[aria-invalid='true'] {
+  border-color: var(--color-alarm);
+}
+.site-floor-list button {
+  min-width: 42px;
+}
+.site-floor-list button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.site-floor-add {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-8);
+  align-items: end;
+  margin-bottom: var(--space-10);
+}
+.site-floor-add label {
+  flex: 1 1 120px;
+  max-width: 14rem;
+  display: grid;
+  gap: var(--space-4);
+}
+.site-floor-add input {
+  box-sizing: border-box;
+  width: 100%;
+}
+.site-floor-add > input {
+  flex: 1 1 100px;
+  width: auto;
+  min-width: 0;
+  max-width: 14rem;
+}
+.site-floor-add > span {
+  align-self: end;
+  line-height: 34px;
+}
+
+/* 表頭與子系統欄固定，矩陣過大時在框內捲動 */
+.floor-matrix-scroll {
+  overflow: auto;
+  max-height: 70vh;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-8);
+}
+.floor-matrix {
+  border-collapse: collapse;
+  min-width: 100%;
+  font-size: var(--font-size-850);
+  line-height: 1.2;
+}
+.floor-matrix th,
+.floor-matrix td {
+  border-bottom: 1px solid var(--color-border-light);
+  padding: 1px var(--space-4);
+  text-align: center;
+  white-space: nowrap;
+}
+/* 覆蓋全域按鈕 42px 最小高度，讓矩陣一次顯示更多列 */
+.floor-matrix button {
+  min-height: 24px;
+}
+.floor-matrix th:first-child {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  background: var(--color-white);
+  text-align: left;
+  box-shadow: 1px 0 0 var(--color-border);
+}
+.floor-matrix thead th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: var(--color-surface-muted);
+  box-shadow: 0 1px 0 var(--color-border);
+}
+.floor-matrix thead th:first-child {
+  z-index: 3;
+  background: var(--color-surface-muted);
+}
+.floor-matrix th button {
+  padding: 0 var(--space-6);
+  border-color: transparent;
+  background: transparent;
+  font-weight: 600;
+}
+.floor-matrix th button:not(:disabled):hover {
+  background: var(--color-primary-bg-light);
+}
+.matrix-row-head {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  justify-items: start;
+}
+.matrix-row-head .field-error {
+  grid-column: 1 / -1;
+}
+.floor-matrix .matrix-row-handle {
+  padding: 0 var(--space-4);
+  color: var(--color-text-subtle);
+  cursor: grab;
+  touch-action: none;
+}
+.floor-matrix tr[data-dragged] {
+  opacity: 0.45;
+}
+.floor-matrix tr[data-drop='before'] > * {
+  border-top: 3px solid var(--color-primary);
+}
+.floor-matrix tr[data-drop='after'] > * {
+  border-bottom: 3px solid var(--color-primary);
+}
+.matrix-row-head button {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-6);
+}
+.matrix-row-head .equipment-icon {
+  width: 18px;
+  height: 18px;
+  color: var(--color-primary-strong);
+}
+.matrix-row-head button:disabled .equipment-icon {
+  color: inherit;
+}
+.floor-matrix input[type='checkbox'] {
+  min-height: 0;
+  width: 16px;
+  height: 16px;
+  padding: 0;
+}
+/* 整格即為 checkbox 的點選範圍，選取以底色與勾號呈現 */
+.floor-matrix .page-cell {
+  position: relative;
+  min-width: 38px;
+  height: 26px;
+  padding: 0;
+  border: 1px solid var(--color-border);
+  user-select: none;
+}
+.floor-matrix .page-cell[data-selected] {
+  background: var(--color-slate-76);
+}
+.floor-matrix .page-cell[data-selected]::before {
+  content: '✓' / '';
+  color: var(--color-primary-strong);
+  font-weight: 700;
+}
+.floor-matrix .page-cell input[type='checkbox'] {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.floor-matrix .page-cell input[type='checkbox']:disabled {
+  cursor: default;
+}
+.floor-matrix
+  .page-cell:not([data-selected], [data-painting]):has(input:enabled:hover) {
+  background: var(--color-primary-bg-light);
+}
+.floor-matrix .page-cell[data-painting] {
+  background: var(--color-amber-63);
+  box-shadow: inset 0 0 0 2px var(--color-blue-567);
+}
+.floor-matrix .page-cell[data-painting][data-selected] {
+  background: var(--color-blue-194);
+}
+.floor-matrix .page-cell:has(input:focus-visible) {
+  outline: 3px solid var(--color-amber-435);
+  outline-offset: -3px;
+}
+.floor-matrix tr[data-disabled] td:not(:nth-child(2)),
+.floor-matrix tr[data-disabled] th button {
+  opacity: 0.45;
+}
+
+/* 儲存失敗的原因緊接在儲存鈕上方；沒有錯誤時不佔位 */
+.site-settings-errors:empty {
+  display: none;
+}
+
+.displaced-list {
+  display: grid;
+  gap: var(--space-6);
+  max-height: 40vh;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+.displaced-list a {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-12);
+  padding: var(--space-8) var(--space-12);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-8);
+  text-decoration: none;
+}
+.displaced-list a:hover {
+  background: var(--color-primary-bg-light);
+}
+.displaced-list a > span:first-child {
+  display: grid;
+  color: var(--color-text-strong);
+}
+.displaced-list a > span:last-child {
+  flex: none;
+}
+.displaced-list small {
+  color: var(--color-text-muted);
+}
+.displaced-places li {
+  padding: var(--space-8) var(--space-12);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-8);
+}
+.site-floor-list .page-kind {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  min-width: 148px;
+  min-height: 46px;
+  border: 1px dashed var(--color-slate-339);
+  border-radius: var(--radius-6);
+  background: var(--color-slate-29);
+  color: var(--color-text-secondary);
+  font-weight: 700;
+}
+.floor-matrix__kind {
+  display: block;
+  color: var(--color-text-muted);
+  font-weight: 400;
+}
+.floor-matrix .page-cell--none {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-850);
+  text-align: center;
+  background: var(--color-surface-muted);
+}
+
+/* 左側設定頁面與案場，右側配置子系統，一個畫面看完 */
+.overview.site-setup {
+  gap: var(--ui-section-gap, var(--space-10));
+}
+.site-setup > .panel {
+  padding: var(--ui-panel-padding-narrow, var(--space-12));
+}
+.site-setup > .panel > :last-child {
+  margin-bottom: 0;
+}
+.site-setup
+  > .panel:not(:nth-child(2))
+  :is(button, input:not([type='checkbox'])) {
+  min-height: var(--ui-small-nav-height, 34px);
+}
+@media (min-width: 1200px) {
+  .overview.site-setup {
+    grid-template-columns: 500px repeat(2, minmax(0, 1fr));
+    grid-template-rows: auto 1fr;
+    align-items: start;
+  }
+  .site-setup > .panel {
+    grid-column: auto;
+  }
+  .site-setup > .panel:first-child {
+    grid-row: 1 / span 2;
+  }
+  .site-setup > .panel:nth-child(2) {
+    grid-column: 2 / -1;
+  }
+}

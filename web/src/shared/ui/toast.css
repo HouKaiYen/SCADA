@@ -1,0 +1,76 @@
+.toast-area {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  z-index: 1002;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+  width: min(360px, calc(100vw - 32px));
+}
+.toast {
+  position: relative;
+  /* 操作結果排在警報通知下方，靠近角落 */
+  order: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  overflow: hidden;
+  border: 1px solid var(--color-slate-249);
+  border-left: 6px solid var(--color-primary);
+  border-radius: var(--radius-8);
+  background: var(--color-white);
+  box-shadow: 0 8px 24px var(--color-slate-822-a25);
+  animation: toast-in 0.2s ease-out;
+}
+.toast[data-tone='error'] {
+  border-left-color: var(--color-alarm-accent);
+}
+.toast > strong {
+  padding: var(--space-10) var(--space-4) var(--space-10) var(--space-12);
+  font-size: 1.05rem;
+  overflow-wrap: anywhere;
+}
+.toast__body {
+  grid-column: 1 / -1;
+  display: grid;
+  gap: var(--space-4);
+  padding: 0 var(--space-12) var(--space-12);
+  overflow-wrap: anywhere;
+}
+.toast__body p,
+.toast__body ul {
+  margin: 0;
+}
+/* 進度條同時是計時器，減少動態效果時也須保留 */
+.toast__timer {
+  position: absolute;
+  inset: auto 0 0;
+  height: 3px;
+  background: var(--color-primary);
+  transform-origin: left;
+  animation: toast-timer 5s linear forwards;
+}
+.toast[data-tone='error'] .toast__timer {
+  background: var(--color-alarm-accent);
+}
+.toast:hover .toast__timer,
+.toast:focus-within .toast__timer {
+  animation-play-state: paused;
+}
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+@keyframes toast-timer {
+  to {
+    transform: scaleX(0);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .toast {
+    animation: none;
+  }
+}

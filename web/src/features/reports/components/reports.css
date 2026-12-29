@@ -1,0 +1,153 @@
+.mgmt-page {
+  display: grid;
+  grid-template-columns: 240px minmax(0, 1fr);
+  align-items: start;
+  gap: var(--ui-section-gap, var(--space-14));
+}
+.mgmt-page__side,
+.mgmt-page__side .rule-field {
+  display: grid;
+  gap: var(--space-4);
+}
+.mgmt-page__side {
+  gap: var(--ui-form-gap, var(--space-10));
+}
+.mgmt-page__side h2 {
+  margin: 0;
+}
+.mgmt-page__side .rule-field label {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-800);
+}
+.mgmt-page__side :is(select, .date-field > input) {
+  width: 100%;
+  min-width: 0;
+  min-height: var(--ui-small-nav-height, 32px);
+}
+.mgmt-page__side .date-field {
+  display: flex;
+}
+.mgmt-page__side fieldset {
+  display: grid;
+  gap: var(--space-4);
+  margin: 0;
+  padding: var(--space-8) var(--space-10);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-6);
+}
+.mgmt-page__actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+}
+.mgmt-page__side fieldset label {
+  display: flex;
+  align-items: center;
+  gap: var(--space-6);
+}
+/* 固定高度、內容在框內捲動，切換時畫面不跳動 */
+.mgmt-page__main {
+  box-sizing: border-box;
+  height: max(360px, calc(100dvh - var(--header-height, 139px) - 76px));
+  overflow: auto;
+  padding: var(--ui-panel-padding-narrow, var(--space-14));
+  border: 1px solid var(--color-border);
+  border-radius: var(--ui-panel-radius, var(--radius-10));
+}
+.mgmt-report {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-14);
+  overflow-wrap: anywhere;
+}
+.mgmt-report header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-6);
+  padding-bottom: var(--space-8);
+  border-bottom: 2px solid var(--color-border);
+}
+.mgmt-report h2,
+.mgmt-report h3,
+.mgmt-report h4,
+.mgmt-report p,
+.mgmt-report dd {
+  margin: 0;
+}
+.mgmt-report section {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-8);
+}
+.mgmt-report dl {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4) var(--space-14);
+  width: 100%;
+  margin: 0;
+  font-size: var(--font-size-850);
+}
+.mgmt-report dl > div {
+  display: flex;
+  gap: var(--space-6);
+}
+.mgmt-report dt {
+  color: var(--color-text-muted);
+}
+.mgmt-report table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--font-size-850);
+  font-variant-numeric: tabular-nums;
+}
+.mgmt-report th,
+.mgmt-report td {
+  padding: var(--ui-row-padding, var(--space-2)) var(--space-8);
+  border-bottom: 1px solid var(--color-border-subtle);
+  text-align: left;
+  vertical-align: top;
+}
+.mgmt-report thead th {
+  background: var(--ui-table-head-bg, transparent);
+}
+/* 各表與虛擬電表是兩張表格，欄寬固定才會對齊 */
+.mgmt-report__meters {
+  table-layout: fixed;
+}
+.mgmt-report__meters th:first-child {
+  width: 34%;
+}
+.mgmt-report__columns {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  align-items: start;
+  gap: var(--space-12);
+}
+@media (max-width: 700px) {
+  .mgmt-page {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+/* 列印只留報表：藏起報表以外的內容，外層容器不裁切 */
+@media print {
+  body:has(.mgmt-report)
+    :not(:has(.mgmt-report), .mgmt-report, .mgmt-report *) {
+    display: none !important;
+  }
+  body:has(.mgmt-report),
+  body:has(.mgmt-report) :has(.mgmt-report) {
+    display: block !important;
+    width: auto !important;
+    height: auto !important;
+    max-height: none !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: visible !important;
+    position: static !important;
+    border: 0 !important;
+    box-shadow: none !important;
+  }
+}

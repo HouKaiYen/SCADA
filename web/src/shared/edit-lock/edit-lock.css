@@ -1,0 +1,29 @@
+/* 編輯登記：他人編輯中的提示與標示，以及唯讀範圍（fieldset 只用來停用內部控制項，不影響版面） */
+.edit-lock-notice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+  margin-bottom: 0.5rem;
+  padding: 0.4rem 0.6rem;
+  border-radius: var(--radius-4);
+  background: var(--color-amber-63);
+  color: var(--color-warning-text);
+}
+
+.lock-scope {
+  display: contents;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+/* 他人編輯中：整區淡化，看得出不能操作 */
+.edit-lock-scope[inert] {
+  opacity: 0.55;
+}
+.edit-lock-badge {
+  display: block;
+  color: var(--color-warning-text);
+}

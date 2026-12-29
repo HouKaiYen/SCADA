@@ -1,0 +1,74 @@
+/* 文字樣式在此重設，外觀才不受開啟處的字級與對齊影響 */
+.dialog {
+  box-sizing: border-box;
+  max-width: calc(100vw - 32px);
+  max-height: calc(100dvh - 32px);
+  padding: 0;
+  border: 1px solid var(--color-border-accent);
+  border-radius: var(--ui-panel-radius, var(--radius-12));
+  background: var(--color-white);
+  box-shadow: 0 16px 40px var(--color-slate-822-a25);
+  color: var(--color-text);
+  font-size: var(--font-size-1000);
+  font-weight: 400;
+  text-align: start;
+  white-space: normal;
+}
+.dialog::backdrop {
+  background: var(--color-slate-822-a40);
+}
+.dialog > .dialog__head {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-12);
+  padding: var(--ui-form-gap, var(--space-12))
+    var(--ui-panel-padding-narrow, var(--space-18));
+  border-bottom: 1px solid var(--color-border-light);
+  background: var(--color-white);
+}
+.dialog > .dialog__head h2 {
+  margin: 0;
+  font-size: var(--font-size-1000);
+  overflow-wrap: anywhere;
+}
+.dialog > .dialog__head h2 small {
+  margin-left: var(--space-6);
+  color: var(--color-text-muted);
+  font-weight: 400;
+}
+.dialog > .dialog__head button {
+  flex: none;
+}
+.dialog__body {
+  padding: var(--ui-form-gap, var(--space-12))
+    var(--ui-panel-padding-narrow, var(--space-18))
+    var(--ui-panel-padding-narrow, var(--space-18));
+}
+.dialog__body,
+.dialog__body > form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--ui-form-gap, var(--space-12));
+}
+.dialog__body > p,
+.dialog__body > form > p {
+  margin: 0;
+}
+/* 內容最後一列的取消、完成等按鈕 */
+.dialog__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--space-8);
+}
+.dialog__actions .primary {
+  margin-top: 0;
+}
+.confirm-dialog__message {
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}

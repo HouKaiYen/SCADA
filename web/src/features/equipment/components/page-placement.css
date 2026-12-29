@@ -1,0 +1,49 @@
+/* 設備與點位：出現的頁面 */
+.page-placement {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-4) var(--space-10);
+  margin-top: var(--space-8);
+  font-size: var(--font-size-850);
+}
+.page-placement__label {
+  font-weight: 700;
+}
+.page-placement__summary {
+  flex: 1 1 200px;
+  min-width: 0;
+  color: var(--color-text-muted);
+}
+.placement-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.placement-table th {
+  width: 6em;
+  padding: var(--space-8) var(--space-8) var(--space-8) 0;
+  text-align: left;
+  vertical-align: top;
+  white-space: nowrap;
+}
+.placement-table td {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4) var(--space-14);
+  padding: var(--space-8) 0;
+}
+.placement-table tr + tr :is(th, td) {
+  border-top: 1px solid var(--color-slate-82);
+}
+.placement-table label {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-4);
+}
+.placement-table small {
+  padding: 0 5px;
+  border-radius: var(--radius-4);
+  background: var(--color-slate-43);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-750);
+}

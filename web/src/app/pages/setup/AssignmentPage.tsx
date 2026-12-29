@@ -1,0 +1,103 @@
+import { useQueryClient } from '@tanstack/react-query';
+import { communicationQuery } from '@/features/communication';
+import { PointTableActions } from '@/features/point-table';
+import { useState } from 'react';
+import {
+  AddressCheck,
+  pointsOnAddress,
+  equipmentQuery,
+  useEquipmentDraft,
+} from '@/features/equipment';
+import { SegmentedTabs, Toast } from '@/shared/ui';
+import { pointLinks } from './point-links';
+import { EquipmentSection } from './EquipmentSection';
+
+type View = 'equipment' | 'address';
+const views: readonly { value: View; label: string }[] = [
+  { value: 'equipment', label: '設備' },
+  { value: 'address', label: '位址檢查' },
+];
+
+/** 建置流程 ③ 設備與點位：以設備為主，位址檢查為輔。 */
+export function AssignmentPage({
+  initialEquipment,
+  initialPoint,
+}: {
+  /** 進入時開啟的設備 id */
+  initialEquipment?: string;
+  /** 進入時開啟設定的點位 id */
+  initialPoint?: string;
+}) {
+  const { data, change, reload } = useEquipmentDraft();
+  const [view, setView] = useState<View>('equipment');
+  const client = useQueryClient();
+  const [message, setMessage] = useState<string>();
+  const [focusAddress, setFocusAddress] = useState<string>();
+
+  /** 匯入在伺服器完成：重新讀取通訊位址、設備與點位 */
+  async function imported(text: string) {
+    await Promise.all(
+      [communicationQuery, equipmentQuery].map(({ queryKey }) =>
+        client.refetchQueries({ queryKey }),
+      ),
+    );
+    reload();
+    setMessage(text);
+  }
+
+  const usedCount = data.addresses.filter(
+    (item) => pointsOnAddress(item.id, data).length > 0,
+  ).length;
+
+  return (
+    <div className="assignment">
+      <div className="assignment-toolbar">
+        <SegmentedTabs
+          tabs
+          small
+          label="檢視方式"
+          options={views}
+          value={view}
+          onChange={(next) => {
+            if (next === 'address') setFocusAddress(undefined);
+            setView(next);
+          }}
+        />
+        <span className="hint">
+          {data.equipment.length} 台設備、{data.points.length} 個點位｜已使用{' '}
+          {usedCount}／{data.addresses.length} 個通訊位址
+        </span>
+        <PointTableActions onImported={(text) => void imported(text)} />
+      </div>
+      {message && (
+        <Toast
+          key={message}
+          title={message}
+          onClose={() => setMessage(undefined)}
+        />
+      )}
+
+      {view === 'equipment' ? (
+        <EquipmentSection
+          data={data}
+          initialEquipment={initialEquipment}
+          initialPoint={initialPoint}
+          onChange={change}
+          onImported={(text) => void imported(text)}
+          onCheckAddress={(id) => {
+            setFocusAddress(id);
+            setView('address');
+          }}
+        />
+      ) : (
+        <AddressCheck
+          key={focusAddress ?? 'all'}
+          data={data}
+          onChange={change}
+          initialAddress={focusAddress}
+          links={pointLinks}
+        />
+      )}
+    </div>
+  );
+}

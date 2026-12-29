@@ -1,0 +1,120 @@
+/* 【畫面範例】控制群組：左側清單、右側成員 */
+.control-groups {
+  display: grid;
+  grid-template-columns: clamp(220px, 24vw, 280px) minmax(0, 1fr);
+  align-items: start;
+  gap: var(--space-12);
+}
+.control-groups > .panel {
+  min-width: 0;
+}
+.control-groups__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-8);
+}
+.control-groups__head h2 {
+  margin: 0;
+}
+.control-groups__list ul {
+  display: grid;
+  gap: var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.control-groups__list li button {
+  display: grid;
+  width: 100%;
+  gap: var(--space-2);
+  text-align: left;
+}
+.control-groups__list li button small {
+  color: var(--color-text-muted);
+}
+.control-groups__list [aria-pressed='true'] {
+  border-color: var(--color-primary);
+  background: var(--color-primary-bg);
+  color: var(--color-primary-strong);
+}
+.control-groups__detail {
+  display: grid;
+  gap: var(--space-10);
+}
+.control-groups__detail h3 {
+  margin: var(--space-4) 0 0;
+}
+.control-groups__filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-6);
+}
+.control-groups__filters > * {
+  min-width: 0;
+}
+.control-groups__table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.control-groups__table :is(th, td) {
+  padding: var(--space-4) var(--space-6);
+  border-bottom: 1px solid var(--color-divider);
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.control-groups__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-8);
+}
+@media (max-width: 720px) {
+  .control-groups {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.control-groups__name {
+  display: grid;
+  gap: var(--space-4);
+  max-width: 360px;
+}
+.control-groups__value {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-4);
+}
+.control-groups__value input {
+  width: 90px;
+}
+.control-groups__value--slider input {
+  width: 140px;
+}
+.control-groups__value output {
+  min-width: 4.4em;
+  font-variant-numeric: tabular-nums;
+}
+/* 窄畫面：成員與可加入的設備逐列換行，不左右捲動 */
+@media (max-width: 720px) {
+  .control-groups__name input {
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+  }
+  .control-groups__table thead {
+    display: none;
+  }
+  .control-groups__table tr {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    border-bottom: 1px solid var(--color-divider);
+  }
+  .control-groups__table td {
+    border-bottom: 0;
+  }
+  .control-groups__table td:last-child {
+    margin-left: auto;
+  }
+}

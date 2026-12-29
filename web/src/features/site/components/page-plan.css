@@ -1,0 +1,116 @@
+.site-floor-list .plan-button {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-8);
+  min-width: 148px;
+  padding: 3px var(--space-10) 3px var(--space-4);
+}
+.plan-button__image {
+  display: grid;
+  grid-template: 100% / 100%;
+  place-items: center;
+  width: 54px;
+  height: 38px;
+  overflow: hidden;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-4);
+  background: var(--color-white);
+  color: var(--color-primary-strong);
+}
+.plan-button__image[data-empty] {
+  border-style: dashed;
+}
+.plan-button__image img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.page-plan-drop {
+  display: grid;
+  grid-template: 100% / 100%;
+  place-items: center;
+  height: min(320px, 32vh);
+  padding: var(--space-8);
+  border: 2px dashed var(--color-slate-214);
+  border-radius: var(--radius-8);
+  background: var(--color-surface-muted);
+  color: var(--color-text-muted);
+}
+.page-plan-drop p {
+  margin: 0;
+}
+.page-plan-drop[data-dragging] {
+  border-color: var(--color-primary);
+  background: var(--color-primary-bg);
+}
+.page-plan-drop img {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  object-fit: contain;
+}
+.page-plan-file,
+.page-plan-quick {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-8);
+}
+.page-plan-file .hint {
+  overflow-wrap: anywhere;
+}
+/* 與取消、套用分開，靠左 */
+.page-plan-remove {
+  margin-right: auto;
+}
+.page-plan-targets {
+  display: grid;
+  gap: var(--space-8);
+  min-width: 0;
+  margin: 0;
+  padding: var(--space-10) var(--space-12);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-8);
+}
+.page-plan-targets legend {
+  font-weight: 700;
+}
+.page-plan-quick button {
+  min-height: 34px;
+}
+.page-plan-targets ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: var(--space-4) var(--space-12);
+  max-height: 216px;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+.page-plan-targets label {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+}
+.page-plan-targets input {
+  flex: none;
+  width: 18px;
+  min-height: 0;
+  height: 18px;
+}
+.page-plan-targets label span {
+  display: grid;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.page-plan-targets small {
+  color: var(--color-text-muted);
+}
+.page-plan-warning {
+  padding: var(--space-8) var(--space-12);
+  border: 1px solid var(--color-amber-349);
+  border-radius: var(--radius-8);
+  background: var(--color-amber-45);
+}

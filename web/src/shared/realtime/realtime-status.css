@@ -1,0 +1,8 @@
+.realtime-status {
+  white-space: nowrap;
+  border-radius: var(--radius-5);
+  padding: var(--space-2) var(--space-8);
+  background: var(--color-amber-63);
+  color: var(--color-warning-text);
+  font-size: var(--font-size-850);
+}

@@ -1,0 +1,57 @@
+{
+	admin off
+	persist_config off
+	auto_https disable_redirects
+	servers {
+		protocols h1 h2
+	}
+}
+
+https://{$SCADA_PROXY_PUBLIC_IP}:{$SCADA_PROXY_HTTPS_PORT:443} {
+	tls "{$SCADA_PROXY_CERT_FILE}" "{$SCADA_PROXY_CERT_KEY_FILE}"
+
+	@approved {
+		remote_ip {$SCADA_PROXY_ALLOWED_CIDRS:192.0.2.255/32}
+		# 網頁與靜態檔（畫面網址與 Program.cs 的 clientPages 相同）
+		path / /index.html /assets/* /login /change-password /icons
+		path /monitoring /monitoring/* /engineering /engineering/*
+		path /graphics /graphics/* /events/* /reliability /energy/demand /energy/demand/
+		# 登入、帳號與權限
+		path /api/sessions /api/sessions/current /api/sessions/current/password
+		path /api/visitor-access /api/visitor-sessions /api/capabilities
+		path /api/accounts /api/accounts/* /api/roles /api/roles/*
+		# 監控與控制
+		path /api/alarms /api/alarms/* /api/alarm-counts /api/alarm-acknowledgements /api/alarm-groups /api/alarm-reactions
+		path /api/points/* /api/screens/* /api/reliability/* /api/control/* /api/control-conflicts
+		path /api/control-groups /api/control-groups/* /api/virtual-buttons /api/virtual-buttons/*
+		path /api/cameras /api/cameras/* /api/camera-previews /api/camera-previews/* /api/elevator-cameras /api/elevator-cameras/*
+		path /api/communication-status /api/communication-status/* /api/run-status /api/trials /api/recorded-points
+		path /api/audit /api/operation-log /api/exports /api/reports/*
+		# 能源
+		path /api/energy/* /api/billing-usages/* /api/meter-card-orders/* /api/meter-comparisons/*
+		path /api/meters /api/meters/* /api/virtual-meters /api/virtual-meters/* /api/tariff-plans /api/tariff-plans/* /api/tariff-settings/*
+		path /api/meter-period-usages /api/meter-sampling-defaults /api/meter-usages
+		# 工程設定
+		path /api/equipment /api/equipment/* /api/acquisition/* /api/config/* /api/licensing/* /api/site/* /api/subsystem-graphics/* /api/device-templates /api/device-templates/*
+		path /api/communication-module-templates /api/communication-module-templates/*
+		path /api/history-retention /api/host-status /api/startup-setting /api/server-restarts
+		# 即時連線
+		path /hubs/realtime /hubs/realtime/negotiate
+	}
+
+	route @approved {
+		request_header -Forwarded
+		request_header -X-Forwarded-*
+		request_header -X-Original-*
+		request_header -X-Scada-Proxy-Key
+		reverse_proxy 127.0.0.1:{$SCADA_PROXY_BACKEND_PORT} {
+			header_up Host {$SCADA_PROXY_PUBLIC_IP}
+			header_up -X-Forwarded-Host
+			header_up X-Forwarded-For {http.request.remote.host}
+			header_up X-Forwarded-Proto https
+			header_up X-Scada-Proxy-Key {env.SCADA_PROXY_SHARED_KEY}
+		}
+	}
+
+	respond 403
+}

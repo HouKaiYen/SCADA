@@ -1,0 +1,442 @@
+.lighting-preview__layout {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(220px, 1fr);
+  align-items: start;
+  gap: var(--space-20);
+}
+
+.lighting-preview__drawing {
+  background: var(--color-slate-47);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-8);
+  overflow: hidden;
+}
+
+.lighting-preview__drawing svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.lighting-preview__floor {
+  fill: var(--color-white);
+  stroke: var(--color-slate-596);
+  stroke-width: 3px;
+}
+
+.lighting-preview__wall {
+  fill: none;
+  stroke: var(--color-slate-596);
+  stroke-width: 3px;
+}
+
+.lighting-preview__room-name,
+.lighting-preview__circuit text {
+  fill: var(--color-slate-780);
+  font-size: 18px;
+  font-weight: 650;
+}
+
+.lighting-preview__circuit polygon,
+.lighting-preview__circuit circle {
+  fill: var(--color-slate-53-b);
+  stroke: var(--color-slate-459);
+  stroke-width: 2px;
+  stroke-dasharray: 5 4;
+}
+
+.lighting-preview__circuit[data-lit='true'] :is(polygon, circle) {
+  fill: var(--color-yellow-218);
+  stroke: var(--color-amber-718);
+  stroke-dasharray: none;
+}
+
+/* 離線：點線與較深的灰色，和已關閉的虛線淺灰分開 */
+.lighting-preview__circuit[data-offline] :is(polygon, circle) {
+  fill: var(--color-disabled);
+  stroke: var(--color-offline);
+  stroke-width: 3px;
+  stroke-dasharray: 2 6;
+  stroke-linecap: round;
+}
+
+.lighting-preview__circuit[data-previewed='true'] :is(polygon, circle) {
+  stroke: var(--color-blue-622);
+  stroke-width: 5px;
+  stroke-dasharray: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .lighting-preview__circuit :is(polygon, circle) {
+    transition: fill 160ms ease-out;
+  }
+}
+
+.lighting-preview__switches {
+  display: grid;
+  gap: var(--space-8);
+}
+
+.lighting-preview__legend-lit,
+.lighting-preview__legend-range {
+  display: inline-block;
+  box-sizing: border-box;
+  width: 13px;
+  height: 13px;
+  border-radius: 3px;
+  vertical-align: middle;
+}
+
+.lighting-preview__legend-lit {
+  background: var(--color-yellow-218);
+  border: 1px solid var(--color-amber-718);
+}
+
+.lighting-preview__legend-range {
+  border: 2px solid var(--color-blue-622);
+}
+
+.lighting-preview__controls-title {
+  margin: 0 0 var(--space-8);
+}
+
+.lighting-preview__switch-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: var(--space-8);
+  padding: var(--space-8) var(--space-10);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-8);
+}
+
+.lighting-preview__switch-row[data-previewed='true'] {
+  border-color: var(--color-primary-strong);
+  background: var(--color-slate-43-b);
+}
+
+.lighting-preview__switch-row strong,
+.lighting-preview__switch-row small {
+  display: block;
+}
+
+.lighting-preview__switch-row small {
+  color: var(--color-text-muted);
+}
+
+.lighting-preview__status .equipment-icon {
+  width: 32px;
+  height: 32px;
+}
+
+/* 照明設備卡片：標題列（設備名稱與整體狀態）＋開關列＋調光列 */
+.lighting-preview__cards {
+  display: grid;
+  gap: var(--space-12);
+  min-width: 0;
+}
+
+.lighting-preview__card {
+  container: lighting-card / inline-size;
+  display: grid;
+  gap: var(--space-8);
+  min-width: 0;
+  padding: var(--space-12);
+  border: 1px solid var(--color-slate-163);
+  border-radius: var(--radius-12);
+  background: var(--color-white);
+  box-shadow: 0 1px 2px var(--color-blue-643-a8);
+}
+
+/* 圖面與設備互相對照：有對象時其他範圍淡化，可對照的範圍顯示手指游標 */
+.lighting-preview__drawing[data-focus]
+  .lighting-preview__circuit:not([data-previewed='true']) {
+  opacity: 0.4;
+}
+
+.lighting-preview__circuit[data-linked] {
+  cursor: pointer;
+}
+
+/* 固定一行，範圍名稱多時不壓縮圖面；完整內容在提示文字 */
+.lighting-preview__hint {
+  overflow: hidden;
+  margin: 0;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding: var(--space-6) var(--space-10);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-850);
+}
+
+.lighting-preview__card-title {
+  max-width: 100%;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 700;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.lighting-preview__card[data-selected='true'] {
+  border-color: var(--color-primary-strong);
+  background: var(--color-slate-24);
+}
+
+.lighting-preview__card[data-previewed='true'] {
+  border-color: var(--color-primary-strong);
+  box-shadow: 0 0 0 2px var(--color-blue-643-a18);
+}
+
+.lighting-preview__card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-8);
+  min-width: 0;
+}
+
+.lighting-preview__card-head h4 {
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.lighting-preview__chip {
+  flex: none;
+  padding: var(--space-2) var(--space-10);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface-sunken);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-800);
+  font-weight: 600;
+}
+
+.lighting-preview__chip[data-state='on'] {
+  background: var(--color-yellow-125);
+  color: var(--color-amber-761-b);
+}
+
+.lighting-preview__chip[data-state='offline'] {
+  background: var(--color-red-45);
+  color: var(--color-red-614);
+}
+
+.lighting-preview__card .lighting-preview__switch-row,
+.lighting-preview__card .lighting-preview__dimmer {
+  min-width: 0;
+  margin: 0;
+  padding: var(--space-8) var(--space-10);
+  border: 1px solid var(--color-slate-86);
+  border-radius: var(--radius-8);
+  background: var(--color-gray-20);
+}
+
+.lighting-preview__dimmer {
+  display: grid;
+  gap: var(--space-6);
+  margin-top: var(--space-8);
+  padding: var(--space-8) var(--space-10);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-8);
+}
+
+/* 無段調光：名稱、滑桿、數值同一列 */
+.lighting-preview__dimmer label {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-10);
+}
+
+.lighting-preview__dimmer input[type='range'] {
+  width: 100%;
+  box-sizing: border-box;
+  min-width: 0;
+  margin: 0;
+}
+
+.lighting-preview__dimmer output {
+  min-width: 3.2em;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.lighting-preview__dimmer-name strong,
+.lighting-preview__dimmer-name small {
+  display: block;
+}
+
+.lighting-preview__dimmer-name small {
+  color: var(--color-text-muted);
+}
+
+/* 按鍵調光：名稱與檔位同一列，檔位平均分配寬度，名稱太長以刪節號截斷，不換行 */
+.lighting-preview__dimmer--steps {
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-10);
+}
+
+.lighting-preview__steps {
+  display: flex;
+  gap: var(--space-6);
+  min-width: 0;
+}
+
+.lighting-preview__steps button {
+  flex: 1 1 0;
+  min-width: 0;
+  padding: 5px var(--space-4);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.lighting-preview__steps button[aria-pressed='true'] {
+  border-color: var(--color-primary-strong);
+  background: var(--color-slate-43-b);
+  font-weight: 700;
+}
+
+.lighting-preview__dimmer-name,
+.lighting-preview__card .lighting-preview__switch-row > div:first-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* 卡片很窄時：名稱獨占一列，控制在下一列，仍不換行 */
+@container lighting-card (max-width: 259px) {
+  .lighting-preview__card .lighting-preview__switch-row {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+
+  .lighting-preview__card .lighting-preview__switch-row > div:first-child {
+    grid-column: 1 / -1;
+  }
+
+  .lighting-preview__card .lighting-preview__state-text {
+    font-weight: 600;
+    white-space: nowrap;
+  }
+
+  .lighting-preview__state-text[data-state='on'] {
+    color: var(--color-amber-761-b);
+  }
+
+  .lighting-preview__state-text[data-state='offline'] {
+    color: var(--color-red-614);
+  }
+
+  .lighting-preview__switch-row .switch {
+    justify-self: end;
+  }
+
+  .lighting-preview__dimmer label {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .lighting-preview__dimmer label .lighting-preview__dimmer-name {
+    grid-column: 1 / -1;
+  }
+
+  .lighting-preview__dimmer--steps {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.lighting-preview__controlled {
+  padding-left: 1.2em;
+}
+
+@media (max-width: 720px) {
+  .lighting-preview__layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.lighting-preview--primary {
+  container: lighting-graphic / inline-size;
+}
+
+.lighting-preview--primary .lighting-preview__layout {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.lighting-preview--primary .lighting-preview__drawing {
+  background: var(--color-white);
+}
+
+.lighting-preview--primary .lighting-preview__circuit :is(polygon, circle) {
+  fill-opacity: 0.55;
+}
+
+.lighting-preview--primary .lighting-preview__circuit text {
+  paint-order: stroke;
+  stroke: var(--color-white);
+  stroke-width: 3px;
+  stroke-linejoin: round;
+}
+
+@container lighting-graphic (min-width: 740px) {
+  .lighting-preview--primary .lighting-preview__layout {
+    grid-template-columns: minmax(0, 1fr) 280px;
+    gap: var(--space-16);
+  }
+}
+
+@media (min-height: 480px) {
+  .lighting-preview--primary {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-height: 0;
+    padding: var(--space-4) var(--space-8) var(--space-8);
+  }
+
+  .lighting-preview--primary > :is(h2, p) {
+    margin-bottom: var(--space-4);
+  }
+
+  .lighting-preview--primary .lighting-preview__layout {
+    flex: 1;
+    min-height: 0;
+    grid-template-rows: minmax(0, 1fr) auto;
+    align-items: stretch;
+    gap: var(--space-8);
+  }
+
+  .lighting-preview--primary .lighting-preview__drawing {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
+
+  .lighting-preview--primary .lighting-preview__drawing svg {
+    flex: 1;
+    min-height: 0;
+  }
+
+  .lighting-preview--primary .lighting-preview__switch-row {
+    padding: 0 5px;
+  }
+
+  .lighting-preview--primary .lighting-preview__switches {
+    gap: var(--space-4);
+  }
+}
+
+@container lighting-graphic (min-width: 620px) {
+  .lighting-preview--primary .lighting-preview__layout {
+    grid-template-columns: minmax(0, 1fr) 210px;
+    grid-template-rows: minmax(0, 1fr);
+  }
+}

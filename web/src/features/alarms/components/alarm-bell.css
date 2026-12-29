@@ -1,0 +1,90 @@
+.alarm-bell {
+  anchor-name: --alarm-bell;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-4);
+  margin-left: auto;
+  padding: 0 var(--space-8);
+  font-weight: 700;
+}
+.alarm-bell svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.alarm-bell[data-waiting] {
+  border-color: var(--color-red-614);
+  color: var(--color-red-614);
+}
+.alarm-bell + * + .topbar-site {
+  margin-left: 0;
+}
+
+/* 貼在鈴鐺下方；不支援錨定的瀏覽器改貼在頁首下方 */
+.alarm-bell__popup {
+  position: fixed;
+  inset: auto;
+  top: var(--header-height);
+  right: var(--space-12);
+  box-sizing: border-box;
+  width: min(460px, 100vw - 40px);
+  max-height: min(70svh, 560px);
+  padding: var(--space-12);
+  overflow: hidden auto;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-8);
+  background: var(--color-white);
+  color: inherit;
+  box-shadow: 0 10px 28px var(--color-slate-822-a20);
+}
+@supports (top: anchor(bottom)) {
+  .alarm-bell__popup {
+    position-anchor: --alarm-bell;
+    top: calc(anchor(bottom) + var(--space-6));
+  }
+  @media (min-width: 720px) {
+    .alarm-bell__popup {
+      right: anchor(right);
+    }
+  }
+}
+.alarm-bell__heading {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-12);
+  margin-bottom: var(--space-8);
+}
+.alarm-bell__popup ul {
+  display: grid;
+  gap: var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.alarm-bell__item {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-2) var(--space-8);
+  padding: var(--space-6) var(--space-8);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-6);
+  color: inherit;
+  text-decoration: none;
+}
+.alarm-bell__item:hover,
+.alarm-bell__item:focus-visible {
+  border-color: var(--color-primary);
+  background: var(--color-primary-bg);
+}
+.alarm-bell__item .status {
+  font-size: var(--font-size-800);
+}
+.alarm-bell__item small {
+  grid-column: 1 / -1;
+  color: var(--color-text-muted);
+}

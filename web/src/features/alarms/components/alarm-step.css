@@ -1,0 +1,189 @@
+.alarm-step {
+  display: grid;
+  gap: var(--ui-section-gap, var(--space-12));
+}
+.alarm-section {
+  display: grid;
+  gap: var(--space-10);
+  min-width: 0;
+  margin: 0;
+}
+.alarm-section :is(h2, p) {
+  margin: 0;
+}
+/* 框住表格內隱藏的標籤，避免整頁被撐寬 */
+.alarm-scroll {
+  position: relative;
+  overflow-x: auto;
+  border: 1px solid var(--color-border-light);
+  border-radius: var(--radius-8);
+}
+.alarm-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--font-size-875);
+}
+.alarm-table :is(th, td) {
+  padding: var(--ui-row-padding, var(--space-2)) var(--space-8);
+  border-bottom: 1px solid var(--color-surface-sunken);
+  text-align: left;
+  white-space: nowrap;
+}
+.alarm-table thead th {
+  background: var(--ui-table-head-bg, var(--color-surface-muted));
+}
+.alarm-table tbody tr:hover {
+  background: var(--color-gray-18);
+}
+.alarm-muted {
+  color: var(--color-text-muted);
+}
+.alarm-cell--text {
+  max-width: 18rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.alarm-section {
+  gap: var(--space-6);
+}
+.alarm-section .hint {
+  font-size: var(--font-size-813);
+}
+.alarm-table thead th {
+  background: var(--color-surface-muted);
+  white-space: nowrap;
+}
+.alarm-table tbody tr:last-child > * {
+  border-bottom: 0;
+}
+.alarm-table input[type='checkbox'] {
+  width: 18px;
+  height: 18px;
+  min-height: 0;
+  margin: 0;
+  vertical-align: middle;
+}
+.alarm-table input:not([type='checkbox']) {
+  width: 7.5rem;
+  min-height: 28px;
+  padding-block: 0;
+  box-sizing: border-box;
+}
+.alarm-table :is(button, select) {
+  min-height: 28px;
+  padding-block: 0;
+  font-size: inherit;
+}
+.alarm-filters,
+.alarm-bulk {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-8);
+}
+.alarm-bulk {
+  padding: var(--space-4) var(--space-8);
+  border-radius: var(--radius-8);
+  background: var(--color-surface-muted);
+  font-size: var(--font-size-875);
+}
+.alarm-bulk label {
+  display: flex;
+  align-items: center;
+  gap: var(--space-6);
+}
+.alarm-bulk :is(button, select),
+.alarm-filters :is(button, select) {
+  min-height: 28px;
+  padding-block: 0;
+  font-size: inherit;
+}
+.alarm-group__members {
+  display: grid;
+  gap: var(--space-8);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.alarm-group__members {
+  display: flex;
+  flex-wrap: wrap;
+}
+.alarm-group__members li {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-4);
+  padding: var(--space-2) var(--space-4) var(--space-2) var(--space-10);
+  border-radius: var(--radius-6);
+  background: var(--color-surface-muted);
+}
+.alarm-step__status {
+  position: sticky;
+  bottom: 12px;
+  z-index: 2;
+  justify-self: center;
+  padding: var(--space-8) var(--space-16);
+  border-radius: var(--radius-8);
+  background: var(--color-text-strong);
+  color: var(--color-white);
+}
+.alarm-step__status:empty {
+  visibility: hidden;
+}
+.alarm-trial {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  z-index: 10;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-8) var(--space-12);
+  max-width: min(560px, calc(100vw - 32px));
+  box-sizing: border-box;
+  margin: 0;
+  padding: var(--space-12);
+  border: 1px solid var(--color-slate-249);
+  border-radius: var(--radius-8);
+  background: var(--color-white);
+  box-shadow: 0 10px 28px var(--color-slate-822-a20);
+}
+/* 點位警報側邊欄：覆蓋在右側，不離開這一步 */
+.alarm-drawer {
+  position: fixed;
+  top: 120px;
+  right: 16px;
+  z-index: 30;
+  display: grid;
+  align-content: start;
+  gap: var(--space-10);
+  width: min(420px, calc(100vw - 32px));
+  max-height: calc(100dvh - 140px);
+  overflow: auto;
+  box-shadow: 0 12px 32px var(--color-slate-804-a22);
+}
+.alarm-drawer__head {
+  display: flex;
+  align-items: start;
+  justify-content: space-between;
+  gap: var(--space-8);
+}
+.alarm-drawer__head h3 {
+  margin: 0;
+}
+.alarm-drawer__head small {
+  color: var(--color-text-muted);
+}
+.alarm-table tr[data-selected] {
+  background: var(--color-primary-bg);
+}
+
+/* 監控總覽導覽列右側的自動跳頁開關 */
+.auto-jump {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-6);
+  margin-left: auto;
+  font-size: var(--font-size-900);
+}

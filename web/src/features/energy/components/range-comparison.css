@@ -1,0 +1,63 @@
+.ranges__result {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-12);
+}
+.ranges__trend {
+  grid-column: 1 / -1;
+}
+.ranges__presets {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: var(--space-4);
+}
+.ranges__presets button {
+  padding: 0 var(--space-4);
+  font-size: var(--font-size-850);
+}
+.ranges__dates {
+  display: flex;
+  flex-basis: 100%;
+  align-items: center;
+  justify-content: space-between;
+}
+@media (max-width: 1300px) {
+  .ranges__result {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.ranges__segments {
+  display: grid;
+  gap: var(--space-6);
+}
+
+.ranges__segment {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-6);
+}
+
+.ranges__segment small {
+  color: var(--color-text-muted);
+}
+
+.ranges__swatch {
+  display: inline-block;
+  margin-right: var(--space-6);
+}
+
+.ranges__segments button[aria-pressed='true'] {
+  font-weight: 700;
+  border-color: var(--color-primary);
+}
+
+.analysis__table td.ranges__amount {
+  text-align: right;
+}
+
+.ranges__amount small {
+  margin-left: var(--space-8);
+  color: var(--color-text-muted);
+}

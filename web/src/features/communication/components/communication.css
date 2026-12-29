@@ -1,0 +1,415 @@
+.communication {
+  display: grid;
+  gap: var(--ui-section-gap, var(--space-10));
+  min-width: 0;
+}
+.communication > * {
+  min-width: 0;
+}
+.communication h3 {
+  margin: 0 0 var(--space-10);
+  font-size: var(--font-size-1000);
+}
+.communication .hint {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-900);
+  margin: 0 0 var(--space-10);
+}
+.communication .field-error {
+  color: var(--color-alarm);
+  font-size: var(--font-size-850);
+}
+.communication-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-12);
+  align-items: center;
+  justify-content: space-between;
+}
+.communication-toolbar .hint {
+  margin: 0;
+}
+.communication-message:empty {
+  display: none;
+}
+
+.table-scroll {
+  position: relative;
+  overflow-x: auto;
+}
+.connection-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.connection-table th,
+.connection-table td {
+  padding: var(--space-8) var(--space-10);
+  border-bottom: 1px solid var(--color-border-light);
+  text-align: left;
+  white-space: nowrap;
+}
+.connection-table thead th {
+  background: var(--ui-table-head-bg, var(--color-surface-muted));
+  font-size: var(--font-size-880);
+  color: var(--color-slate-718);
+}
+.connection-table tbody th {
+  font-weight: 600;
+}
+.row-actions {
+  display: flex;
+  gap: var(--space-6);
+  justify-content: flex-end;
+}
+.row-actions button {
+  min-height: 34px;
+}
+.attached-devices {
+  background: var(--color-gray-18);
+  padding: var(--space-6) var(--space-10) var(--space-10) 28px;
+}
+/* 為各層的操作保留欄寬，窄版在表格內捲動。 */
+.module-list > table {
+  width: 100%;
+  table-layout: fixed;
+}
+.module-list > table > thead th:first-child {
+  width: 80px;
+}
+.module-list > table > thead th:last-child {
+  width: 16rem;
+}
+.attached-devices table {
+  border-collapse: collapse;
+}
+.attached-devices th,
+.attached-devices td {
+  padding: var(--space-4) var(--space-14) var(--space-4) 0;
+  text-align: left;
+  font-size: var(--font-size-900);
+}
+.attached-devices tbody th {
+  font-weight: 400;
+}
+
+.connection-form {
+  display: grid;
+  gap: var(--space-12);
+}
+.connection-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 180px), 1fr));
+  gap: var(--ui-form-gap, var(--space-10)) var(--space-14);
+}
+.connection-fields-hint {
+  grid-column: 1 / -1;
+}
+.connection-field {
+  display: grid;
+  gap: var(--space-4);
+  align-content: start;
+}
+.connection-field input[aria-invalid='true'] {
+  border-color: var(--color-alarm);
+}
+.connection-actions {
+  display: flex;
+  gap: var(--space-10);
+}
+
+.bacnet-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-8) var(--space-12);
+  align-items: center;
+  justify-content: space-between;
+}
+.bacnet-help {
+  margin-bottom: var(--space-12);
+}
+.bacnet-help summary {
+  cursor: pointer;
+  color: var(--color-primary-strong);
+}
+.bacnet-help .hint {
+  margin: var(--space-8) 0;
+}
+.bacnet-form {
+  margin-bottom: var(--space-12);
+  padding: var(--space-12);
+  border: 1px solid var(--color-slate-122);
+  border-radius: var(--radius-8);
+  background: var(--color-slate-22-b);
+}
+.attached-devices .address-table .point-sub {
+  padding-left: 0;
+}
+
+/* 通訊表格與列內操作使用工作區的密度。 */
+.communication h3 {
+  margin-bottom: var(--space-6);
+}
+.communication .hint {
+  font-size: var(--font-size-850);
+  margin-bottom: var(--space-6);
+}
+.communication table th,
+.communication table td {
+  padding: var(--ui-row-padding, var(--space-4)) var(--space-8);
+}
+.communication table thead th {
+  background: var(--ui-table-head-bg, var(--color-surface-muted));
+  font-size: var(--font-size-800);
+}
+.communication .row-actions {
+  gap: var(--space-4);
+  align-items: center;
+}
+.communication .row-actions button,
+.communication .bacnet-head > button,
+.communication-toolbar > button {
+  box-sizing: border-box;
+  height: var(--ui-row-control-height, 28px);
+  min-height: var(--ui-row-control-height, 28px);
+  min-width: 3.25rem;
+  padding: 0 var(--space-10);
+  font-size: var(--font-size-850);
+  white-space: nowrap;
+}
+.communication .link-button {
+  min-height: var(--ui-row-control-height, 28px);
+}
+.communication .status-badge {
+  font-size: var(--font-size-800);
+}
+.communication .bacnet-help {
+  margin-bottom: var(--space-6);
+}
+
+/* 新增連線：先選類型 */
+.connection-choice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  gap: var(--space-6);
+  padding: var(--space-8) var(--space-10);
+  border: 1px solid var(--color-border-accent);
+  border-radius: var(--radius-8);
+  background: var(--color-slate-25);
+}
+.connection-choice > span {
+  align-self: center;
+  font-weight: 700;
+}
+.connection-choice > button:not(.link-button) {
+  display: grid;
+  justify-items: start;
+  gap: 0;
+  min-width: 9rem;
+  padding: var(--space-4) var(--space-12);
+  text-align: left;
+}
+.connection-choice small {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-750);
+  font-weight: 400;
+}
+.connection-choice .link-button {
+  align-self: center;
+}
+.communication .connection-form {
+  gap: var(--space-8);
+  margin-bottom: var(--space-8);
+  padding: var(--space-10) var(--space-12);
+  border: 1px solid var(--color-slate-122);
+  border-radius: var(--radius-8);
+  background: var(--color-slate-22-b);
+}
+.connection-form-body {
+  display: grid;
+  gap: inherit;
+}
+.communication .dialog .connection-form {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+.communication .dialog__actions button {
+  box-sizing: border-box;
+  margin: 0;
+  min-height: var(--ui-control-height, 42px);
+  min-width: 5rem;
+  padding: 0 var(--space-12);
+}
+.module-edit-form .module-form-fields {
+  white-space: normal;
+}
+.module-edit-form .module-form-fields :is(label, input) {
+  max-width: 100%;
+  box-sizing: border-box;
+}
+.communication .connection-form h3 {
+  margin: 0;
+}
+.communication .connection-fields {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 140px), 1fr));
+  gap: var(--space-6) var(--space-10);
+}
+.communication .connection-field {
+  gap: var(--space-2);
+  font-size: var(--font-size-850);
+}
+.communication .connection-form input,
+.communication .connection-form select,
+.communication .connection-form button {
+  min-height: 30px;
+  padding-top: var(--space-2);
+  padding-bottom: var(--space-2);
+  font-size: var(--font-size-900);
+}
+.communication .connection-field input,
+.communication .connection-field select {
+  width: 100%;
+  box-sizing: border-box;
+}
+.connection-advanced {
+  margin: var(--space-8) 0;
+}
+.connection-advanced summary {
+  cursor: pointer;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-850);
+}
+.connection-advanced .hint {
+  margin: var(--space-4) 0 var(--space-6);
+}
+.import-problems {
+  margin: 0;
+  padding-left: var(--space-18);
+  color: var(--color-alarm);
+  font-size: var(--font-size-850);
+}
+.template-editor {
+  display: grid;
+  gap: var(--space-8);
+}
+.template-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-6) var(--space-12);
+}
+.template-head label {
+  display: grid;
+  gap: var(--space-2);
+  font-size: var(--font-size-850);
+}
+.template-points th,
+.template-points td {
+  padding: var(--space-4) var(--space-6);
+}
+.import-grid {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: var(--space-8) var(--space-12);
+  align-items: center;
+  margin: var(--space-8) 0;
+}
+.import-grid > span {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-900);
+}
+.import-grid .hint {
+  margin: var(--space-4) 0 0;
+  font-size: var(--font-size-850);
+  color: var(--color-text-muted);
+}
+.import-inline {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-6) var(--space-10);
+  align-items: center;
+}
+.import-summary {
+  margin: var(--space-6) 0;
+  font-size: var(--font-size-900);
+}
+
+.communication .table-scroll {
+  container-type: inline-size;
+}
+.communication .address-panel {
+  position: sticky;
+  left: 0;
+  box-sizing: border-box;
+  min-width: 0;
+  max-width: calc(100cqw - 24px);
+  --address-control-height: var(--ui-row-control-height, 28px);
+  gap: var(--space-6);
+  margin: var(--space-2) 0;
+  padding: var(--space-8);
+}
+.communication .address-panel .hint {
+  margin: 0;
+}
+.address-panel .method-form {
+  gap: var(--space-6) var(--space-8);
+}
+.address-panel .method-form label,
+.address-panel .method-import label {
+  gap: var(--space-2);
+  min-width: 0;
+  max-width: 100%;
+  font-size: var(--font-size-850);
+}
+.address-panel .method-form input {
+  width: 7rem;
+}
+.address-panel .method-form :is(input, select, button),
+.address-panel .method-import-actions button,
+.address-panel .address-table :is(input, button.danger) {
+  box-sizing: border-box;
+  height: var(--address-control-height);
+  min-height: var(--address-control-height);
+  max-width: 100%;
+  margin: 0;
+  padding: 0 var(--space-8);
+  font-size: var(--font-size-850);
+}
+.address-format-help {
+  flex-basis: 100%;
+  font-size: var(--font-size-850);
+}
+.address-format-help summary {
+  width: fit-content;
+  color: var(--color-primary-strong);
+  cursor: pointer;
+}
+.communication .address-format-help .hint {
+  margin-top: var(--space-4);
+}
+.communication .address-table :is(th, td) {
+  padding: var(--space-2) var(--space-8);
+}
+.address-table thead th:first-child {
+  width: 7rem;
+}
+.address-table thead th:nth-child(2) {
+  width: 10rem;
+}
+.address-table thead th:nth-child(3) {
+  width: 10rem;
+}
+.communication .address-table td:last-child {
+  width: 1%;
+  text-align: right;
+}
+.address-panel .address-table input {
+  width: 7.5rem;
+}
+
+@media (max-width: 700px) {
+  .communication .module-list > table {
+    min-width: 650px;
+  }
+}

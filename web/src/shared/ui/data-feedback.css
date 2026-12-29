@@ -1,0 +1,45 @@
+.data-feedback {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-6) var(--space-12);
+  border-radius: var(--radius-6);
+  padding: var(--space-10) var(--space-12);
+  font-size: var(--font-size-900);
+}
+.data-feedback ul {
+  flex-basis: 100%;
+  margin: 0;
+  padding-left: var(--space-20);
+}
+.data-feedback--loading {
+  justify-content: center;
+  background: var(--color-slate-35-b);
+  color: var(--color-slate-576);
+}
+.data-feedback--error {
+  background: var(--color-red-53);
+  color: var(--color-alarm);
+}
+.data-feedback--warning {
+  background: var(--color-amber-63);
+  color: var(--color-warning-text);
+}
+.data-feedback__jump {
+  border: 0;
+  padding: 0;
+  background: none;
+  color: inherit;
+  text-align: left;
+  text-decoration: underline;
+  cursor: pointer;
+}
+/* 儲存中的提示浮在角落，出現與消失時不推擠版面 */
+.data-feedback--saving {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  z-index: 50;
+  background: var(--color-slate-51);
+  box-shadow: 0 2px 8px var(--color-gray-1000-a15);
+}

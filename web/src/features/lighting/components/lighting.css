@@ -1,0 +1,346 @@
+.lighting-plan .lighting-preview__circuit text {
+  font-size: 23px;
+  paint-order: stroke;
+  stroke: var(--color-white);
+  stroke-width: 4px;
+  stroke-linejoin: round;
+}
+.lighting-plan .lighting-preview__circuit :is(polygon, circle) {
+  fill-opacity: 0.55;
+}
+
+.light-editor {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(280px, 26vw, 340px);
+  align-items: start;
+  gap: var(--ui-section-gap, var(--space-12));
+}
+.light-editor__plan {
+  padding: var(--space-12);
+}
+.light-editor__plan .lighting-plan {
+  display: block;
+  /* 整張圖放進畫面高度，不必上下捲動 */
+  width: min(
+    100%,
+    max(420px, 100dvh - var(--header-height, 116px) - 184px) * var(--plan-ratio)
+  );
+  height: auto;
+  margin-inline: auto;
+  border: 1px solid var(--color-slate-424);
+  border-radius: var(--radius-8);
+  user-select: none;
+}
+.light-editable {
+  cursor: grab;
+  touch-action: none;
+}
+.lighting-plan[data-armed],
+.lighting-plan[data-armed] * {
+  cursor: crosshair;
+}
+/* 編輯模式中不在編輯範圍的燈具 */
+.light-editable[data-inactive] {
+  opacity: 0.4;
+  pointer-events: none;
+}
+.light-editable:focus {
+  outline: none;
+}
+.light-editable:focus-visible :is(polygon, circle) {
+  stroke: var(--color-blue-622);
+  stroke-width: 7px;
+}
+.light-canvas {
+  display: grid;
+  gap: var(--space-8);
+}
+.light-canvas__toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-8) var(--space-16);
+}
+.light-canvas__toolbar p {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4) var(--space-12);
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-850);
+  font-variant-numeric: tabular-nums;
+}
+/* 快捷鍵說明與移動狀態疊在同一格，切換時高度不變 */
+.light-canvas__hints {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+}
+.light-canvas__hints > p {
+  grid-area: 1 / 1;
+  align-content: start;
+}
+.light-canvas__hints > [data-hidden='true'] {
+  visibility: hidden;
+}
+.light-canvas kbd {
+  padding: 1px 5px;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-4);
+  background: var(--color-white);
+  color: var(--color-text);
+  font-size: 0.8em;
+}
+.light-handles,
+.light-gizmo {
+  touch-action: none;
+}
+.light-handles :is(circle, line, polygon):focus {
+  outline: none;
+}
+.light-handles circle {
+  fill: var(--color-white);
+  stroke: var(--color-blue-622);
+  stroke-width: 4px;
+}
+.light-handles__vertex {
+  cursor: move;
+}
+.light-handles__vertex[aria-pressed='true'] {
+  fill: var(--color-orange-478);
+  stroke: var(--color-orange-729);
+}
+.light-handles__edge {
+  stroke: var(--color-blue-622);
+  stroke-width: 14px;
+  stroke-opacity: 0.35;
+  stroke-linecap: round;
+  cursor: move;
+}
+.light-handles__edge:hover {
+  stroke-opacity: 0.7;
+}
+.light-handles__edge[aria-pressed='true'] {
+  stroke: var(--color-orange-478);
+  stroke-opacity: 1;
+}
+.light-handles__face {
+  fill: transparent;
+  cursor: move;
+}
+.light-handles__face:hover {
+  fill: var(--color-blue-622-a13);
+}
+.light-handles__face[aria-pressed='true'] {
+  fill: var(--color-orange-478-a27);
+  stroke: var(--color-orange-478);
+  stroke-width: 6px;
+}
+.light-handles__add {
+  cursor: copy;
+}
+.light-handles__add circle {
+  stroke-width: 2px;
+}
+.light-handles__add path {
+  stroke: var(--color-blue-622);
+  stroke-width: 2.5px;
+}
+.light-marquee {
+  fill: var(--color-blue-622-a13);
+  stroke: var(--color-blue-622);
+  stroke-width: 2px;
+  stroke-dasharray: 8 5;
+  pointer-events: none;
+}
+.light-gizmo [data-axis='x'],
+.light-guide[data-axis='x'] {
+  --axis-color: var(--color-red-502);
+}
+.light-gizmo [data-axis='y'],
+.light-guide[data-axis='y'] {
+  --axis-color: var(--color-green-665);
+}
+.light-gizmo path {
+  fill: none;
+  stroke: var(--axis-color);
+  stroke-width: 6px;
+}
+.light-gizmo .light-gizmo__tip {
+  fill: var(--axis-color);
+  stroke: var(--color-white);
+  stroke-width: 2px;
+}
+.light-gizmo .light-gizmo__hit {
+  stroke: transparent;
+  stroke-width: 30px;
+}
+.light-gizmo [data-axis='x'] {
+  cursor: ew-resize;
+}
+.light-gizmo [data-axis='y'] {
+  cursor: ns-resize;
+}
+.light-guide {
+  fill: none;
+  stroke: var(--axis-color);
+  stroke-width: 3px;
+  pointer-events: none;
+}
+.light-editor__side {
+  display: grid;
+  gap: var(--space-10);
+  min-width: 0;
+}
+.light-editor__side label {
+  display: grid;
+  gap: var(--space-4);
+}
+.light-editor__side :is(input, select) {
+  width: 100%;
+  box-sizing: border-box;
+}
+.light-editor__side :is(h2, p) {
+  margin: 0;
+}
+.light-editor__side :is(p, small) {
+  color: var(--color-text-muted);
+}
+.light-editable[data-highlighted='true'] :is(polygon, circle) {
+  fill: var(--color-blue-363);
+  stroke: var(--color-blue-622);
+  stroke-width: 8px;
+  stroke-dasharray: none;
+}
+/* 選取的燈具用橘框，與同一開關的藍框區分 */
+.light-editable[data-selected='true'] :is(polygon, circle) {
+  stroke: var(--color-orange-478);
+  stroke-width: 8px;
+  stroke-dasharray: none;
+}
+.light-switch {
+  display: grid;
+  gap: var(--space-8);
+  padding: var(--space-10) var(--space-12);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-8);
+}
+.light-switch[data-active='true'] {
+  border-color: var(--color-primary-strong);
+  background: var(--color-slate-22);
+}
+.light-switch:hover {
+  border-color: var(--color-primary-strong);
+}
+.light-switch h3 {
+  margin: 0;
+  font-size: var(--font-size-1000);
+}
+.light-switch h3 small {
+  display: block;
+  font-weight: 400;
+}
+.light-switch__add {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-6);
+}
+.light-switch__add button {
+  min-height: 34px;
+}
+.light-editor__list {
+  display: grid;
+  gap: var(--space-6);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.light-editor__list button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-8);
+  width: 100%;
+  text-align: left;
+}
+.light-editor__list button[aria-pressed='true'] {
+  border-color: var(--color-blue-622);
+  background: var(--color-blue-622-a13);
+}
+.light-editor__groups {
+  display: grid;
+  align-content: start;
+  gap: var(--space-10);
+}
+.light-editor__actions {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  gap: var(--space-8);
+}
+.light-editor__actions .primary {
+  margin: 0;
+  padding-inline: var(--space-8);
+}
+.light-editor__side output {
+  min-height: 1.5em;
+}
+.light-selection {
+  display: grid;
+  align-content: start;
+  gap: var(--space-8);
+  padding: var(--space-10) var(--space-12);
+  border: 1px solid var(--color-blue-622);
+  border-radius: var(--radius-8);
+  background: var(--color-white);
+}
+.light-selection__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-6);
+}
+/* 側欄固定高度：清單自己捲動，選取的設定保留同樣高度，頁面長度不隨選取改變 */
+@media (min-width: 901px) and (min-height: 560px) {
+  .light-editor__side {
+    position: sticky;
+    top: calc(var(--header-height, 116px) + 12px);
+    box-sizing: border-box;
+    grid-template-rows: auto auto minmax(0, 1fr) auto auto auto;
+    height: calc(100dvh - var(--header-height, 116px) - 106px);
+    padding: var(--space-12);
+  }
+  .light-editor__groups {
+    overflow-y: auto;
+    scrollbar-gutter: stable;
+  }
+  .light-selection {
+    box-sizing: border-box;
+    height: 160px;
+    overflow-y: auto;
+  }
+}
+@media (max-width: 900px) {
+  .light-editor {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.light-switch__toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-8);
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-weight: inherit;
+  text-align: left;
+}
+.light-switch__toggle::after {
+  content: '▸';
+  color: var(--color-primary-strong);
+  font-size: 1.2rem;
+}
+.light-switch__toggle[aria-expanded='true']::after {
+  content: '▾';
+}

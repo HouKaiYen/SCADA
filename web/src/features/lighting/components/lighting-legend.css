@@ -1,0 +1,24 @@
+/* 色塊的顏色與線條須和 lighting-circuit-preview.css 的燈具範圍一致 */
+.lighting-legend {
+  box-sizing: border-box;
+  width: 20px;
+  height: 20px;
+  border: 2px dashed var(--color-slate-459);
+  border-radius: 3px;
+  background: var(--color-slate-53-b);
+}
+
+.lighting-legend[data-mark='lit'] {
+  border: 2px solid var(--color-amber-718);
+  background: var(--color-yellow-218);
+}
+
+.lighting-legend[data-mark='offline'] {
+  border: 2px dotted var(--color-offline);
+  background: color-mix(in srgb, var(--color-disabled) 55%, transparent);
+}
+
+.lighting-legend[data-mark='range'] {
+  border: 3px solid var(--color-blue-622);
+  background: transparent;
+}

@@ -1,0 +1,51 @@
+.point-status-badge {
+  box-sizing: border-box;
+  display: inline-grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border: 2px solid var(--color-white);
+  border-radius: 50%;
+  background: var(--color-alarm-strong);
+  color: var(--color-white);
+  font-size: 14px;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.point-status-badge[data-status='offline'] {
+  background: var(--color-offline);
+}
+
+.point-status-badge[data-status='disabled'] {
+  background: var(--color-disabled);
+}
+
+.status-marker:not([data-point-alarm]):has(
+    .equipment-icon:is(
+      [data-state='running'],
+      [data-state='going-up'],
+      [data-state='going-down']
+    )
+  ) {
+  background-color: var(--color-green-112);
+  border-color: var(--color-green-739);
+}
+
+.status-marker[data-point-alarm] {
+  background-color: var(--color-alarm-bg-light);
+  border-color: var(--color-alarm-strong);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  [data-point-alarm='unacknowledged'] {
+    animation: unacknowledged-marker-pulse 1.5s ease-in-out infinite;
+  }
+}
+
+@keyframes unacknowledged-marker-pulse {
+  50% {
+    background-color: var(--color-red-235);
+    box-shadow: 0 0 0 5px var(--color-red-600-a40);
+  }
+}

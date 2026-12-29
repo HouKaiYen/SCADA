@@ -1,0 +1,22 @@
+.public-entry {
+  display: grid;
+  gap: var(--space-10);
+  margin-top: var(--space-18);
+  padding-top: var(--space-14);
+  border-top: 1px solid var(--color-slate-108);
+}
+.public-entry p {
+  margin: 0;
+  font-size: var(--font-size-1000);
+}
+.public-entry label {
+  display: flex;
+  align-items: center;
+  gap: var(--space-6);
+}
+.public-entry__enter {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-6);
+}

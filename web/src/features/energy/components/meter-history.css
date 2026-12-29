@@ -1,0 +1,60 @@
+.history-dialog__filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--space-8) var(--space-20);
+}
+.history-dialog__filters small {
+  color: var(--color-text-muted);
+}
+.history-dialog__filters > label {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-6);
+}
+.history-dialog__measures {
+  display: flex;
+  flex: 1 1 auto;
+  flex-wrap: wrap;
+  gap: var(--space-4) var(--space-16);
+  margin: 0;
+  padding: var(--space-2) var(--space-10) var(--space-4);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-6);
+}
+.history-dialog__measures legend {
+  padding: 0 var(--space-4);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-780);
+}
+.history-dialog__measures label {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.history-dialog__key {
+  width: 12px;
+  height: 2px;
+  border-radius: 1px;
+}
+.meter-card--open {
+  position: relative;
+  cursor: pointer;
+}
+.meter-card--open:hover,
+.meter-card--open:focus-within {
+  border-color: var(--color-primary);
+}
+.meter-card__open {
+  position: absolute;
+  inset: 0;
+  border: 0;
+  border-radius: inherit;
+  background: transparent;
+  cursor: pointer;
+}
+/* 固定高度：勾選數據或換時間範圍時，視窗與勾選列不移動 */
+.history-dialog__chart {
+  overflow-y: auto;
+  scrollbar-gutter: stable;
+}

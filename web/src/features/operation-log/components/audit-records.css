@@ -1,0 +1,30 @@
+.audit-records {
+  display: grid;
+  gap: var(--space-10);
+}
+.audit-records__error {
+  margin: 0;
+  color: var(--color-red-675);
+}
+.audit-records__table td {
+  overflow-wrap: anywhere;
+}
+.audit-records__agent summary {
+  cursor: pointer;
+}
+.audit-records__agent span {
+  display: block;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-800);
+}
+.audit-records .operation-log__result[data-result='被速率限制'] {
+  background: var(--color-warning-bg);
+  color: var(--color-warning-text);
+}
+.records-page {
+  display: grid;
+  gap: var(--space-10);
+}
+.records-page h2 {
+  margin: 0;
+}

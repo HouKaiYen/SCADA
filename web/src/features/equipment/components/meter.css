@@ -1,0 +1,46 @@
+.meter-fields {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: var(--space-8) var(--space-10);
+  margin-bottom: var(--space-10);
+}
+.meter-fields p {
+  width: 100%;
+  margin: 0;
+}
+.meter-fields label {
+  display: grid;
+  gap: var(--space-4);
+  min-width: 0;
+}
+.meter-fields select {
+  max-width: 100%;
+}
+.assignment-table .meter-row {
+  cursor: default;
+}
+.meter-row[data-off] :is(th, td) {
+  color: var(--color-text-subtle);
+  font-weight: 400;
+}
+.meter-address {
+  width: 210px;
+  max-width: 100%;
+  min-height: 32px;
+  padding: 0 var(--space-6);
+}
+.meter-address[aria-invalid='true'] {
+  border-color: var(--color-alarm);
+}
+/* 覆寫點位表輸入框的固定寬度 */
+.equipment-detail .assignment-table input.meter-check {
+  width: 20px;
+  height: 20px;
+  min-height: 20px;
+  margin: var(--space-6) var(--space-4);
+  padding: 0;
+}
+.meter-preview {
+  max-width: 400px;
+}

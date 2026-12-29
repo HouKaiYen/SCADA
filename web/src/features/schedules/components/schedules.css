@@ -1,0 +1,152 @@
+.schedule-editor__when {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ui-form-gap, var(--space-8));
+}
+.schedule-editor__table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.schedule-editor__table th,
+.schedule-editor__table td {
+  padding: var(--ui-row-padding, 3px) var(--space-6);
+  border-bottom: 1px solid var(--color-border-subtle);
+  text-align: left;
+  vertical-align: middle;
+}
+.schedule-editor__table thead th {
+  background: var(--ui-table-head-bg, transparent);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-800);
+  font-weight: 700;
+}
+.schedule-editor__table thead th span {
+  margin-right: var(--space-2);
+}
+.schedule-editor__table .rule-field > label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.schedule-editor__table tr[data-problem] {
+  background: var(--color-amber-49);
+}
+.schedule-editor__problem {
+  display: block;
+  color: var(--color-amber-729);
+  font-size: var(--font-size-750);
+}
+.schedule-editor__value {
+  font-weight: 700;
+}
+.schedule-editor__holidays {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-4) var(--space-8);
+}
+.schedule-editor__chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 0 var(--space-2) 0 var(--space-8);
+  border: 1px solid var(--color-slate-124);
+  border-radius: var(--radius-pill);
+  font-size: var(--font-size-850);
+}
+.schedule-editor__preview summary {
+  cursor: pointer;
+  font-weight: 700;
+}
+.schedule-editor__preview ol {
+  columns: 2 24rem;
+  column-gap: 2rem;
+  margin: var(--space-4) 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--font-size-850);
+}
+.schedule-editor__preview li {
+  break-inside: avoid;
+  padding: 1px 0;
+}
+.schedule-editor__preview li[data-skipped] {
+  color: var(--color-amber-729);
+}
+.schedule-editor__preview time {
+  margin-right: var(--space-6);
+  color: var(--color-text-muted);
+  font-variant-numeric: tabular-nums;
+}
+.schedule-list__invalid {
+  color: var(--color-red-675);
+  font-weight: 700;
+}
+.schedule-editor__next-day {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-left: var(--space-6);
+  font-size: var(--font-size-850);
+  white-space: nowrap;
+}
+.schedule-editor__next-day input {
+  min-height: 0 !important;
+  margin: 0;
+}
+.schedule-list__filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-6) var(--space-14);
+  margin: var(--space-4) 0 var(--space-8);
+}
+.schedule-list__filters label {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  font-size: var(--font-size-850);
+}
+.schedule-list__filters select {
+  min-height: 30px;
+}
+.schedule-list__filters small {
+  color: var(--color-text-muted);
+}
+.schedule-list__empty {
+  margin: var(--space-8) 0;
+  color: var(--color-text-muted);
+}
+/* 窄畫面：每個時間列的控制對象往下排，欄名改由各格自己的標題顯示 */
+@media (max-width: 720px) {
+  .schedule-editor__table tr {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    border-bottom: 1px solid var(--color-border-subtle);
+  }
+  .schedule-editor__table :is(th, td) {
+    min-width: 0;
+    border-bottom: 0;
+    overflow-wrap: anywhere;
+  }
+  .schedule-editor__table td:not(:last-child) {
+    flex: 1 1 100%;
+  }
+  .schedule-editor__table td:last-child {
+    margin-left: auto;
+  }
+  .schedule-editor__table .rule-field > label {
+    position: static;
+    width: auto;
+    height: auto;
+    clip-path: none;
+    white-space: normal;
+  }
+  .schedule-editor__table .rule-field {
+    flex-wrap: wrap;
+  }
+}

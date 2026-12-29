@@ -1,0 +1,127 @@
+.setup {
+  display: grid;
+  gap: var(--ui-section-gap, var(--space-10));
+}
+.setup > * {
+  min-width: 0;
+}
+
+/* 建置步驟：顯示於頁首導覽列，單列精簡分頁 */
+.setup-steps {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.setup-steps ol {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.setup-steps button {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-4);
+  min-height: var(--ui-small-nav-height, 32px);
+  padding: 0 var(--space-8);
+  border-color: transparent;
+  border-radius: var(--radius-6);
+  background: transparent;
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-875);
+  white-space: nowrap;
+}
+.setup-steps button:hover,
+.setup-steps button:focus-visible {
+  background: var(--color-primary-bg-light);
+}
+.setup-steps button[aria-current='step'] {
+  background: var(--color-primary-bg);
+  border-color: var(--color-primary);
+  color: var(--color-primary-strong);
+  font-weight: 700;
+}
+.setup-step-number {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--color-slate-69);
+  color: var(--color-slate-718);
+  font-size: var(--font-size-700);
+  font-weight: 700;
+}
+.setup-steps button[data-status='done'] .setup-step-number {
+  background: var(--color-green-700);
+  color: var(--color-white);
+}
+.setup-steps button[aria-current='step'] .setup-step-number {
+  background: var(--color-primary);
+  color: var(--color-white);
+}
+.setup-step-status {
+  font-size: var(--font-size-750);
+  color: var(--color-text-subtle);
+}
+.setup-steps button[data-status='done'] .setup-step-status {
+  color: var(--color-green-700);
+}
+.setup-steps button[data-status='todo'] .setup-step-status {
+  color: var(--color-amber-684);
+  font-weight: 700;
+}
+.setup-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.setup-notice {
+  margin: 0;
+  padding: var(--space-6) var(--space-12);
+  border-left: 4px solid var(--color-amber-575);
+  border-radius: var(--radius-6);
+  background: var(--color-amber-41);
+  font-size: var(--font-size-900);
+}
+
+.setup-pager {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-12);
+  flex-wrap: wrap;
+}
+.setup-pager button:disabled {
+  visibility: hidden;
+}
+
+/* 工程建置流程善用畫面寬度 */
+.content:has(> .setup) {
+  width: min(100%, 1760px);
+  padding-inline: clamp(10px, 1.6vw, 24px);
+}
+.data-storage {
+  display: grid;
+  align-items: start;
+  gap: var(--ui-section-gap, var(--space-12));
+}
+.data-storage > .panel {
+  margin: 0;
+}
+@media (min-width: 1300px) {
+  .data-storage {
+    grid-template-columns: 520px minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+  }
+  .data-storage > :last-child {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+  }
+}

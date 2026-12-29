@@ -1,0 +1,325 @@
+.energy {
+  display: grid;
+  gap: var(--ui-section-gap, var(--space-12));
+}
+.energy__toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-8);
+}
+.energy__toolbar > span {
+  margin-left: auto;
+  color: var(--color-text-muted);
+}
+.energy__cards {
+  display: grid;
+  grid-template-columns: repeat(
+    auto-fill,
+    minmax(min(100%, var(--ui-meter-min-width, 300px)), 1fr)
+  );
+  gap: var(--ui-section-gap, var(--space-12));
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+/* 同一列卡片等高 */
+.energy__cards > li > .meter-card:only-child {
+  height: 100%;
+}
+.meter-card {
+  --meter-card-color: transparent;
+  --meter-card-padding: var(--ui-panel-padding-narrow, var(--space-12));
+  display: grid;
+  grid-template-rows: auto 1fr;
+}
+/* 內距放在表頭與數值區，表頭底色才能鋪滿卡片左右 */
+.panel.meter-card {
+  padding: 0;
+}
+.meter-card header {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: var(--space-10);
+  padding: var(--space-8) var(--meter-card-padding);
+  border-radius: calc(var(--ui-panel-radius, var(--radius-10)) - 1px)
+    calc(var(--ui-panel-radius, var(--radius-10)) - 1px) 0 0;
+  border-bottom: 1px solid var(--color-border-subtle);
+  background: color-mix(
+    in srgb,
+    var(--meter-card-color) 7%,
+    var(--color-white)
+  );
+  /* 左側色線用來對照分析圖中的同一顆表 */
+  box-shadow: inset 4px 0 0 var(--meter-card-color);
+}
+/* 名稱加一行說明仍與圖示等高，有無說明的表頭才會對齊 */
+.meter-card header > div {
+  display: grid;
+  line-height: 1.25;
+}
+.meter-card h2 {
+  margin: 0;
+  line-height: inherit;
+}
+.meter-card small {
+  color: var(--color-text-muted);
+}
+.meter-card .equipment-icon {
+  width: 36px;
+  height: 36px;
+}
+.meter-card dl {
+  display: grid;
+  align-content: start;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-6);
+  margin: 0;
+  padding: var(--space-8);
+}
+/* 名稱與數值同一列，兩排卡片可在一個畫面內看完 */
+.meter-card dl > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  column-gap: var(--space-4);
+  padding: var(--ui-row-padding, var(--space-6)) var(--space-6);
+  border-radius: var(--radius-6);
+  background: var(--color-surface-muted);
+}
+/* 累計量排在最後且位數多，獨占一列；前一項落單時也占滿 */
+.meter-card dl > div:last-child,
+.meter-card dl > div:nth-last-child(2):nth-child(odd) {
+  grid-column: 1 / -1;
+}
+.meter-card dt {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-850);
+}
+.meter-card dd {
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.meter-card dd small {
+  font-size: var(--font-size-800);
+  font-weight: 400;
+}
+.energy__hint {
+  margin: 0;
+  color: var(--color-text-muted);
+}
+.energy-card {
+  display: grid;
+  grid-template-rows: auto auto 1fr;
+  gap: var(--space-6);
+  cursor: grab;
+  user-select: none;
+}
+.energy__cards[data-dragging] .energy-card {
+  cursor: grabbing;
+}
+.energy-card[data-dragged] {
+  opacity: 0.5;
+}
+.energy-card[data-over] .meter-card {
+  outline: 3px solid var(--color-primary);
+  outline-offset: 2px;
+}
+.energy-card__tools {
+  display: flex;
+  align-items: center;
+  gap: var(--space-6);
+}
+.energy-card__tools button {
+  min-height: 32px;
+}
+.energy-card__handle {
+  padding: var(--space-6) var(--space-8);
+  color: var(--color-text-muted);
+  touch-action: none;
+}
+.energy-card__tools a {
+  margin-left: auto;
+}
+
+.shedding__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-8) var(--space-16);
+}
+.shedding__head h2 {
+  margin: 0;
+}
+.shedding__head label {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-6);
+}
+.shedding__hint {
+  margin: var(--space-6) 0 var(--space-8);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-850);
+}
+.shedding__table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.shedding__table th,
+.shedding__table td {
+  padding: var(--space-4) var(--space-8);
+  border-bottom: 1px solid var(--color-border-subtle);
+  text-align: left;
+  vertical-align: top;
+}
+.shedding__table thead th {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-820);
+}
+.shedding__table input[type='number'] {
+  width: 5.5em;
+}
+.shedding__devices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.shedding__devices li {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-4);
+  padding: 1px var(--space-6);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface-sunken);
+}
+.shedding__warn {
+  margin: var(--space-8) 0 0;
+  padding: var(--space-6) var(--space-10);
+  border: 1px solid var(--color-amber-271);
+  border-radius: var(--radius-6);
+  background: var(--color-yellow-59);
+}
+.shedding__problems {
+  margin: var(--space-8) 0 0;
+  padding: var(--space-6) var(--space-10) var(--space-6) 26px;
+  border: 1px solid var(--color-red-202);
+  border-radius: var(--radius-6);
+  background: var(--color-alarm-bg-light);
+  color: var(--color-red-669);
+}
+
+.virtual__list {
+  display: grid;
+  gap: var(--space-8);
+  margin: 0 0 var(--space-8);
+  padding: 0;
+  list-style: none;
+}
+.virtual__item {
+  padding: var(--space-8);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-6);
+}
+.virtual__row {
+  display: flex;
+  gap: var(--space-8);
+}
+.virtual__row input {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.virtual__members {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4) var(--space-16);
+  margin: var(--space-8) 0 0;
+  padding: var(--space-4) var(--space-10) var(--space-6);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-6);
+}
+.virtual__members legend {
+  padding: 0 var(--space-4);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-820);
+}
+.virtual__members label {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-6);
+}
+.virtual__cards {
+  margin: var(--space-12) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.energy-card__display {
+  margin: 0 0 var(--space-6);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-850);
+}
+.energy-card__display summary {
+  cursor: pointer;
+}
+.energy-card__display-items {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4) var(--space-14);
+  padding: var(--space-6) 0 var(--space-2);
+}
+.energy-card__display-items label {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.shedding__shared {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-6) var(--space-16);
+  margin: 0 0 var(--space-8);
+  padding: var(--space-4) var(--space-10) var(--space-6);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-6);
+}
+.shedding__shared legend {
+  padding: 0 var(--space-4);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-820);
+}
+.shedding__shared label {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-6);
+}
+.shedding__text {
+  min-width: 14em;
+}
+
+/* 工程區的卡片比照監控區縮小，每列多放幾張，操作與顯示項目不另佔高度 */
+.energy--dense .energy__cards {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr));
+}
+.energy--dense .energy-card {
+  gap: var(--space-2);
+}
+.energy--dense .energy-card__tools button {
+  min-height: 28px;
+  padding-block: 0;
+}
+.energy--dense .energy-card__display {
+  margin: 0;
+}
+.energy--dense .meter-card dl {
+  gap: var(--space-4);
+}
+.energy--dense .meter-card dl > div {
+  padding-block: var(--space-2);
+}

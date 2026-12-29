@@ -1,0 +1,165 @@
+:root {
+  font-family: 'Segoe UI', 'Microsoft JhengHei', sans-serif;
+  color: var(--color-text);
+  background: var(--color-page-bg);
+  line-height: 1.5;
+}
+
+body {
+  margin: 0;
+}
+h1 {
+  margin: 0 0 24px;
+  font-size: clamp(1.65rem, 4vw, 2rem);
+}
+h2 {
+  margin: 0 0 var(--space-14);
+  font-size: 1.1rem;
+}
+p {
+  margin: 0 0 var(--space-12);
+}
+a {
+  color: var(--color-primary-strong);
+  text-underline-offset: 3px;
+}
+button,
+input,
+select {
+  font: inherit;
+}
+button {
+  cursor: pointer;
+}
+/* 刪除、停用等難以復原的動作 */
+button.danger {
+  border-color: var(--color-alarm-accent);
+  background: var(--color-white);
+  color: var(--color-red-586);
+}
+/* 不能操作的控制項要一眼看得出來 */
+button:disabled,
+input:disabled,
+select:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+button,
+input,
+select {
+  min-height: var(--ui-control-height, 42px);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-6);
+  background: var(--color-white);
+  color: inherit;
+  padding: 0 var(--space-12);
+}
+/* 勾選框用原本大小，不把所在的列撐高 */
+input:is([type='checkbox'], [type='radio']) {
+  min-height: 0;
+}
+/* 內距會讓滑桿拉到底時停在中途 */
+input[type='range'] {
+  padding: 0;
+}
+:focus-visible {
+  outline: 2px solid var(--color-blue-549);
+  outline-offset: 3px;
+}
+.primary {
+  display: inline-block;
+  border: 0;
+  border-radius: var(--radius-6);
+  padding: var(--space-10) var(--space-16);
+  background: var(--color-primary);
+  color: var(--color-white);
+  text-decoration: none;
+  font-weight: 600;
+}
+.overview {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr));
+  gap: var(--ui-section-gap, var(--space-16));
+}
+.panel {
+  background: var(--color-white);
+  border: 1px solid var(--color-border);
+  border-radius: var(--ui-panel-radius, var(--radius-10));
+  padding: var(--ui-panel-padding, var(--space-20));
+}
+:where(.workspace-shell .panel) h2 {
+  margin-bottom: var(--space-12);
+  font-size: var(--font-size-1000);
+  font-weight: 700;
+}
+@media (max-width: 700px) {
+  :where(.workspace-shell) .panel {
+    padding: var(--ui-panel-padding-narrow, var(--space-16));
+  }
+}
+.wide {
+  grid-column: 1 / -1;
+}
+.status {
+  display: inline-block;
+  border-radius: var(--radius-5);
+  padding: 3px var(--space-8);
+  background: var(--color-slate-69);
+  color: var(--color-slate-718);
+  font-size: var(--font-size-850);
+  white-space: nowrap;
+}
+.status[data-state='正常'] {
+  background: var(--color-success-bg);
+  color: var(--color-green-780);
+}
+
+.status[data-state='正常']::before {
+  content: '';
+  display: inline-block;
+  width: 0.46em;
+  height: 0.46em;
+  margin-inline-end: 0.45em;
+  border-radius: 50%;
+  background: currentColor;
+  vertical-align: 0.08em;
+}
+.status[data-state='異常'] {
+  background: var(--color-red-53-b);
+  color: var(--color-red-622);
+}
+form {
+  display: grid;
+  gap: var(--ui-form-gap, var(--space-8));
+}
+form .primary {
+  margin-top: var(--space-8);
+}
+
+/* 捲軸：細、淡色、沒有上下箭頭，避免 Windows 預設的粗灰捲軸 */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-slate-186) transparent;
+}
+*:hover {
+  scrollbar-color: var(--color-slate-349) transparent;
+}
+
+/* 長清單在框內捲動、標題列固定，篩選條件與頁面其他部分不跟著捲走；
+   --list-above 為清單以外占用的高度 */
+@media (min-width: 701px) {
+  .list-scroll {
+    overflow: auto;
+    max-height: max(
+      260px,
+      calc(100dvh - var(--header-height, 139px) - var(--list-above, 340px))
+    );
+  }
+  .list-scroll thead th {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    background: var(--color-white);
+    box-shadow: 0 1px 0 var(--color-border-subtle);
+  }
+}

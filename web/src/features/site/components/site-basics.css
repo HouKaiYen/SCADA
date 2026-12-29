@@ -1,0 +1,21 @@
+.site-basics {
+  display: grid;
+  gap: var(--space-8);
+}
+.site-basics h2,
+.site-basics p {
+  margin: 0;
+}
+.site-basics__row,
+.site-basics__row label,
+.site-basics__years {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-4);
+}
+.site-basics__row input {
+  width: 240px;
+}
+.site-basics__row input[type='number'] {
+  width: 64px;
+}

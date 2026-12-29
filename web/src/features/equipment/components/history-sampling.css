@@ -1,0 +1,113 @@
+.history-fields {
+  display: grid;
+  gap: var(--space-6);
+  margin: 0;
+  padding: var(--space-6) var(--space-10) var(--space-8);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-6);
+}
+.history-fields legend {
+  padding: 0 var(--space-4);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-820);
+}
+.history-fields .hint {
+  margin: 0;
+}
+.history-fields__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-6);
+}
+.history-fields__row input {
+  width: 6em;
+}
+.history-fields__error {
+  margin: 0;
+  color: var(--color-red-669);
+  font-size: var(--font-size-850);
+}
+.history-fields__warn {
+  margin: 0;
+  padding: var(--space-4) var(--space-10);
+  border: 1px solid var(--color-amber-271);
+  border-radius: var(--radius-6);
+  background: var(--color-yellow-59);
+  font-size: var(--font-size-850);
+}
+.sampling-panel h2 {
+  margin: 0;
+}
+
+.sampling-panel__body {
+  display: grid;
+  gap: var(--space-8);
+  padding: var(--space-8) 0 var(--space-4);
+}
+.sampling-panel__body label {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-6);
+}
+.sampling-panel__body input {
+  width: 6em;
+}
+.sampling-panel__body .hint {
+  margin: 0;
+}
+.sampling-panel__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-8);
+}
+
+.recording-list {
+  max-height: 60vh;
+  overflow-y: auto;
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-6);
+}
+.sampling-panel__body .recording-list input[type='checkbox'] {
+  width: auto;
+}
+.recording-list tr[data-changed] {
+  background: var(--color-yellow-59);
+}
+.recording-list__changed {
+  color: var(--color-warning-text);
+  font-size: var(--font-size-820);
+  white-space: nowrap;
+}
+.recording-fill {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-8);
+}
+.sampling-panel__body .recording-search {
+  width: 14em;
+}
+.recording-list th:first-child,
+.recording-list td:first-child {
+  width: 40px;
+}
+.point-editor .history-fields label.history-fields__row {
+  display: flex;
+  flex-direction: row;
+}
+@media (max-width: 700px) {
+  .recording-list tr {
+    display: grid;
+    grid-template-columns: 40px 1fr 1fr;
+    align-items: center;
+  }
+  .recording-list td:last-child {
+    grid-column: 1 / -1;
+  }
+  .recording-list th:last-child {
+    display: none;
+  }
+}

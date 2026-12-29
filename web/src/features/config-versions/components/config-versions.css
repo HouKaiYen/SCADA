@@ -1,0 +1,58 @@
+.versions {
+  display: grid;
+  gap: var(--ui-section-gap, var(--space-12));
+}
+.versions h2 {
+  margin: 0 0 var(--space-6);
+  font-size: 1.05rem;
+}
+.versions p {
+  margin: var(--space-4) 0 var(--space-8);
+}
+.versions__form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: var(--ui-form-gap, var(--space-10));
+}
+.versions__form label {
+  display: grid;
+  gap: var(--space-4);
+}
+.versions__form label:nth-of-type(2) {
+  flex: 1 1 260px;
+}
+.versions table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.versions th,
+.versions td {
+  padding: var(--ui-row-padding, var(--space-6)) var(--space-8);
+  border-bottom: 1px solid var(--color-border-subtle);
+  text-align: left;
+  vertical-align: top;
+}
+.versions th {
+  color: var(--color-text-muted);
+  font-weight: 400;
+}
+.versions td small {
+  display: block;
+  color: var(--color-text-subtle);
+  overflow-wrap: anywhere;
+}
+.versions td:last-child {
+  white-space: nowrap;
+}
+.versions td > * + button,
+.versions__download {
+  margin-left: var(--space-8);
+}
+.versions__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-8);
+}

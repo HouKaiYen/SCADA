@@ -1,0 +1,113 @@
+import type { DeviceTemplate, TemplatePoint } from './device-template';
+
+const float = (
+  name: string,
+  offset: number,
+  unit: string,
+  meterItem: TemplatePoint['meterItem'],
+): TemplatePoint => ({
+  name,
+  area: 'holdingRegister',
+  offset,
+  format: 'float32',
+  unit,
+  meterItem,
+});
+
+/** 內建設定檔，隨軟體更新增加；新增型號時位址須取自設備手冊。 */
+export const builtInTemplates: readonly DeviceTemplate[] = [
+  {
+    id: 'tpl-pm8',
+    name: '八迴路電表 PM-8',
+    protocol: 'modbus',
+    subsystemId: 'energy',
+    meterKind: 'electric',
+    loops: 8,
+    loopStride: 100,
+    registerBlock: 64,
+    coilBlock: 512,
+    points: [
+      float('電壓', 0, 'V', 'voltage'),
+      float('電流', 2, 'A', 'current'),
+      float('功率', 4, 'kW', 'power'),
+      float('頻率', 6, 'Hz', 'frequency'),
+      float('虛功率', 8, 'kvar', 'reactivePower'),
+      float('功率因數', 10, '', 'powerFactor'),
+      float('累計電量', 12, 'kWh', 'energy'),
+    ],
+  },
+  {
+    id: 'tpl-wm',
+    name: '水表 WM-1',
+    protocol: 'modbus',
+    subsystemId: 'energy',
+    meterKind: 'water',
+    loops: 1,
+    loopStride: 10,
+    registerBlock: 32,
+    coilBlock: 512,
+    points: [
+      {
+        name: '瞬間流量',
+        area: 'inputRegister',
+        offset: 0,
+        format: 'uint16',
+        decimals: 1,
+        unit: 'm³/h',
+        meterItem: 'flow',
+      },
+      {
+        name: '累計流量',
+        area: 'inputRegister',
+        offset: 1,
+        format: 'bcd32',
+        decimals: 1,
+        unit: 'm³',
+        meterItem: 'volume',
+      },
+    ],
+  },
+  {
+    id: 'tpl-vrv',
+    name: 'VRV 空調閘道',
+    protocol: 'bacnet',
+    subsystemId: 'hvac',
+    loops: 16,
+    loopStride: 100,
+    registerBlock: 64,
+    coilBlock: 512,
+    points: [
+      { name: '運轉狀態', area: 'binaryInput', offset: 1, unit: '' },
+      { name: '故障', area: 'binaryInput', offset: 2, unit: '' },
+      {
+        name: '啟停',
+        area: 'binaryOutput',
+        offset: 1,
+        unit: '',
+        writable: true,
+      },
+      {
+        name: '室內溫度',
+        area: 'analogInput',
+        offset: 1,
+        decimals: 1,
+        unit: '℃',
+      },
+      {
+        name: '設定溫度',
+        area: 'analogValue',
+        offset: 1,
+        decimals: 1,
+        unit: '℃',
+        writable: true,
+      },
+      {
+        name: '運轉模式',
+        area: 'multiStateValue',
+        offset: 1,
+        unit: '',
+        writable: true,
+      },
+    ],
+  },
+];

@@ -1,0 +1,7 @@
+.alarm-state-notice {
+  border-radius: var(--radius-5);
+  padding: var(--space-2) var(--space-8);
+  background: var(--color-red-55);
+  color: var(--color-red-669);
+  font-size: var(--font-size-850);
+}

@@ -1,0 +1,32 @@
+.public-view {
+  display: grid;
+  gap: var(--space-8);
+}
+.public-view h2,
+.public-view p {
+  margin: 0;
+}
+.public-view__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-8) var(--space-14);
+}
+.public-view__row label,
+.public-view__network {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-4);
+}
+.public-view__row input:not([type='checkbox']) {
+  width: 160px;
+}
+.public-view__scope {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: var(--space-4) var(--space-12);
+  margin: 0;
+}
+.public-view__scope dd {
+  margin: 0;
+}

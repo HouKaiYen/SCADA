@@ -1,0 +1,93 @@
+.comm-status h2 {
+  margin: 0 0 var(--space-8);
+}
+.comm-status__summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-8);
+  margin: 0 0 var(--space-10);
+  font-weight: 700;
+}
+.comm-status__summary span {
+  border-radius: var(--radius-6);
+  padding: var(--space-4) var(--space-12);
+  background: var(--color-slate-69);
+  color: var(--color-slate-718);
+}
+.comm-status__summary [data-state='normal'] {
+  background: var(--color-green-76);
+  color: var(--color-green-700);
+}
+.comm-status__summary [data-state='abnormal'] {
+  background: var(--color-red-53);
+  color: var(--color-alarm);
+}
+.comm-list,
+.comm-group ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.comm-group {
+  margin-bottom: var(--space-8);
+  border: 1px solid var(--color-slate-131);
+  border-radius: var(--ui-panel-radius, var(--radius-6));
+  overflow: hidden;
+}
+.comm-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-4) var(--space-12);
+  padding: var(--ui-row-padding, 3px) var(--space-10);
+  border-top: 1px solid var(--color-slate-51);
+}
+.comm-group > ul > .comm-row:first-child {
+  border-top: 0;
+}
+.comm-group > ul > .comm-row:first-child:not([data-state='abnormal']) {
+  background: var(--ui-table-head-bg, var(--color-slate-27));
+}
+.comm-group .comm-row[data-kind='module'] {
+  padding-left: 28px;
+}
+.comm-row[data-state='abnormal'] {
+  background: var(--color-red-53);
+  color: var(--color-red-725);
+}
+.comm-row[data-state='disabled'] {
+  color: var(--color-slate-529);
+}
+.comm-row__state {
+  flex: 0 0 5.5rem;
+  font-weight: 700;
+}
+.comm-row[data-state='abnormal'] .comm-row__state {
+  color: var(--color-alarm);
+}
+.comm-row__name {
+  flex: 1 1 180px;
+  min-width: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-8);
+  align-items: baseline;
+  overflow-wrap: anywhere;
+}
+.comm-row__reason {
+  flex: 1 1 140px;
+}
+.comm-row__time {
+  flex: 1 1 170px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-12);
+  font-size: var(--font-size-850);
+}
+.comm-row__action {
+  flex: 0 0 auto;
+  margin-left: auto;
+}
+.comm-row__action button {
+  min-height: 30px;
+}

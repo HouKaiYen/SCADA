@@ -1,0 +1,13 @@
+.alarm-badge {
+  display: inline-block;
+  border-radius: var(--radius-4);
+  padding: 1px var(--space-6);
+  font-size: var(--font-size-780);
+  white-space: nowrap;
+  background: var(--color-amber-63);
+  color: var(--color-warning-text);
+}
+.alarm-badge[data-level='重大'] {
+  background: var(--color-red-53);
+  color: var(--color-alarm);
+}

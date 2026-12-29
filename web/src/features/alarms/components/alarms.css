@@ -1,0 +1,121 @@
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-12);
+}
+
+.alarm-section-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-6) var(--space-16);
+  margin-bottom: var(--space-14);
+}
+.alarm-section-heading h2 {
+  margin: 0;
+}
+.alarm-history {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+/* 即時警報：一則一行，名稱過長時以省略號收起 */
+.alarm-lines {
+  display: grid;
+  gap: var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.alarm-line {
+  display: grid;
+  grid-template-columns: auto auto minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: var(--space-4) var(--space-10);
+  padding: var(--ui-row-padding, var(--space-4)) var(--space-10);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-6);
+}
+.alarm-line__time {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-850);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.alarm-line__title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.alarm-line__title small {
+  margin-left: var(--space-8);
+  color: var(--color-text-muted);
+}
+.alarm-line .status {
+  font-size: var(--font-size-800);
+}
+.alarm-line__actions {
+  display: flex;
+  gap: var(--space-6);
+}
+.alarm-line__button {
+  display: inline-flex;
+  align-items: center;
+  min-height: 28px;
+  padding: var(--space-2) var(--space-10);
+  border: 1px solid var(--color-primary);
+  border-radius: var(--radius-6);
+  background: var(--color-white);
+  color: var(--color-primary-strong);
+  font: inherit;
+  font-size: var(--font-size-850);
+  font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.alarm-line__button:hover,
+.alarm-line__button:focus-visible {
+  background: var(--color-primary-bg);
+}
+@media (max-width: 560px) {
+  .alarm-line {
+    grid-template-columns: auto auto minmax(0, 1fr);
+  }
+  .alarm-line .status,
+  .alarm-line__actions {
+    grid-column: 3;
+  }
+}
+.alarm-history small {
+  display: block;
+  color: var(--color-text-muted);
+}
+.alarm-history li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-12);
+  padding: var(--ui-row-padding, var(--space-10)) 0;
+}
+.alarm-history li + li {
+  border-top: 1px solid var(--color-divider);
+}
+.alarm-line__rule {
+  margin-left: var(--space-8);
+  padding: 0 var(--space-6);
+  border-radius: var(--radius-4);
+  background: var(--color-warning-bg);
+  color: var(--color-warning-text) !important;
+}
+.alarm-history__count {
+  margin: var(--space-8) 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-850);
+}
+/* 警報頁的清單上方只有標題與一列條件，可以多顯示幾則 */
+.alarm-lines.list-scroll {
+  --list-above: 240px;
+}

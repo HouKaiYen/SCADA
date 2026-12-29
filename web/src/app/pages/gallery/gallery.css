@@ -1,0 +1,77 @@
+.gallery-links {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+}
+.gallery-links a {
+  padding: var(--space-6) var(--space-12);
+  border-radius: var(--radius-6);
+  text-decoration: none;
+}
+.gallery-links a[aria-current] {
+  background: var(--color-primary);
+  color: var(--color-white);
+}
+
+.gallery-range {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-8) var(--space-12);
+}
+
+.gallery-range input {
+  width: min(240px, 100%);
+}
+
+.gallery-range output {
+  min-width: 2.5em;
+  font-variant-numeric: tabular-nums;
+}
+
+.gallery-hint {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-875);
+}
+
+.gallery-plan-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(200px, 260px);
+  align-items: start;
+  gap: var(--space-16);
+}
+
+.gallery-scenarios {
+  display: grid;
+  gap: var(--space-10);
+  margin: 0;
+}
+
+.gallery-scenarios div {
+  padding: var(--space-8) var(--space-10);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-8);
+}
+
+.gallery-scenarios dt {
+  font-weight: 700;
+}
+
+.gallery-scenarios dd {
+  margin: var(--space-2) 0 0;
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-875);
+}
+
+@media (max-width: 760px) {
+  .gallery-plan-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* 示範平面圖依寬度縮放，限制寬度以減少捲動 */
+.gallery-plan {
+  box-sizing: border-box;
+  width: min(100%, 940px);
+}

@@ -1,0 +1,24 @@
+/* 平面圖上方的圖例：盡量一行，放不下才換行，把高度留給圖面 */
+.plan-legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-4) var(--space-14);
+  min-width: 0;
+  margin: 0;
+  padding: var(--space-4) 0;
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-813);
+  list-style: none;
+}
+
+.plan-legend__item {
+  --marker-size: 24px;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-6);
+}
+
+.plan-legend__item > .status-marker {
+  flex-shrink: 0;
+}

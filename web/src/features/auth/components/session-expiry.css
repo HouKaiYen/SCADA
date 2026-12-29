@@ -1,0 +1,12 @@
+.session-expiry {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-8);
+  margin-bottom: var(--space-12);
+  padding: var(--space-8) var(--space-12);
+  border: 1px solid var(--color-amber-400);
+  border-radius: var(--radius-6);
+  background: var(--color-amber-61);
+}

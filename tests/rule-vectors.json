@@ -1,0 +1,2214 @@
+{
+ "vectors": [
+  {
+   "name": "比較固定值 eq",
+   "graph": {
+    "nodes": [
+     {
+      "id": "p",
+      "config": {
+       "kind": "point",
+       "pointId": "T"
+      },
+      "x": 0,
+      "y": 0
+     },
+     {
+      "id": "c",
+      "config": {
+       "kind": "compare",
+       "op": "eq",
+       "value": 5
+      },
+      "x": 0,
+      "y": 0
+     }
+    ],
+    "edges": [
+     {
+      "from": "p",
+      "to": "c"
+     }
+    ]
+   },
+   "steps": [
+    {
+     "at": "2026-01-06T10:00:00",
+     "points": {
+      "T": 4
+     },
+     "results": {
+      "p": 4,
+      "c": false
+     }
+    },
+    {
+     "at": "2026-01-06T10:00:01",
+     "points": {
+      "T": 5
+     },
+     "results": {
+      "p": 5,
+      "c": true
+     }
+    },
+    {
+     "at": "2026-01-06T10:00:02",
+     "points": {
+      "T": 6
+     },
+     "results": {
+      "p": 6,
+      "c": false
+     }
+    }
+   ]
+  },
+  {
+   "name": "比較固定值 ne",
+   "graph": {
+    "nodes": [
+     {
+      "id": "p",
+      "config": {
+       "kind": "point",
+       "pointId": "T"
+      },
+      "x": 0,
+      "y": 0
+     },
+     {
+      "id": "c",
+      "config": {
+       "kind": "compare",
+       "op": "ne",
+       "value": 5
+      },
+      "x": 0,
+      "y": 0
+     }
+    ],
+    "edges": [
+     {
+      "from": "p",
+      "to": "c"
+     }
+    ]
+   },
+   "steps": [
+    {
+     "at": "2026-01-06T10:00:00",
+     "points": {
+      "T": 4
+     },
+     "results": {
+      "p": 4,
+      "c": true
+     }
+    },
+    {
+     "at": "2026-01-06T10:00:01",
+     "points": {
+      "T": 5
+     },
+     "results": {
+      "p": 5,
+      "c": false
+     }
+    },
+    {
+     "at": "2026-01-06T10:00:02",
+     "points": {
+      "T": 6
+     },
+     "results": {
+      "p": 6,
+      "c": true
+     }
+    }
+   ]
+  },
+  {
+   "name": "比較固定值 gt",
+   "graph": {
+    "nodes": [
+     {
+      "id": "p",
+      "config": {
+       "kind": "point",
+       "pointId": "T"
+      },
+      "x": 0,
+      "y": 0
+     },
+     {
+      "id": "c",
+      "config": {
+       "kind": "compare",
+       "op": "gt",
+       "value": 5
+      },
+      "x": 0,
+      "y": 0
+     }
+    ],
+    "edges": [
+     {
+      "from": "p",
+      "to": "c"
+     }
+    ]
+   },
+   "steps": [
+    {
+     "at": "2026-01-06T10:00:00",
+     "points": {
+      "T": 4
+     },
+     "results": {
+      "p": 4,
+      "c": false
+     }
+    },
+    {
+     "at": "2026-01-06T10:00:01",
+     "points": {
+      "T": 5
+     },
+     "results": {
+      "p": 5,
+      "c": false
+     }
+    },
+    {
+     "at": "2026-01-06T10:00:02",
+     "points": {
+      "T": 6
+     },
+     "results": {
+      "p": 6,
+      "c": true
+     }
+    }
+   ]
+  },
+  {
+   "name": "比較固定值 ge",
+   "graph": {
+    "nodes": [
+     {
+      "id": "p",
+      "config": {
+       "kind": "point",
+       "pointId": "T"
+      },
+      "x": 0,
+      "y": 0
+     },
+     {
+      "id": "c",
+      "config": {
+       "kind": "compare",
+       "op": "ge",
+       "value": 5
+      },
+      "x": 0,
+      "y": 0
+     }
+    ],
+    "edges": [
+     {
+      "from": "p",
+      "to": "c"
+     }
+    ]
+   },
+   "steps": [
+    {
+     "at": "2026-01-06T10:00:00",
+     "points": {
+      "T": 4
+     },
+     "results": {
+      "p": 4,
+      "c": false
+     }
+    },
+    {
+     "at": "2026-01-06T10:00:01",
+     "points": {
+      "T": 5
+     },
+     "results": {
+      "p": 5,
+      "c": true
+     }
+    },
+    {
+     "at": "2026-01-06T10:00:02",
+     "points": {
+      "T": 6
+     },
+     "results": {
+      "p": 6,
+      "c": true
+     }
+    }
+   ]
+  },
+  {
+   "name": "比較固定值 lt",
+   "graph": {
+    "nodes": [
+     {
+      "id": "p",
+      "config": {
+       "kind": "point",
+       "pointId": "T"
+      },
+      "x": 0,
+      "y": 0
+     },
+     {
+      "id": "c",
+      "config": {
+       "kind": "compare",
+       "op": "lt",
+       "value": 5
+      },
+      "x": 0,
+      "y": 0
+     }
+    ],
+    "edges": [
+     {
+      "from": "p",
+      "to": "c"
+     }
+    ]
+   },
+   "steps": [
+    {
+     "at": "2026-01-06T10:00:00",
+     "points": {
+      "T": 4
+     },
+     "results": {
+      "p": 4,
+      "c": true
+     }
+    },
+    {
+     "at": "2026-01-06T10:00:01",
+     "points": {
+      "T": 5
+     },
+     "results": {
+      "p": 5,
+      "c": false
+     }
+    },
+    {
+     "at": "2026-01-06T10:00:02",
+     "points": {
+      "T": 6
+     },
+     "results": {
+      "p": 6,
+      "c": false
+     }
+    }
+   ]
+  },
+  {
+   "name": "比較固定值 le",
+   "graph": {
+    "nodes": [
+     {
+      "id": "p",
+      "config": {
+       "kind": "point",
+       "pointId": "T"
+      },
+      "x": 0,
+      "y": 0
+     },
+     {
+      "id": "c",
+      "config": {
+       "kind": "compare",
+       "op": "le",
+       "value": 5
+      },
+      "x": 0,
+      "y": 0
+     }
+    ],
+    "edges": [
+     {
+      "from": "p",
+      "to": "c"
+     }
+    ]
+   },
+   "steps": [
+    {
+     "at": "2026-01-06T10:00:00",
+     "points": {
+      "T": 4
+     },
+     "results": {
+      "p": 4,
+      "c": true
+     }
+    },
+    {
+     "at": "2026-01-06T10:00:01",
+     "points": {
+      "T": 5
+     },
+     "results": {
+      "p": 5,
+      "c": true
+     }
+    },
+    {
+     "at": "2026-01-06T10:00:02",
+     "points": {
+      "T": 6
+     },
+     "results": {
+      "p": 6,
+      "c": false
+     }
+    }
+   ]
+  },
+  {
+   "name": "比較固定值 between",
+   "graph": {
+    "nodes": [
+     {
+      "id": "p",
+      "config": {
+       "kind": "point",
+       "pointId": "T"
+      },
+      "x": 0,
+      "y": 0
+     },
+     {
+      "id": "c",
+      "config": {
+       "kind": "compare",
+       "op": "between",
+       "value": 6,
+       "value2": 5
+      },
+      "x": 0,
+      "y": 0
+     }
+    ],
+    "edges": [
+     {
+      "from": "p",
+      "to": "c"
+     }
+    ]
+   },
+   "steps": [
+    {
+     "at": "2026-01-06T10:00:00",
+     "points": {
+      "T": 4
+     },
+     "results": {
+      "p": 4,
+      "c": false
+     }
+    },
+    {
+     "at": "2026-01-06T10:00:01",
+     "points": {
+      "T": 5
+     },
+     "results": {
+      "p": 5,
+      "c": true
+     }
+    },
+    {
+     "at": "2026-01-06T10:00:02",
+     "points": {
+      "T": 6
+     },
+     "results": {
+      "p": 6,
+      "c": true
+     }
+    }
+   ]
+  },
+  {
+   "name": "範圍缺上限為不成立",
+   "graph": {
+    "nodes": [
+     {
+      "id": "p",
+      "config": {
+       "kind": "point",
+       "pointId": "T"
+      },
+      "x": 0,
+      "y": 0
+     },
+     {
+      "id": "c",
+      "config": {
+       "kind": "compare",
+       "op": "between",
+       "value": 5,
+       "value2": null
+      },
+      "x": 0,
+      "y": 0
+     }
+    ],
+    "edges": [
+     {
+      "from": "p",
+      "to": "c"
+     }
+    ]
+   },
+   "steps": [
+    {
+     "at": "2026-01-06T10:00:00",
+     "points": {
+      "T": 5
+     },
+     "results": {
+      "c": false
+     }
+    }
+   ]
+  },
+  {
+   "name": "比較缺固定值為未知",
+   "graph": {
+    "nodes": [
+     {
+      "id": "p",
+      "config": {
+       "kind": "point",
+       "pointId": "T"
+      },
+      "x": 0,
+      "y": 0
+     },
+     {
+      "id": "c",
+      "config": {
+       "kind": "compare",
+       "op": "gt",
+       "value": null
+      },
+      "x": 0,
+      "y": 0
+     }
+    ],
+    "edges": [
+     {
+      "from": "p",
+      "to": "c"
+     }
+    ]
+   },
+   "steps": [
+    {
+     "at": "2026-01-06T10:00:00",
+     "points": {
+      "T": 5
+     },
+     "results": {
+      "c": null
+     }
+    }
+   ]
+  },
+  {
+   "name": "比較兩個點位與單次送出",
+   "graph": {
+    "nodes": [
+     {
+      "id": "r",
+      "config": {
+       "kind": "point",
+       "pointId": "R"
+      },
+      "x": 0,
+      "y": 0
+     },
+     {
+      "id": "s",
+      "config": {
+       "kind": "point",
+       "pointId": "S"
+      },
+      "x": 0,
+      "y": 0
+     },
+     {
+      "id": "c",
+      "config": {
+       "kind": "compare",
+       "op": "gt",
+       "value": null
+      },
+      "x": 0,
+      "y": 0
+     },
+     {
+      "id": "act",
+      "config": {
+       "kind": "action",
+       "pointId": "fan",
+       "arming": false,
+       "onTrue": 1,
+       "onFalse": 0
+      },
+      "x": 0,
+      "y": 0
+     }
+    ],
+    "edges": [
+     {
+      "from": "r",
+      "to": "c",
+      "toPort": "a"
+     },
+     {
+      "from": "s",
+      "to": "c",
+      "toPort": "b"
+     },
+     {
+      "from": "c",
+      "to": "act"
+     }
+    ]
+   },
+   "steps": [
+    {
+     "at": "2026-01-06T10:00:00",
+     "points": {
+      "R": 25,
+      "S": 26
+     },
+     "results": {
+      "c": false,
+      "act": false
+     }
+    },
+    {
+     "at": "2026-01-06T10:00:01",
+     "points": {
+      "R": 27,
+      "S": 26
+     },
+     "results": {
+      "c": true,
+      "act": true
+     },
+     "dispatches": [
+      [
+       "act",
+       1,
+       "onTrue"
+      ]
+     ]
+    },
+    {
+     "at": "2026-01-06T10:00:02",
+     "points": {
+      "R": 28,
+      "S": 26
+     },
+     "results": {
+      "c": true
+     }
+    },
+    {
+     "at": "2026-01-06T10:00:03",
+     "points": {
+      "R": 27,
+      "S": 28
+     },
+     "results": {
+      "c": false,
+      "act": false
+     },
+     "dispatches": [
+      [
+       "act",
+       0,
+       "onFalse"
+      ]
+     ]
+    },
+    {
+     "at": "2026-01-06T10:00:04",
+     "points": {
+      "R": null,
+      "S": 26
+     },
+     "results": {
+      "r": null,
+      "c": null,
+      "act": null
+     }
+    },
+    {
+     "at": "2026-01-06T10:00:05",
+     "points": {
+      "R": 27,
+      "S": null
+     },
+     "results": {
+      "c": null
+     }
+    },
+    {
+     "at": "2026-01-06T10:00:06",
+     "points": {
+      "R": 27,
+      "S": 26
+     },
+     "results": {
+      "c": true
+     }
+    }
+   ]
+  },
+  {
+   "name": "省略埠視為 a",
+   "graph": {
+    "nodes": [
+     {
+      "id": "r",
+      "config": {
+       "kind": "point",
+       "pointId": "R"
+      },
+      "x": 0,
+      "y": 0
+     },
+     {
+      "id": "c",
+      "config": {
+       "kind": "compare",
+       "op": "ge",
+       "value": 10
+      },
+      "x": 0,
+      "y": 0
+     }
+    ],
+    "edges": [
+     {
+      "from": "r",
+      "to": "c"
+     }
+    ]
+   },
+   "steps": [
+    {
+     "at": "2026-01-06T10:00:00",
+     "points": {
+      "R": 10
+     },
+     "results": {
+      "c": true
+     }
+    }
+   ]
+  },
+  {
+   "name": "且、或、反向的三值邏輯",
+   "graph": {
+    "nodes": [
+     {
+      "id": "p",
+      "config": {
+       "kind": "point",
+       "pointId": "A"
+      },
+      "x": 0,
+      "y": 0
+     },
+     {
+      "id": "q",
+      "config": {
+       "kind": "point",
+       "pointId": "B"
+      },
+      "x": 0,
+      "y": 0
+     },
+     {
+      "id": "a",
+      "config": {
+       "kind": "compare",
+       "op": "eq",
+       "value": 1
+      },
+      "x": 0,
+      "y": 0
+     },
+     {
+      "id": "b",
+      "config": {
+       "kind": "compare",
+       "op": "eq",
+       "value": 1
+      },
+      "x": 0,
+      "y": 0
+     },
+     {
+      "id": "and",
+      "config": {
+       "kind": "and"
+      },
+      "x": 0,
+      "y": 0
+     },
+     {
+      "id": "or",
+      "config": {
+       "kind": "or"
+      },
+      "x": 0,
+      "y": 0
+     },
+     {
+      "id": "not",
+      "config": {
+       "kind": "not"
+      },
+      "x": 0,
+      "y": 0
+     }
+    ],
+    "edges": [
+     {
+      "from": "p",
+      "to": "a"
+     },
+     {
+      "from": "q",
+      "to": "b"
+     },
+     {
+      "from": "a",
+      "to": "and"
+     },
+     {
+      "from": "b",
+      "to": "and"
+     },
+     {
+      "from": "a",
+      "to": "or"
+     },
+     {
+      "from": "b",
+      "to": "or"
+     },
+     {
+      "from": "a",
+      "to": "not"
+     }
+    ]
+   },
+   "steps": [
+    {
+     "at": "2026-01-06T10:00:00",
+     "points": {
+      "A": 1,
+      "B": 1
+     },
+     "results": {
+      "and": true,
+      "or": true,
+      "not": false
+     }
+    },
+    {
+     "at": "2026-01-06T10:00:01",
+     "points": {
+      "A": 0,
+      "B": null
+     },
+     "results": {
+      "and": false,
+      "or": null,
+      "not": true
+     }
+    },
+    {
+     "at": "2026-01-06T10:00:02",
+     "points": {
+      "A": 1,
+      "B": null
+     },
+     "results": {
+      "and": null,
+      "or": true,
+      "not": false
+     }
+    },
+    {
+     "at": "2026-01-06T10:00:03",
+     "points": {
+      "A": null,
+      "B": null
+     },
+     "results": {
+      "and": null,
+      "or": null,
+      "not": null
+     }
+    }
+   ]
+  },
+  {
+   "name": "沒有輸入的且、或、反向為未知",
+   "graph": {
+    "nodes": [
+     {
+      "id": "and",
+      "config": {
+       "kind": "and"
+      },
+      "x": 0,
+      "y": 0
+     },
+     {
+      "id": "or",
+      "config": {
+       "kind": "or"
+      },
+      "x": 0,
+      "y": 0
+     },
+     {
+      "id": "not",
+      "config": {
+       "kind": "not"
+      },
+      "x": 0,
+      "y": 0
+     }
+    ],
+    "edges": []
+   },
+   "steps": [
+    {
+     "at": "2026-01-06T10:00:00",
+     "points": {},
+     "results": {
+      "and": null,
+      "or": null,
+      "not": null
+     }
+    }
+   ]
+  },
+  {
+   "name": "警報輸入與紀錄動作",
+   "graph": {
+    "nodes": [
+     {
+      "id": "g",
+      "config": {
+       "kind": "alarm",
+       "source": "group",
+       "id": "fire"
+      },
+      "x": 0,
+      "y": 0
+     },
+     {
+      "id": "log",
+      "config": {
+       "kind": "notify",
+       "level": null,
+       "text": "紀錄"
+      },
+      "x": 0,
+      "y": 0
+     },
+     {
+      "id": "ahu",
+      "config": {
+       "kind": "action",
+       "pointId": "ahu",
+       "arming": false,
+       "onTrue": 0,
+       "onFalse": null
+      },
+      "x": 0,
+      "y": 0
+     }
+    ],
+    "edges": [
+     {
+      "from": "g",
+      "to": "log"
+     },
+     {
+      "from": "g",
+      "to": "ahu"
+     }
+    ]
+   },
+   "steps": [
+    {
+     "at": "2026-01-06T10:00:00",
+     "points": {},
+     "results": {
+      "g": false
+     },
+     "alarms": {
+      "group:fire": false
+     }
+    },
+    {
+     "at": "2026-01-06T10:00:01",
+     "points": {},
+     "results": {
+      "g": true
+     },
+     "alarms": {
+      "group:fire": true
+     },
+     "dispatches": [
+      [
+       "ahu",
+       0,
+       "onTrue"
+      ]
+     ],
+     "notices": [
+      [
+       "log",
+       "onTrue"
+      ]
+     ]
+    },
+    {
+     "at": "2026-01-06T10:00:02",
+     "points": {},
+     "results": {
+      "g": null,
+      "log": null
+     },
+     "alarms": {}
+    },
+    {
+     "at": "2026-01-06T10:00:03",
+     "points": {},
+     "results": {
+      "g": false
+     },
+     "alarms": {
+      "group:fire": false
+     }
+    },
+    {
+     "at": "2026-01-06T10:00:04",
+     "points": {},
+     "results": {
+      "g": true
+     },
+     "alarms": {
+      "group:fire": true
+     },
+     "dispatches": [
+      [
+       "ahu",
+       0,
+       "onTrue"
+      ]
+     ],
+     "notices": [
+      [
+       "log",
+       "onTrue"
+      ]
+     ]
+    },
+    {
+     "at": "2026-01-06T10:00:05",
+     "points": {},
+     "results": {
+      "g": false
+     },
+     "alarms": {
+      "group:fire": false
+     },
+     "notices": [
+      [
+       "log",
+       "onFalse"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "name": "跨午夜時段",
+   "graph": {
+    "nodes": [
+     {
+      "id": "t",
+      "config": {
+       "kind": "time",
+       "days": [
+        1,
+        2,
+        3,
+        4,
+        5
+       ],
+       "from": "18:00",
+       "to": "08:00"
+      },
+      "x": 0,
+      "y": 0
+     }
+    ],
+    "edges": []
+   },
+   "steps": [
+    {
+     "at": "2026-01-06T17:59:59",
+     "points": {},
+     "results": {
+      "t": false
+     }
+    },
+    {
+     "at": "2026-01-06T18:00:00",
+     "points": {},
+     "results": {
+      "t": true
+     }
+    },
+    {
+     "at": "2026-01-07T07:59:00",
+     "points": {},
+     "results": {
+      "t": true
+     }
+    },
+    {
+     "at": "2026-01-07T08:00:00",
+     "points": {},
+     "results": {
+      "t": false
+     }
+    },
+    {
+     "at": "2026-01-10T07:00:00",
+     "points": {},
+     "results": {
+      "t": true
+     }
+    },
+    {
+     "at": "2026-01-10T19:00:00",
+     "points": {},
+     "results": {
+      "t": false
+     }
+    },
+    {
+     "at": "2026-01-05T07:00:00",
+     "points": {},
+     "results": {
+      "t": false
+     }
+    }
+   ]
+  },
+  {
+   "name": "同日時段含起不含迄",
+   "graph": {
+    "nodes": [
+     {
+      "id": "t",
+      "config": {
+       "kind": "time",
+       "days": [
+        2
+       ],
+       "from": "09:00",
+       "to": "10:30"
+      },
+      "x": 0,
+      "y": 0
+     }
+    ],
+    "edges": []
+   },
+   "steps": [
+    {
+     "at": "2026-01-06T08:59:00",
+     "points": {},
+     "results": {
+      "t": false
+     }
+    },
+    {
+     "at": "2026-01-06T09:00:00",
+     "points": {},
+     "results": {
+      "t": true
+     }
+    },
+    {
+     "at": "2026-01-06T10:29:59",
+     "points": {},
+     "results": {
+      "t": true
+     }
+    },
+    {
+     "at": "2026-01-06T10:30:00",
+     "points": {},
+     "results": {
+      "t": false
+     }
+    },
+    {
+     "at": "2026-01-07T09:30:00",
+     "points": {},
+     "results": {
+      "t": false
+     }
+    }
+   ]
+  },
+  {
+   "name": "指定時段結果",
+   "graph": {
+    "nodes": [
+     {
+      "id": "t",
+      "config": {
+       "kind": "time",
+       "days": [
+        1,
+        2,
+        3,
+        4,
+        5
+       ],
+       "from": "18:00",
+       "to": "08:00"
+      },
+      "x": 0,
+      "y": 0
+     }
+    ],
+    "edges": []
+   },
+   "steps": [
+    {
+     "at": "2026-01-06T12:00:00",
+     "points": {},
+     "results": {
+      "t": true
+     },
+     "window": {
+      "t": true
+     }
+    },
+    {
+     "at": "2026-01-06T20:00:00",
+     "points": {},
+     "results": {
+      "t": false
+     },
+     "window": {
+      "t": false
+     }
+    },
+    {
+     "at": "2026-01-06T20:00:01",
+     "points": {},
+     "results": {
+      "t": true
+     },
+     "window": {}
+    }
+   ]
+  },
+  {
+   "name": "持續滿秒數才成立，中斷重新計時",
+   "graph": {
+    "nodes": [
+     {
+      "id": "p",
+      "config": {
+       "kind": "point",
+       "pointId": "A"
+      },
+      "x": 0,
+      "y": 0
+     },
+     {
+      "id": "c",
+      "config": {
+       "kind": "compare",
+       "op": "eq",
+       "value": 1
+      },
+      "x": 0,
+      "y": 0
+     },
+     {
+      "id": "h",
+      "config": {
+       "kind": "sustain",
+       "seconds": 5
+      },
+      "x": 0,
+      "y": 0
+     },
+     {
+      "id": "act",
+      "config": {
+       "kind": "action",
+       "pointId": "fan",
+       "arming": false,
+       "onTrue": 1,
+       "onFalse": 0
+      },
+      "x": 0,
+      "y": 0
+     }
+    ],
+    "edges": [
+     {
+      "from": "p",
+      "to": "c"
+     },
+     {
+      "from": "c",
+      "to": "h"
+     },
+     {
+      "from": "h",
+      "to": "act"
+     }
+    ]
+   },
+   "steps": [
+    {
+     "at": "2026-01-06T10:00:00",
+     "points": {
+      "A": 0
+     },
+     "results": {
+      "h": false
+     }
+    },
+    {
+     "at": "2026-01-06T10:00:01",
+     "points": {
+      "A": 1
+     },
+     "results": {
+      "h": false,
+      "act": false
+     },
+     "remaining": {
+      "h": 5
+     }
+    },
+    {
+     "at": "2026-01-06T10:00:04.500",
+     "points": {
+      "A": 1
+     },
+     "results": {
+      "h": false
+     },
+     "remaining": {
+      "h": 2
+     }
+    },
+    {
+     "at": "2026-01-06T10:00:05",
+     "points": {
+      "A": 0
+     },
+     "results": {
+      "h": false
+     }
+    },
+    {
+     "at": "2026-01-06T10:00:06",
+     "points": {
+      "A": 1
+     },
+     "results": {
+      "h": false
+     },
+     "remaining": {
+      "h": 5
+     }
+    },
+    {
+     "at": "2026-01-06T10:00:11",
+     "points": {
+      "A": 1
+     },
+     "results": {
+      "h": true,
+      "act": true
+     },
+     "dispatches": [
+      [
+       "act",
+       1,
+       "onTrue"
+      ]
+     ]
+    },
+    {
+     "at": "2026-01-06T10:00:20",
+     "points": {
+      "A": 1
+     },
+     "results": {
+      "h": true
+     }
+    },
+    {
+     "at": "2026-01-06T10:00:21",
+     "points": {
+      "A": null
+     },
+     "results": {
+      "h": null,
+      "act": null
+     }
+    },
+    {
+     "at": "2026-01-06T10:00:22",
+     "points": {
+      "A": 1
+     },
+     "results": {
+      "h": false
+     },
+     "remaining": {
+      "h": 5
+     }
+    }
+   ]
+  },
+  {
+   "name": "延後解除，期間再次成立即取消",
+   "graph": {
+    "nodes": [
+     {
+      "id": "p",
+      "config": {
+       "kind": "point",
+       "pointId": "A"
+      },
+      "x": 0,
+      "y": 0
+     },
+     {
+      "id": "c",
+      "config": {
+       "kind": "compare",
+       "op": "eq",
+       "value": 1
+      },
+      "x": 0,
+      "y": 0
+     },
+     {
+      "id": "h",
+      "config": {
+       "kind": "offDelay",
+       "seconds": 5
+      },
+      "x": 0,
+      "y": 0
+     },
+     {
+      "id": "act",
+      "config": {
+       "kind": "action",
+       "pointId": "fan",
+       "arming": false,
+       "onTrue": 1,
+       "onFalse": 0
+      },
+      "x": 0,
+      "y": 0
+     }
+    ],
+    "edges": [
+     {
+      "from": "p",
+      "to": "c"
+     },
+     {
+      "from": "c",
+      "to": "h"
+     },
+     {
+      "from": "h",
+      "to": "act"
+     }
+    ]
+   },
+   "steps": [
+    {
+     "at": "2026-01-06T10:00:00",
+     "points": {
+      "A": 0
+     },
+     "results": {
+      "h": false
+     }
+    },
+    {
+     "at": "2026-01-06T10:00:01",
+     "points": {
+      "A": 1
+     },
+     "results": {
+      "h": true
+     },
+     "dispatches": [
+      [
+       "act",
+       1,
+       "onTrue"
+      ]
+     ]
+    },
+    {
+     "at": "2026-01-06T10:00:10",
+     "points": {
+      "A": 0
+     },
+     "results": {
+      "h": true
+     },
+     "remaining": {
+      "h": 5
+     }
+    },
+    {
+     "at": "2026-01-06T10:00:13",
+     "points": {
+      "A": 1
+     },
+     "results": {
+      "h": true
+     }
+    },
+    {
+     "at": "2026-01-06T10:00:20",
+     "points": {
+      "A": 0
+     },
+     "results": {
+      "h": true
+     },
+     "remaining": {
+      "h": 5
+     }
+    },
+    {
+     "at": "2026-01-06T10:00:23",
+     "points": {
+      "A": 0
+     },
+     "results": {
+      "h": true
+     },
+     "remaining": {
+      "h": 2
+     }
+    },
+    {
+     "at": "2026-01-06T10:00:25",
+     "points": {
+      "A": 0
+     },
+     "results": {
+      "h": false,
+      "act": false
+     },
+     "dispatches": [
+      [
+       "act",
+       0,
+       "onFalse"
+      ]
+     ]
+    },
+    {
+     "at": "2026-01-06T10:00:30",
+     "points": {
+      "A": 0
+     },
+     "results": {
+      "h": false
+     }
+    }
+   ]
+  },
+  {
+   "name": "延後解除遇到未知即清除計時",
+   "graph": {
+    "nodes": [
+     {
+      "id": "p",
+      "config": {
+       "kind": "point",
+       "pointId": "A"
+      },
+      "x": 0,
+      "y": 0
+     },
+     {
+      "id": "c",
+      "config": {
+       "kind": "compare",
+       "op": "eq",
+       "value": 1
+      },
+      "x": 0,
+      "y": 0
+     },
+     {
+      "id": "h",
+      "config": {
+       "kind": "offDelay",
+       "seconds": 5
+      },
+      "x": 0,
+      "y": 0
+     },
+     {
+      "id": "act",
+      "config": {
+       "kind": "action",
+       "pointId": "fan",
+       "arming": false,
+       "onTrue": 1,
+       "onFalse": 0
+      },
+      "x": 0,
+      "y": 0
+     }
+    ],
+    "edges": [
+     {
+      "from": "p",
+      "to": "c"
+     },
+     {
+      "from": "c",
+      "to": "h"
+     },
+     {
+      "from": "h",
+      "to": "act"
+     }
+    ]
+   },
+   "steps": [
+    {
+     "at": "2026-01-06T10:00:00",
+     "points": {
+      "A": 1
+     },
+     "results": {
+      "h": true
+     }
+    },
+    {
+     "at": "2026-01-06T10:00:01",
+     "points": {
+      "A": 0
+     },
+     "results": {
+      "h": true
+     },
+     "remaining": {
+      "h": 5
+     }
+    },
+    {
+     "at": "2026-01-06T10:00:02",
+     "points": {
+      "A": null
+     },
+     "results": {
+      "h": null
+     }
+    },
+    {
+     "at": "2026-01-06T10:00:03",
+     "points": {
+      "A": 0
+     },
+     "results": {
+      "h": false
+     }
+    }
+   ]
+  },
+  {
+   "name": "持續零秒立即成立",
+   "graph": {
+    "nodes": [
+     {
+      "id": "p",
+      "config": {
+       "kind": "point",
+       "pointId": "A"
+      },
+      "x": 0,
+      "y": 0
+     },
+     {
+      "id": "c",
+      "config": {
+       "kind": "compare",
+       "op": "eq",
+       "value": 1
+      },
+      "x": 0,
+      "y": 0
+     },
+     {
+      "id": "h",
+      "config": {
+       "kind": "sustain",
+       "seconds": 0
+      },
+      "x": 0,
+      "y": 0
+     }
+    ],
+    "edges": [
+     {
+      "from": "p",
+      "to": "c"
+     },
+     {
+      "from": "c",
+      "to": "h"
+     }
+    ]
+   },
+   "steps": [
+    {
+     "at": "2026-01-06T10:00:00",
+     "points": {
+      "A": 1
+     },
+     "results": {
+      "h": true
+     }
+    }
+   ]
+  },
+  {
+   "name": "共用節點接兩個動作與警報開關",
+   "graph": {
+    "nodes": [
+     {
+      "id": "p",
+      "config": {
+       "kind": "point",
+       "pointId": "A"
+      },
+      "x": 0,
+      "y": 0
+     },
+     {
+      "id": "c",
+      "config": {
+       "kind": "compare",
+       "op": "gt",
+       "value": 0
+      },
+      "x": 0,
+      "y": 0
+     },
+     {
+      "id": "on",
+      "config": {
+       "kind": "action",
+       "pointId": "x",
+       "arming": false,
+       "onTrue": 1,
+       "onFalse": null
+      },
+      "x": 0,
+      "y": 0
+     },
+     {
+      "id": "arm",
+      "config": {
+       "kind": "action",
+       "pointId": "y",
+       "arming": true,
+       "onTrue": 0,
+       "onFalse": 1
+      },
+      "x": 0,
+      "y": 0
+     },
+     {
+      "id": "n",
+      "config": {
+       "kind": "notify",
+       "level": "重大",
+       "text": "警報"
+      },
+      "x": 0,
+      "y": 0
+     }
+    ],
+    "edges": [
+     {
+      "from": "p",
+      "to": "c"
+     },
+     {
+      "from": "c",
+      "to": "on"
+     },
+     {
+      "from": "c",
+      "to": "arm"
+     },
+     {
+      "from": "c",
+      "to": "n"
+     }
+    ]
+   },
+   "steps": [
+    {
+     "at": "2026-01-06T10:00:00",
+     "points": {
+      "A": 0
+     },
+     "results": {
+      "c": false
+     }
+    },
+    {
+     "at": "2026-01-06T10:00:01",
+     "points": {
+      "A": 1
+     },
+     "results": {
+      "c": true
+     },
+     "dispatches": [
+      [
+       "on",
+       1,
+       "onTrue"
+      ],
+      [
+       "arm",
+       0,
+       "onTrue"
+      ]
+     ],
+     "notices": [
+      [
+       "n",
+       "onTrue"
+      ]
+     ]
+    },
+    {
+     "at": "2026-01-06T10:00:02",
+     "points": {
+      "A": 0
+     },
+     "results": {
+      "c": false
+     },
+     "dispatches": [
+      [
+       "arm",
+       1,
+       "onFalse"
+      ]
+     ],
+     "notices": [
+      [
+       "n",
+       "onFalse"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "name": "第一次評估即成立不送出",
+   "graph": {
+    "nodes": [
+     {
+      "id": "p",
+      "config": {
+       "kind": "point",
+       "pointId": "A"
+      },
+      "x": 0,
+      "y": 0
+     },
+     {
+      "id": "c",
+      "config": {
+       "kind": "compare",
+       "op": "gt",
+       "value": 0
+      },
+      "x": 0,
+      "y": 0
+     },
+     {
+      "id": "act",
+      "config": {
+       "kind": "action",
+       "pointId": "fan",
+       "arming": false,
+       "onTrue": 1,
+       "onFalse": 0
+      },
+      "x": 0,
+      "y": 0
+     }
+    ],
+    "edges": [
+     {
+      "from": "p",
+      "to": "c"
+     },
+     {
+      "from": "c",
+      "to": "act"
+     }
+    ]
+   },
+   "steps": [
+    {
+     "at": "2026-01-06T10:00:00",
+     "points": {
+      "A": null
+     },
+     "results": {
+      "act": null
+     }
+    },
+    {
+     "at": "2026-01-06T10:00:01",
+     "points": {
+      "A": 1
+     },
+     "results": {
+      "act": true
+     }
+    }
+   ]
+  }
+ ],
+ "validations": [
+  {
+   "name": "沒有動作",
+   "graph": {
+    "nodes": [],
+    "edges": []
+   },
+   "problems": [
+    [
+     null,
+     "至少要有一個動作"
+    ]
+   ]
+  },
+  {
+   "name": "且只接一個、動作未接",
+   "graph": {
+    "nodes": [
+     {
+      "id": "g",
+      "config": {
+       "kind": "alarm",
+       "source": "group",
+       "id": "f"
+      },
+      "x": 0,
+      "y": 0
+     },
+     {
+      "id": "and",
+      "config": {
+       "kind": "and"
+      },
+      "x": 0,
+      "y": 0
+     },
+     {
+      "id": "act",
+      "config": {
+       "kind": "action",
+       "pointId": "fan",
+       "arming": false,
+       "onTrue": 1,
+       "onFalse": 0
+      },
+      "x": 0,
+      "y": 0
+     }
+    ],
+    "edges": [
+     {
+      "from": "g",
+      "to": "and"
+     }
+    ]
+   },
+   "problems": [
+    [
+     "and",
+     "至少要接兩個輸入"
+    ],
+    [
+     "and",
+     "輸出未接到任何節點"
+    ],
+    [
+     "act",
+     "輸入未接上"
+    ]
+   ]
+  },
+  {
+   "name": "比較缺值、缺上限、未選點位",
+   "graph": {
+    "nodes": [
+     {
+      "id": "p",
+      "config": {
+       "kind": "point",
+       "pointId": ""
+      },
+      "x": 0,
+      "y": 0
+     },
+     {
+      "id": "c",
+      "config": {
+       "kind": "compare",
+       "op": "between",
+       "value": null
+      },
+      "x": 0,
+      "y": 0
+     },
+     {
+      "id": "act",
+      "config": {
+       "kind": "action",
+       "pointId": "",
+       "arming": false,
+       "onTrue": null,
+       "onFalse": null
+      },
+      "x": 0,
+      "y": 0
+     }
+    ],
+    "edges": [
+     {
+      "from": "p",
+      "to": "c"
+     },
+     {
+      "from": "c",
+      "to": "act"
+     }
+    ]
+   },
+   "problems": [
+    [
+     "p",
+     "未選擇點位"
+    ],
+    [
+     "c",
+     "缺少比較值"
+    ],
+    [
+     "c",
+     "缺少範圍上限"
+    ],
+    [
+     "act",
+     "未選擇控制對象"
+    ]
+   ]
+  },
+  {
+   "name": "說明空白、星期未勾、未選警報、兩者皆不動作",
+   "graph": {
+    "nodes": [
+     {
+      "id": "t",
+      "config": {
+       "kind": "time",
+       "days": [],
+       "from": "00:00",
+       "to": "01:00"
+      },
+      "x": 0,
+      "y": 0
+     },
+     {
+      "id": "g",
+      "config": {
+       "kind": "alarm",
+       "source": "point",
+       "id": ""
+      },
+      "x": 0,
+      "y": 0
+     },
+     {
+      "id": "n",
+      "config": {
+       "kind": "notify",
+       "level": null,
+       "text": "  "
+      },
+      "x": 0,
+      "y": 0
+     },
+     {
+      "id": "act",
+      "config": {
+       "kind": "action",
+       "pointId": "x",
+       "arming": false,
+       "onTrue": null,
+       "onFalse": null
+      },
+      "x": 0,
+      "y": 0
+     }
+    ],
+    "edges": [
+     {
+      "from": "t",
+      "to": "n"
+     },
+     {
+      "from": "g",
+      "to": "act"
+     }
+    ]
+   },
+   "problems": [
+    [
+     "t",
+     "未勾選星期"
+    ],
+    [
+     "g",
+     "未選擇警報"
+    ],
+    [
+     "n",
+     "未填寫說明"
+    ],
+    [
+     "act",
+     "成立時與解除時都沒有動作"
+    ]
+   ]
+  },
+  {
+   "name": "可發布",
+   "graph": {
+    "nodes": [
+     {
+      "id": "p",
+      "config": {
+       "kind": "point",
+       "pointId": "A"
+      },
+      "x": 0,
+      "y": 0
+     },
+     {
+      "id": "c",
+      "config": {
+       "kind": "compare",
+       "op": "gt",
+       "value": 1
+      },
+      "x": 0,
+      "y": 0
+     },
+     {
+      "id": "act",
+      "config": {
+       "kind": "action",
+       "pointId": "fan",
+       "arming": false,
+       "onTrue": 1,
+       "onFalse": 0
+      },
+      "x": 0,
+      "y": 0
+     }
+    ],
+    "edges": [
+     {
+      "from": "p",
+      "to": "c"
+     },
+     {
+      "from": "c",
+      "to": "act"
+     }
+    ]
+   },
+   "problems": []
+  }
+ ]
+}

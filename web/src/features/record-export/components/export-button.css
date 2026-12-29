@@ -1,0 +1,59 @@
+/* 放在篩選列最後、靠右 */
+.record-export {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  margin-left: auto;
+}
+.record-export .record-export__button {
+  min-height: 32px;
+  border-color: var(--color-primary);
+  color: var(--color-primary-strong);
+  font-weight: 600;
+}
+.record-export .record-export__button:disabled {
+  border-color: var(--color-border);
+  color: var(--color-text-muted);
+}
+.record-export__reason {
+  color: var(--color-text-secondary);
+}
+.record-export__menu {
+  position: absolute;
+  top: calc(100% + var(--space-2));
+  right: 0;
+  z-index: 20;
+  display: grid;
+  min-width: max-content;
+  padding: var(--space-2);
+  border: 1px solid var(--color-border-strong);
+  background: var(--color-white);
+}
+.record-export__menu button {
+  border: 0;
+  text-align: left;
+}
+.record-export__message {
+  position: absolute;
+  top: calc(100% + var(--space-2));
+  right: 0;
+  z-index: 20;
+  display: flex;
+  width: max-content;
+  max-width: min(420px, 80vw);
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-8) var(--space-12);
+  padding: var(--space-8) var(--space-12);
+  border: 1px solid var(--color-border-strong);
+  border-left: 4px solid var(--color-primary);
+  background: var(--color-primary-bg-light);
+  font-weight: 600;
+}
+.record-export__message[data-kind='error'],
+.record-export__message[data-kind='signIn'] {
+  border-left-color: var(--color-alarm);
+  background: var(--color-alarm-bg-light);
+  color: var(--color-alarm-strong);
+}
