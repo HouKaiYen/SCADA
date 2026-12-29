@@ -1,4 +1,5 @@
 using Scada.Server.Modules.Audit;
+using Scada.Server.Modules.DataImport.CommunicationModuleTemplates;
 using Scada.Server.Modules.DataImport.DeviceImport;
 using Scada.Server.Modules.DataImport.DeviceTemplates;
 using Scada.Server.Modules.DataImport.PointTable;
@@ -13,6 +14,7 @@ internal static class DataImportModule
         services.AddScoped<ImportStaging>();
         services.AddScoped<DeviceImportProtocols>();
         services.AddScoped<DeviceTemplateService>();
+        services.AddScoped<CommunicationModuleTemplateService>();
         services.AddScoped<IAuditTargetNameSource, DeviceTemplateAuditTargetNames>();
         services.AddScoped<PointTableBatchService>();
         services.AddScoped<PointTableService>();

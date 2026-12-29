@@ -1364,6 +1364,58 @@ namespace Scada.Server.Database.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Scada.Server.Modules.DataImport.CommunicationModuleTemplate", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("Addresses")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("addresses");
+
+                    b.Property<int?>("CoilBlock")
+                        .HasColumnType("integer")
+                        .HasColumnName("coil_block");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("name");
+
+                    b.Property<string>("Protocol")
+                        .IsRequired()
+                        .HasMaxLength(8)
+                        .HasColumnType("character varying(8)")
+                        .HasColumnName("protocol");
+
+                    b.Property<int?>("RegisterBlock")
+                        .HasColumnType("integer")
+                        .HasColumnName("register_block");
+
+                    b.Property<int>("Revision")
+                        .IsConcurrencyToken()
+                        .HasColumnType("integer")
+                        .HasColumnName("revision");
+
+                    b.Property<int?>("RoundPauseMs")
+                        .HasColumnType("integer")
+                        .HasColumnName("round_pause_ms");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Name")
+                        .IsUnique()
+                        .HasDatabaseName("ux_communication_module_templates_name");
+
+                    b.ToTable("scada_communication_module_templates", null, t =>
+                        {
+                            t.HasComment("自製通訊模組設定檔，含讀取設定及可移轉的通訊位址");
+                        });
+                });
+
             modelBuilder.Entity("Scada.Server.Modules.DataImport.DeviceTemplate", b =>
                 {
                     b.Property<Guid>("Id")

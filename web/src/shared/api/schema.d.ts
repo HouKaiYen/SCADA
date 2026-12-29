@@ -1608,6 +1608,109 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/communication-module-templates': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'text/plain': components['schemas']['CommunicationModuleTemplateView'][];
+            'application/json': components['schemas']['CommunicationModuleTemplateView'][];
+            'text/json': components['schemas']['CommunicationModuleTemplateView'][];
+          };
+        };
+      };
+    };
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/communication-module-templates/{id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          id: string;
+        };
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': components['schemas']['CommunicationModuleTemplateInput'];
+          'text/json': components['schemas']['CommunicationModuleTemplateInput'];
+          'application/*+json': components['schemas']['CommunicationModuleTemplateInput'];
+        };
+      };
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'text/plain': components['schemas']['CommunicationModuleTemplateView'];
+            'application/json': components['schemas']['CommunicationModuleTemplateView'];
+            'text/json': components['schemas']['CommunicationModuleTemplateView'];
+          };
+        };
+      };
+    };
+    post?: never;
+    delete: {
+      parameters: {
+        query?: {
+          revision?: number | string;
+        };
+        header?: never;
+        path: {
+          id: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+      };
+    };
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/communication-status': {
     parameters: {
       query?: never;
@@ -6505,6 +6608,41 @@ export interface components {
       value: null | number | string;
       /** Format: double */
       kelvin: null | number | string;
+    };
+    CommunicationModuleTemplateAddress: {
+      area: string;
+      /** Format: int32 */
+      offset: number | string;
+      note: string;
+    };
+    CommunicationModuleTemplateInput: {
+      /** Format: int32 */
+      revision: number | string;
+      name: null | string;
+      protocol: null | string;
+      /** Format: int32 */
+      registerBlock: null | number | string;
+      /** Format: int32 */
+      coilBlock: null | number | string;
+      /** Format: int32 */
+      roundPauseMs: null | number | string;
+      addresses:
+        null | components['schemas']['CommunicationModuleTemplateAddress'][];
+    };
+    CommunicationModuleTemplateView: {
+      /** Format: uuid */
+      id: string;
+      /** Format: int32 */
+      revision: number | string;
+      name: string;
+      protocol: string;
+      /** Format: int32 */
+      registerBlock: null | number | string;
+      /** Format: int32 */
+      coilBlock: null | number | string;
+      /** Format: int32 */
+      roundPauseMs: null | number | string;
+      addresses: components['schemas']['CommunicationModuleTemplateAddress'][];
     };
     CommunicationStatusControllerEnabledRequest: {
       enabled: null | boolean;

@@ -122,6 +122,8 @@ const operationNames: Record<string, string> = {
   'equipment.point-table-import': '點表匯入',
   'control.interlock-settings': '連鎖設定儲存',
   'device-template.save': '設備設定檔儲存',
+  'communication-module-template.save': '通訊模組設定檔儲存',
+  'communication-module-template.delete': '通訊模組設定檔刪除',
   'device-template.delete': '設備設定檔刪除',
   'control.virtual-button-settings': '虛擬按鍵儲存',
   'control.virtual-button-delete': '虛擬按鍵刪除',
