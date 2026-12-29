@@ -4,30 +4,31 @@ html {
 }
 .brand {
   font-weight: 800;
-  letter-spacing: 0.12em;
+  letter-spacing: 0.04em;
   color: var(--color-blue-667);
   text-decoration: none;
 }
 .topbar {
   display: flex;
   align-items: center;
-  gap: var(--space-8) var(--space-18);
-  padding: var(--space-6) clamp(14px, 4vw, 38px);
+  gap: var(--space-8) var(--space-12);
+  padding: var(--space-8) var(--workspace-gutter);
   background: var(--color-white);
   border-bottom: 1px solid var(--color-divider);
 }
 .topbar-site {
   margin-left: auto;
   color: var(--color-text-muted);
-  font-size: var(--font-size-880);
+  font-size: var(--font-size-875);
   white-space: nowrap;
 }
 /* 登入者：窄螢幕時截斷，避免頂端列換行或出現橫向捲軸 */
 .topbar-user {
   overflow: hidden;
+  min-width: 0;
   max-width: 14em;
   color: var(--color-slate-718);
-  font-size: var(--font-size-880);
+  font-size: var(--font-size-875);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -35,11 +36,18 @@ html {
   flex: none;
   white-space: nowrap;
 }
+.topbar > a:not(.brand),
+.topbar > button {
+  font-size: var(--font-size-875);
+}
 .topbar button {
   flex: none;
   min-height: 36px;
 }
 .workspace-shell {
+  --workspace-gutter: clamp(16px, 4vw, 40px);
+  --monitoring-menu-width: 144px;
+
   display: flex;
   flex-direction: column;
   min-height: 100svh;
@@ -64,27 +72,28 @@ html {
 .page-bar {
   box-sizing: border-box;
   /* 有沒有儲存鈕都一樣高，切換時內容不移動 */
-  min-height: 41px;
+  min-height: 44px;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-2) var(--space-18);
+  gap: var(--space-4) var(--space-16);
   position: relative;
   /* 左側固定留給選單鈕，有沒有選單的頁面，位置文字都從同一點開始 */
-  padding: var(--space-4) clamp(14px, 4vw, 38px) var(--space-4) 38px;
+  padding: var(--space-4) var(--workspace-gutter) var(--space-4) 48px;
   border-bottom: 1px solid var(--color-divider);
   background: var(--color-gray-18);
 }
 .page-bar > ol {
-  flex: none;
+  min-width: 0;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-2);
+  row-gap: var(--space-4);
   margin: 0;
   padding: 0;
   list-style: none;
-  font-size: var(--font-size-880);
+  overflow-wrap: anywhere;
+  font-size: var(--font-size-875);
   color: var(--color-text-muted);
 }
 .page-bar > ol > li + li::before {
@@ -95,7 +104,8 @@ html {
 .page-bar h1 {
   display: inline;
   margin: 0;
-  font-size: var(--font-size-950);
+  font-size: var(--font-size-1000);
+  font-weight: 700;
   color: var(--color-text);
 }
 .page-bar a {
@@ -117,7 +127,7 @@ html {
 }
 .monitoring-menu {
   flex: none;
-  width: 140px;
+  width: var(--monitoring-menu-width);
   box-sizing: border-box;
   /* 不用 hidden：會讓裡面的清單無法固定在頁首下方 */
   overflow: clip;
@@ -152,51 +162,57 @@ html {
   position: sticky;
   top: var(--header-height);
   display: grid;
-  gap: var(--space-10);
+  gap: var(--space-16);
   /* 收合途中文字不重新折行 */
-  width: 139px;
+  width: calc(var(--monitoring-menu-width) - 1px);
   box-sizing: border-box;
   max-height: calc(100dvh - var(--header-height));
   overflow-y: auto;
-  padding: var(--space-10) var(--space-8);
+  padding: var(--space-12) var(--space-8);
 }
 .monitoring-menu section {
   display: grid;
-  gap: var(--space-2);
-}
-.monitoring-menu section + section {
-  padding-top: var(--space-10);
-  border-top: 1px solid var(--color-divider);
+  gap: var(--space-4);
 }
 .monitoring-menu h2 {
-  margin: 0 0 var(--space-2);
-  padding: 0 var(--space-10);
+  margin: 0;
+  padding-inline: var(--space-8);
   color: var(--color-text-muted);
-  font-size: var(--font-size-813);
+  font-size: var(--font-size-750);
+  font-weight: 600;
 }
 .monitoring-menu p {
   margin: 0;
+  padding-inline: var(--space-8);
   color: var(--color-text-muted);
+  font-size: var(--font-size-875);
 }
 .page-bar__menu {
   position: absolute;
   top: 6px;
-  left: 5px;
+  left: var(--space-8);
   display: grid;
   place-items: center;
-  width: 28px;
-  min-height: 28px;
+  width: 32px;
+  min-height: 32px;
   padding: 0;
 }
 .workspace-nav a,
 .monitoring-menu a {
-  padding: 9px var(--space-12);
+  display: flex;
+  align-items: center;
+  box-sizing: border-box;
+  min-height: 36px;
+  padding: var(--space-4) var(--space-12);
   border-radius: var(--radius-6);
   color: var(--color-text-secondary);
+  font-size: var(--font-size-875);
+  line-height: 1.4;
   text-decoration: none;
 }
 .monitoring-menu a {
-  padding: 5px var(--space-10);
+  min-height: 32px;
+  padding-inline: var(--space-8);
 }
 .workspace-nav a:hover,
 .workspace-nav a:focus-visible,
@@ -227,7 +243,7 @@ html {
     min-height: 0;
     overflow: auto;
     scrollbar-gutter: stable;
-    padding-block: var(--space-6);
+    padding-block: var(--space-8);
   }
 }
 @media (min-height: 480px) {
@@ -254,7 +270,7 @@ html {
   width: min(100%, 1240px);
   box-sizing: border-box;
   margin-inline: auto;
-  padding: var(--space-12) clamp(16px, 4vw, 40px);
+  padding: var(--space-16) var(--workspace-gutter, clamp(16px, 4vw, 40px));
 }
 /* 圖表與卡片較多的頁面用滿寬度，少捲動 */
 .content:has([data-wide]) {
@@ -262,7 +278,7 @@ html {
 }
 .workspace-shell--graphic .content {
   width: 100%;
-  padding: var(--space-16) clamp(10px, 2vw, 24px);
+  padding-inline: clamp(12px, 2vw, 24px);
 }
 .entry-cards {
   display: grid;
@@ -324,20 +340,20 @@ html {
   }
   .monitoring-menu__list {
     position: static;
-    gap: var(--space-4);
+    gap: var(--space-8);
     width: auto;
     min-height: 0;
     max-height: none;
     overflow: hidden;
-    padding: var(--space-4) clamp(14px, 4vw, 38px);
+    padding: var(--space-8) var(--workspace-gutter);
   }
   .monitoring-menu section {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
   }
-  .monitoring-menu section + section {
-    padding-top: var(--space-4);
+  .monitoring-menu h2 {
+    flex-basis: 100%;
   }
 }
 /* 選單放不下時換行，不出現橫向捲軸 */
@@ -367,13 +383,13 @@ html {
     max-width: 7em;
   }
   .workspace-nav a {
-    padding: var(--space-8);
+    padding-inline: var(--space-8);
   }
 }
 
 .page-bar__extra {
   display: flex;
-  flex: 1 1 320px;
+  flex: 1 1 280px;
   min-width: 0;
 }
 .page-bar__extra:empty {
@@ -383,6 +399,7 @@ html {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-4) var(--space-8);
+  min-width: 0;
   margin-left: auto;
 }
 .page-bar__notices:empty {
