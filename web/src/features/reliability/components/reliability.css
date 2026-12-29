@@ -6,12 +6,13 @@
   border-collapse: collapse;
 }
 .reliability__table :is(th, td) {
-  padding: var(--space-8) var(--space-12);
+  padding: var(--ui-row-padding, var(--space-8)) var(--space-12);
   border-bottom: 1px solid var(--color-border);
   text-align: left;
   white-space: nowrap;
 }
 .reliability__table thead th {
+  background: var(--ui-table-head-bg, transparent);
   color: var(--color-text-muted);
   font-size: var(--font-size-850);
 }
@@ -31,7 +32,7 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-8);
+  gap: var(--ui-form-gap, var(--space-8));
 }
 .reliability__pick input {
   width: 20px;

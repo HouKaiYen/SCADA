@@ -13,7 +13,7 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr) clamp(280px, 26vw, 340px);
   align-items: start;
-  gap: var(--space-12);
+  gap: var(--ui-section-gap, var(--space-12));
 }
 .light-editor__plan {
   padding: var(--space-12);

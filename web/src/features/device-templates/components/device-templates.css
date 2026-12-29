@@ -1,6 +1,6 @@
 .device-files {
   display: grid;
-  gap: var(--space-16);
+  gap: var(--ui-section-gap, var(--space-16));
   min-width: 0;
 }
 .device-files h3 {
@@ -59,9 +59,12 @@
 }
 .template-list th,
 .template-list td {
-  padding: var(--space-6) var(--space-10);
+  padding: var(--ui-row-padding, var(--space-6)) var(--space-10);
   border-bottom: 1px solid var(--color-border);
   text-align: left;
+}
+.template-list thead th {
+  background: var(--ui-table-head-bg, transparent);
 }
 .template-list thead th {
   color: var(--color-text-muted);

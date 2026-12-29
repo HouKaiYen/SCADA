@@ -1,13 +1,13 @@
 .accounts {
   display: grid;
-  gap: var(--space-10);
+  gap: var(--ui-section-gap, var(--space-10));
 }
 .accounts h2 {
   margin: 0 0 var(--space-8);
   font-size: var(--font-size-1000);
 }
 .accounts .panel {
-  padding: var(--space-12);
+  padding: var(--ui-panel-padding-narrow, var(--space-12));
 }
 .accounts__bar {
   display: flex;
@@ -110,6 +110,7 @@
   text-align: center;
 }
 .accounts__table thead th {
+  background: var(--ui-table-head-bg, transparent);
   color: var(--color-text-muted);
   font-size: var(--font-size-820);
 }

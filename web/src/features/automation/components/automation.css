@@ -1,6 +1,6 @@
 .automation-tabs {
   display: grid;
-  gap: var(--space-12);
+  gap: var(--ui-section-gap, var(--space-12));
 }
 .automation .link-button {
   min-height: 30px;
@@ -33,7 +33,7 @@
 /* 規則編輯 */
 .rule-editor {
   display: grid;
-  gap: var(--space-12);
+  gap: var(--ui-section-gap, var(--space-12));
 }
 .rule-editor__name input {
   min-width: 18rem;

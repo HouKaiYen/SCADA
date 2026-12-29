@@ -1,12 +1,12 @@
 .elevators {
   display: grid;
-  gap: var(--space-12);
+  gap: var(--ui-section-gap, var(--space-12));
 }
 .elevators__toolbar {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-8);
+  gap: var(--ui-form-gap, var(--space-8));
 }
 .elevators__toolbar [aria-pressed='true'] {
   border-color: var(--color-primary);
@@ -15,13 +15,13 @@
 .elevators__cards {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 540px), 1fr));
-  gap: var(--space-12);
+  gap: var(--ui-section-gap, var(--space-12));
 }
 .elevator-editor {
   display: grid;
   grid-template-columns: minmax(0, 1fr) clamp(280px, 28vw, 360px);
   align-items: start;
-  gap: var(--space-12);
+  gap: var(--ui-section-gap, var(--space-12));
 }
 .elevator-card {
   display: grid;

@@ -59,7 +59,7 @@ html {
 }
 .workspace-shell {
   --workspace-gutter: clamp(16px, 4vw, 40px);
-  --monitoring-menu-width: 144px;
+  --monitoring-menu-width: 176px;
 
   display: flex;
   flex-direction: column;
@@ -176,7 +176,7 @@ html {
   position: sticky;
   top: var(--header-height);
   display: grid;
-  gap: var(--ui-section-gap, var(--space-16));
+  gap: var(--ui-form-gap, var(--space-12));
   /* 收合途中文字不重新折行 */
   width: calc(var(--monitoring-menu-width) - 1px);
   box-sizing: border-box;
@@ -185,19 +185,32 @@ html {
   padding: var(--space-12) var(--space-8);
 }
 .monitoring-menu section {
-  display: grid;
-  gap: var(--space-4);
+  min-width: 0;
+  border: 1px solid var(--color-border);
+  border-radius: var(--ui-panel-radius, var(--radius-8));
+  background: var(--color-white);
 }
 .monitoring-menu h2 {
   margin: 0;
-  padding-inline: var(--space-8);
-  color: var(--color-text-muted);
-  font-size: var(--font-size-750);
-  font-weight: 600;
+  padding: var(--space-6) var(--space-12);
+  border-bottom: 1px solid var(--color-divider);
+  border-start-start-radius: inherit;
+  border-start-end-radius: inherit;
+  background: var(--color-slate-69);
+  color: var(--color-text-strong);
+  font-size: var(--font-size-813);
+  font-weight: 700;
+}
+.monitoring-menu__items {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: var(--space-4);
+  list-style: none;
 }
 .monitoring-menu p {
   margin: 0;
-  padding-inline: var(--space-8);
+  padding: var(--space-8) var(--space-12);
   color: var(--color-text-muted);
   font-size: var(--font-size-875);
 }
@@ -227,6 +240,8 @@ html {
 .monitoring-menu a {
   min-height: var(--ui-small-nav-height, 32px);
   padding-inline: var(--space-8);
+  border: 1px solid transparent;
+  overflow-wrap: anywhere;
 }
 .workspace-nav a:hover,
 .workspace-nav a:focus-visible,
@@ -239,6 +254,9 @@ html {
   background: var(--color-primary-bg);
   color: var(--color-primary-strong);
   font-weight: 700;
+}
+.monitoring-menu [aria-current='page'] {
+  border-color: var(--color-primary);
 }
 @media (min-width: 701px) and (min-height: 480px) {
   .workspace-shell--graphic {
@@ -355,20 +373,20 @@ html {
   }
   .monitoring-menu__list {
     position: static;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+    align-items: start;
     gap: var(--space-8);
     width: auto;
     min-height: 0;
-    max-height: none;
-    overflow: hidden;
+    max-height: 45dvh;
     padding: var(--space-8) var(--workspace-gutter);
   }
-  .monitoring-menu section {
+  .monitoring-menu__items {
     display: flex;
     flex-wrap: wrap;
-    align-items: center;
   }
-  .monitoring-menu h2 {
-    flex-basis: 100%;
+  .monitoring-menu__items li {
+    min-width: 0;
   }
 }
 /* 選單放不下時換行，不出現橫向捲軸 */

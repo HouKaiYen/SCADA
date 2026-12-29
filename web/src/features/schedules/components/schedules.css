@@ -2,7 +2,7 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-8);
+  gap: var(--ui-form-gap, var(--space-8));
 }
 .schedule-editor__table {
   width: 100%;
@@ -10,12 +10,13 @@
 }
 .schedule-editor__table th,
 .schedule-editor__table td {
-  padding: 3px var(--space-6);
+  padding: var(--ui-row-padding, 3px) var(--space-6);
   border-bottom: 1px solid var(--color-border-subtle);
   text-align: left;
   vertical-align: middle;
 }
 .schedule-editor__table thead th {
+  background: var(--ui-table-head-bg, transparent);
   color: var(--color-text-muted);
   font-size: var(--font-size-800);
   font-weight: 700;

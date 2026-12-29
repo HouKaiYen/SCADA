@@ -18,7 +18,7 @@
 .camera-side,
 .camera-fields {
   display: grid;
-  gap: var(--space-10);
+  gap: var(--ui-form-gap, var(--space-10));
 }
 :is(.camera-side, .camera-fields) :is(h2, h3) {
   margin: 0;
@@ -32,7 +32,7 @@
 }
 .camera-list {
   display: grid;
-  gap: var(--space-6);
+  gap: var(--ui-row-padding, var(--space-6));
   margin: 0;
   padding: 0;
   list-style: none;

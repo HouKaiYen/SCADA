@@ -1,6 +1,6 @@
 .automation {
   display: grid;
-  gap: var(--space-12);
+  gap: var(--ui-section-gap, var(--space-12));
 }
 .automation__head {
   display: flex;
@@ -17,7 +17,7 @@
 }
 .automation__table th,
 .automation__table td {
-  padding: var(--space-6) var(--space-8);
+  padding: var(--ui-row-padding, var(--space-6)) var(--space-8);
   border-bottom: 1px solid var(--color-border-subtle);
   text-align: left;
   vertical-align: top;
@@ -29,6 +29,7 @@
   overflow-wrap: anywhere;
 }
 .automation__table thead th {
+  background: var(--ui-table-head-bg, transparent);
   color: var(--color-text-muted);
   font-size: var(--font-size-850);
 }

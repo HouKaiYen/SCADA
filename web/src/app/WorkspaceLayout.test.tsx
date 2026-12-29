@@ -46,7 +46,10 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-function open(path: string, props: { overview?: boolean } = {}) {
+function open(
+  path: string,
+  props: { overview?: boolean; visitor?: boolean } = {},
+) {
   applySubsystemSettings({
     enabled: Object.fromEntries(subsystems.map(({ id }) => [id, true])),
     order: [],
@@ -63,7 +66,8 @@ function open(path: string, props: { overview?: boolean } = {}) {
     viewOnly: false,
     expiresInSeconds: 0,
     manageRoles: false,
-    viewableSubsystems: null,
+    viewableSubsystems: props.visitor ? ['energy'] : null,
+    visitor: props.visitor,
     passwordChangeRecommended: false,
   });
   client.setQueryData(siteQuery.queryKey, {
@@ -133,6 +137,37 @@ it('監控選單在頁首以外，列出全部子系統並標示目前頁面', (
     links.getByRole('link', { name: '能源管理' }).getAttribute('aria-current'),
   ).toBe('page');
   expect(links.getByRole('link', { name: '即時警報' })).toBeTruthy();
+});
+
+it('依工作目的分類監控入口，並在警報群組標明目前頁面', () => {
+  open('/monitoring/alarms/history');
+  const navigation = within(menu()!);
+  expect(navigation.getAllByRole('region')).toHaveLength(4);
+  const linksOf = (name: string) =>
+    within(navigation.getByRole('region', { name }))
+      .getAllByRole('link')
+      .map((link) => link.textContent);
+  expect(linksOf('警報')).toEqual(['即時警報', '警報歷史']);
+  expect(linksOf('操作與紀錄')).toEqual(['排程與連動', '紀錄', '報表']);
+  expect(linksOf('系統監測')).toEqual(['通訊狀態', '可靠度分析']);
+  expect(
+    navigation
+      .getByRole('link', { name: '警報歷史' })
+      .getAttribute('aria-current'),
+  ).toBe('page');
+});
+
+it('訪客看不到無權限的入口或空的操作群組', () => {
+  open('/monitoring/alarms', { visitor: true });
+  const navigation = within(menu()!);
+  expect(navigation.queryByRole('region', { name: '系統監測' })).toBeNull();
+  expect(navigation.queryByRole('link', { name: '報表' })).toBeNull();
+  expect(
+    within(navigation.getByRole('region', { name: '操作與紀錄' })).getByRole(
+      'link',
+      { name: /^排程$/ },
+    ),
+  ).toBeTruthy();
 });
 
 it('可收合選單，換頁後維持收合，再按一次展開', () => {

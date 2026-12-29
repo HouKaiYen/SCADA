@@ -2,7 +2,7 @@
   display: grid;
   grid-template-columns: 240px minmax(0, 1fr);
   align-items: start;
-  gap: var(--space-14);
+  gap: var(--ui-section-gap, var(--space-14));
 }
 .mgmt-page__side,
 .mgmt-page__side .rule-field {
@@ -10,7 +10,7 @@
   gap: var(--space-4);
 }
 .mgmt-page__side {
-  gap: var(--space-10);
+  gap: var(--ui-form-gap, var(--space-10));
 }
 .mgmt-page__side h2 {
   margin: 0;
@@ -22,7 +22,7 @@
 .mgmt-page__side :is(select, .date-field > input) {
   width: 100%;
   min-width: 0;
-  min-height: 32px;
+  min-height: var(--ui-small-nav-height, 32px);
 }
 .mgmt-page__side .date-field {
   display: flex;
@@ -50,9 +50,9 @@
   box-sizing: border-box;
   height: max(360px, calc(100dvh - var(--header-height, 139px) - 76px));
   overflow: auto;
-  padding: var(--space-14);
+  padding: var(--ui-panel-padding-narrow, var(--space-14));
   border: 1px solid var(--color-border);
-  border-radius: var(--radius-10);
+  border-radius: var(--ui-panel-radius, var(--radius-10));
 }
 .mgmt-report {
   display: grid;
@@ -104,10 +104,13 @@
 }
 .mgmt-report th,
 .mgmt-report td {
-  padding: var(--space-2) var(--space-8);
+  padding: var(--ui-row-padding, var(--space-2)) var(--space-8);
   border-bottom: 1px solid var(--color-border-subtle);
   text-align: left;
   vertical-align: top;
+}
+.mgmt-report thead th {
+  background: var(--ui-table-head-bg, transparent);
 }
 .mgmt-report__columns {
   display: grid;

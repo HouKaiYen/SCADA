@@ -1,6 +1,6 @@
 .setup {
   display: grid;
-  gap: var(--space-10);
+  gap: var(--ui-section-gap, var(--space-10));
 }
 .setup > * {
   min-width: 0;
@@ -110,7 +110,7 @@
 .data-storage {
   display: grid;
   align-items: start;
-  gap: var(--space-12);
+  gap: var(--ui-section-gap, var(--space-12));
 }
 .data-storage > .panel {
   margin: 0;

@@ -3,7 +3,7 @@
   margin: 0 0 var(--space-16);
   padding: 0;
   display: grid;
-  gap: var(--space-6);
+  gap: var(--ui-row-padding, var(--space-6));
   max-height: 420px;
   overflow-y: auto;
 }
@@ -270,10 +270,10 @@
 
 /* 左側設定頁面與案場，右側配置子系統，一個畫面看完 */
 .overview.site-setup {
-  gap: var(--space-10);
+  gap: var(--ui-section-gap, var(--space-10));
 }
 .site-setup > .panel {
-  padding: var(--space-12);
+  padding: var(--ui-panel-padding-narrow, var(--space-12));
 }
 .site-setup > .panel > :last-child {
   margin-bottom: 0;
@@ -281,7 +281,7 @@
 .site-setup
   > .panel:not(:nth-child(2))
   :is(button, input:not([type='checkbox'])) {
-  min-height: 34px;
+  min-height: var(--ui-small-nav-height, 34px);
 }
 @media (min-width: 1200px) {
   .overview.site-setup {

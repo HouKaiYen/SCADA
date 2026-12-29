@@ -5,7 +5,7 @@
   max-height: calc(100dvh - 32px);
   padding: 0;
   border: 1px solid var(--color-border-accent);
-  border-radius: var(--radius-12);
+  border-radius: var(--ui-panel-radius, var(--radius-12));
   background: var(--color-white);
   box-shadow: 0 16px 40px var(--color-slate-822-a25);
   color: var(--color-text);
@@ -25,7 +25,8 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--space-12);
-  padding: var(--space-12) var(--space-18);
+  padding: var(--ui-form-gap, var(--space-12))
+    var(--ui-panel-padding-narrow, var(--space-18));
   border-bottom: 1px solid var(--color-border-light);
   background: var(--color-white);
 }
@@ -43,13 +44,15 @@
   flex: none;
 }
 .dialog__body {
-  padding: var(--space-12) var(--space-18) var(--space-18);
+  padding: var(--ui-form-gap, var(--space-12))
+    var(--ui-panel-padding-narrow, var(--space-18))
+    var(--ui-panel-padding-narrow, var(--space-18));
 }
 .dialog__body,
 .dialog__body > form {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: var(--space-12);
+  gap: var(--ui-form-gap, var(--space-12));
 }
 .dialog__body > p,
 .dialog__body > form > p {

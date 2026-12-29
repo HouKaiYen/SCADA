@@ -1,12 +1,12 @@
 .point-board {
   display: grid;
-  gap: var(--space-12);
+  gap: var(--ui-section-gap, var(--space-12));
 }
 .point-board__toolbar {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-8);
+  gap: var(--ui-form-gap, var(--space-8));
 }
 .point-board__toolbar .hint {
   flex: 1 1 240px;

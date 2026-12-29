@@ -1,6 +1,6 @@
 .alarm-step {
   display: grid;
-  gap: var(--space-12);
+  gap: var(--ui-section-gap, var(--space-12));
 }
 .alarm-section {
   display: grid;
@@ -24,10 +24,13 @@
   font-size: var(--font-size-875);
 }
 .alarm-table :is(th, td) {
-  padding: var(--space-2) var(--space-8);
+  padding: var(--ui-row-padding, var(--space-2)) var(--space-8);
   border-bottom: 1px solid var(--color-surface-sunken);
   text-align: left;
   white-space: nowrap;
+}
+.alarm-table thead th {
+  background: var(--ui-table-head-bg, var(--color-surface-muted));
 }
 .alarm-table tbody tr:hover {
   background: var(--color-gray-18);
