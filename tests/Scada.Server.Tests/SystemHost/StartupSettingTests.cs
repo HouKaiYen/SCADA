@@ -1,3 +1,4 @@
+using System.Runtime.Versioning;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
@@ -65,8 +66,7 @@ public sealed class StartupSettingTests : IDisposable
     public void InterruptedWriteKeepsThePreviousSettingWithoutLeftovers()
     {
         Setting.Write(false);
-        // 目的檔被鎖住時無法取代
-        using (FileStream locked = new(File_, FileMode.Open, FileAccess.Read, FileShare.Read))
+        using (BlockWrites())
         {
             Exception error = Assert.ThrowsAny<Exception>(() => Setting.Write(true));
             Assert.True(error is IOException or UnauthorizedAccessException, error.ToString());
@@ -74,6 +74,33 @@ public sealed class StartupSettingTests : IDisposable
 
         Assert.False(Setting.Read());
         Assert.Equal([File_], Directory.GetFiles(Path.GetDirectoryName(File_)!));
+    }
+
+    /// <summary>Windows 鎖住目的檔即無法取代；Linux 不受檔案鎖限制，改將資料夾設為唯讀。</summary>
+    private IDisposable BlockWrites()
+    {
+        return OperatingSystem.IsWindows()
+            ? new FileStream(File_, FileMode.Open, FileAccess.Read, FileShare.Read)
+            : new ReadOnlyFolder(Path.GetDirectoryName(File_)!);
+    }
+
+    [UnsupportedOSPlatform("windows")]
+    private sealed class ReadOnlyFolder : IDisposable
+    {
+        private readonly string _path;
+        private readonly UnixFileMode _previous;
+
+        public ReadOnlyFolder(string path)
+        {
+            _path = path;
+            _previous = File.GetUnixFileMode(path);
+            File.SetUnixFileMode(path, UnixFileMode.UserRead | UnixFileMode.UserExecute);
+        }
+
+        public void Dispose()
+        {
+            File.SetUnixFileMode(_path, _previous);
+        }
     }
 
     [Fact]

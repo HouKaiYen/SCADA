@@ -88,10 +88,11 @@ public sealed class ServerRestartTests
         Assert.Empty(_steps);
     }
 
-    [Fact]
+    [SkippableFact]
     [SupportedOSPlatform("windows")]
     public void FailureIsReportedToTheProcessAndTheWindowsService()
     {
+        Skip.IfNot(OperatingSystem.IsWindows(), "Windows 服務只能在 Windows 建立。");
         int previous = Environment.ExitCode;
         using Lifetime lifetime = new();
         try
