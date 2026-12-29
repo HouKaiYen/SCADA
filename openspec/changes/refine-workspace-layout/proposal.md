@@ -6,12 +6,13 @@
 
 - 統一共用頁首、麵包屑、監控側欄與內容區的排版尺度。
 - 讓側欄分組、選取態與操作項目形成清楚的視覺層級。
+- 將排版尺度延伸至工程與監控頁面的共用面板、頁籤及篩選列。
 
 ## Capabilities
 
 ### Modified Capabilities
 
-- `scada-workspaces`：工作區外框與導覽的排版。
+- `scada-workspaces`：工作區外框、導覽及共用內容元件的排版。
 
 ## Impact
 

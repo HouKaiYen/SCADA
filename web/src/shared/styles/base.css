@@ -87,6 +87,16 @@ input[type='range'] {
   border-radius: var(--radius-10);
   padding: var(--space-20);
 }
+:where(.workspace-shell .panel) h2 {
+  margin-bottom: var(--space-12);
+  font-size: var(--font-size-1000);
+  font-weight: 700;
+}
+@media (max-width: 700px) {
+  :where(.workspace-shell) .panel {
+    padding: var(--space-16);
+  }
+}
 .wide {
   grid-column: 1 / -1;
 }
