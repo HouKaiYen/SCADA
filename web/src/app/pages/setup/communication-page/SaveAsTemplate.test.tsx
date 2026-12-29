@@ -1,40 +1,18 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { afterEach, expect, it, vi } from 'vitest';
-import { captureDownloads } from '@/shared/test';
+import { createMemoryRouter, RouterProvider } from 'react-router';
+import { afterEach, expect, it } from 'vitest';
 import { SaveAsTemplate } from './SaveAsTemplate';
 
-afterEach(() => {
-  cleanup();
-  vi.restoreAllMocks();
-});
+afterEach(cleanup);
 
-it('不需設備點位即可下載模組原始位址與讀取設定', async () => {
-  const downloads = captureDownloads();
-  render(
-    <SaveAsTemplate
-      module={{
-        id: 'm1',
-        connectionId: 'c1',
-        name: 'IO-1',
-        unitId: 10,
-        online: true,
-        registerBlock: 24,
-      }}
-      addresses={[
-        { id: 'a1', moduleId: 'm1', area: 'coil', offset: 12, note: '回授' },
-        { id: 'a2', moduleId: 'm2', area: 'coil', offset: 42, note: '' },
-      ]}
-    />,
-  );
+it('通訊模組的儲存按鈕開啟通訊模組編輯分頁並帶入來源', async () => {
+  const router = createMemoryRouter([
+    { path: '/', element: <SaveAsTemplate moduleId="m1" /> },
+    { path: '/engineering/device-files', element: <p>設定檔編輯器</p> },
+  ]);
+  render(<RouterProvider router={router} />);
   fireEvent.click(screen.getByRole('button', { name: '存成通訊模組設定檔' }));
-  expect(JSON.parse(await downloads[0]!.blob.text())).toEqual({
-    format: 'scada-communication-module-template',
-    version: 1,
-    protocol: 'modbus',
-    name: 'IO-1',
-    registerBlock: 24,
-    coilBlock: 512,
-    addresses: [{ area: 'coil', offset: 12, note: '回授' }],
-  });
+  expect(await screen.findByText('設定檔編輯器')).toBeTruthy();
+  expect(router.state.location.search).toBe('?kind=module&source=m1');
 });

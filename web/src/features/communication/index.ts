@@ -11,6 +11,10 @@ export { type SegmentReading } from './api/module-readings-source';
 export { syncBacnet } from './api/bacnet-source';
 export { syncModbus } from './api/communication-source';
 export {
+  useModuleTemplateLibrary,
+  type StoredModuleTemplate,
+} from './api/module-template-library';
+export {
   applyCommunicationState,
   loadCommunicationData,
   loadConnections,
@@ -62,7 +66,14 @@ export {
 } from './model/bacnet-objects';
 export { type CommunicationData } from './model/communication-data';
 export { changedNotes, withNotes } from './model/address-notes';
-export { downloadModuleTemplate } from './model/module-template-file';
+export {
+  downloadModuleTemplate,
+  moduleTemplateOf,
+  parseModuleTemplate,
+  serializeModuleTemplate,
+  type ModuleTemplate,
+  type TemplateAddress,
+} from './model/module-template-file';
 export {
   aggregateStatus,
   countsOf,

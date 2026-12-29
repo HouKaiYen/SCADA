@@ -3,6 +3,10 @@
   gap: var(--ui-section-gap, var(--space-16));
   min-width: 0;
 }
+.device-files > *,
+.device-files .lock-scope {
+  min-width: 0;
+}
 .device-files h3 {
   margin: 0 0 var(--space-10);
   font-size: var(--font-size-1000);

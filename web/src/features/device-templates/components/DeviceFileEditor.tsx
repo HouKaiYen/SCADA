@@ -6,7 +6,7 @@ import {
   confirmAction,
   LeaveGuard,
   LoadingBlock,
-  PageSave,
+  SegmentedTabs,
   Toast,
 } from '@/shared/ui';
 import { useTemplateLibrary } from '../hooks/use-template-library';
@@ -21,6 +21,7 @@ import {
   type ModuleTemplate,
 } from '../model/template-from-module';
 import { ModuleTemplateNotes } from './ModuleTemplateNotes';
+import { ModuleTemplateLibraryEditor } from './ModuleTemplateLibraryEditor';
 import { TemplateEditor } from './TemplateEditor';
 import { TemplateList } from './TemplateList';
 import '@/features/communication';
@@ -44,9 +45,35 @@ const abandonMessage = '目前的設定檔尚未儲存，確定要放棄變更�
 
 /** 設備設定檔：網址帶模組時，以該模組上的設備建立新的設定檔。 */
 export function DeviceFileEditor() {
+  const [search, setSearch] = useSearchParams();
+  const kind = search.get('kind') === 'module' ? 'module' : 'device';
+  return (
+    <div className="device-files">
+      <SegmentedTabs
+        tabs
+        label="設定檔類型"
+        value={kind}
+        options={[
+          { value: 'device', label: '設備' },
+          { value: 'module', label: '通訊模組' },
+        ]}
+        onChange={(next) => {
+          if (next !== kind) setSearch(next === 'module' ? { kind: next } : {});
+        }}
+      />
+      <div role="tabpanel" aria-label={kind === 'module' ? '通訊模組' : '設備'}>
+        {kind === 'module' ? (
+          <ModuleTemplateLibraryEditor sourceId={search.get('source')} />
+        ) : (
+          <DeviceTemplates moduleId={search.get('module')} />
+        )}
+      </div>
+    </div>
+  );
+}
+
+function DeviceTemplates({ moduleId }: { moduleId: string | null }) {
   const library = useTemplateLibrary();
-  const [search] = useSearchParams();
-  const moduleId = search.get('module');
   // 名稱要避開現有的設定檔，等清單讀完再帶入
   if (moduleId && library.query.isPending)
     return <LoadingBlock what="設備設定檔" />;
@@ -137,12 +164,13 @@ function DeviceFiles({
     setEdited(false);
     setError(undefined);
   }
-  async function save() {
+  async function save(exportFile = false) {
     if (!draft || problems.length > 0 || saving) return;
     setSaving(true);
     setError(undefined);
     try {
       const saved = await library.save(draft);
+      if (exportFile) downloadTemplate(saved);
       setDraft(undefined);
       setDirty(false);
       setMessage(`已儲存「${saved.name}」。`);
@@ -178,16 +206,28 @@ function DeviceFiles({
             <div className="row-actions">
               <button
                 type="button"
-                disabled={problems.length > 0}
+                onClick={() => void back()}
+                disabled={saving}
+              >
+                返回清單
+              </button>
+              <button
+                type="button"
+                className="primary"
+                disabled={!dirty || problems.length > 0 || saving}
+                onClick={() => void save()}
+              >
+                {saving ? '儲存中…' : '儲存'}
+              </button>
+              <button
+                type="button"
+                disabled={problems.length > 0 || saving}
                 title={
                   problems.length > 0 ? '請先修正下方列出的問題' : undefined
                 }
-                onClick={() => downloadTemplate(draft)}
+                onClick={() => void save(true)}
               >
-                下載檔案
-              </button>
-              <button type="button" onClick={() => void back()}>
-                返回清單
+                儲存並匯出
               </button>
             </div>
           </div>
@@ -208,17 +248,11 @@ function DeviceFiles({
               setError(undefined);
             }}
           />
-          <PageSave
-            dirty={dirty}
-            saving={saving}
-            blocked={
-              dirty &&
-              problems.length > 0 &&
-              `還有 ${problems.length} 個問題待處理。`
-            }
-            error={error}
-            onSave={save}
-          />
+          {error && (
+            <p role="alert" className="field-error">
+              {error}
+            </p>
+          )}
         </section>
       ) : (
         <TemplateList

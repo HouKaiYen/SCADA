@@ -110,6 +110,7 @@ it('清單列出內建與自己匯入的型號；內建不能修改或刪除', a
 });
 
 it('編輯後儲存回到清單，帶修訂號', async () => {
+  const downloads = captureDownloads();
   await show();
   press('編輯', row(/三迴路電表/));
   rename('三迴路電表 新版');
@@ -121,6 +122,71 @@ it('編輯後儲存回到清單，帶修訂號', async () => {
     name: '三迴路電表 新版',
   });
   expect(row(/三迴路電表 新版/)).toBeTruthy();
+  expect(downloads).toHaveLength(0);
+});
+
+it('儲存並匯出只在儲存成功後下載設備設定檔', async () => {
+  const downloads = captureDownloads();
+  vi.mocked(saveOwnTemplate).mockRejectedValueOnce(new Error('伺服器拒絕'));
+  await show();
+  press('編輯', row(/三迴路電表/));
+  rename('匯出的設備');
+  press('儲存並匯出');
+  expect(await screen.findByText(/伺服器拒絕/)).toBeTruthy();
+  expect(downloads).toHaveLength(0);
+  press('儲存並匯出');
+  await waitFor(() => expect(downloads).toHaveLength(1));
+  expect(JSON.parse(await downloads[0]!.blob.text())).toMatchObject({
+    format: 'scada-device-template',
+    name: '匯出的設備',
+  });
+});
+
+it('通訊模組分頁可匯入、儲存及匯出，檔案不帶案場識別碼', async () => {
+  const downloads = captureDownloads();
+  const request = vi.fn(async (request: Request) => {
+    expect(new URL(request.url).pathname).toMatch(
+      /^\/api\/communication-module-templates/,
+    );
+    if (request.method === 'GET') return Response.json([]);
+    const body = await request.json();
+    return Response.json({
+      ...body,
+      id: new URL(request.url).pathname.split('/').at(-1),
+      revision: 1,
+    });
+  });
+  vi.stubGlobal('fetch', request);
+  try {
+    await show();
+    fireEvent.click(screen.getByRole('tab', { name: '通訊模組' }));
+    await screen.findByText('尚無通訊模組設定檔。');
+    const contents = {
+      format: 'scada-communication-module-template',
+      version: 1,
+      protocol: 'bacnet',
+      name: '空調模組',
+      roundPauseMs: 400,
+      addresses: [{ area: 'analogInput', offset: 2, note: '出水' }],
+    };
+    fireEvent.change(screen.getByLabelText('匯入設定檔…'), {
+      target: {
+        files: [new File([JSON.stringify(contents)], '空調.module.json')],
+      },
+    });
+    expect(
+      await screen.findByRole('region', { name: '編輯通訊模組設定檔' }),
+    ).toBeTruthy();
+    press('儲存');
+    expect(await screen.findByText('已儲存「空調模組」。')).toBeTruthy();
+    expect(downloads).toHaveLength(0);
+    press('編輯', row(/空調模組/));
+    press('儲存並匯出');
+    await waitFor(() => expect(downloads).toHaveLength(1));
+    expect(JSON.parse(await downloads[0]!.blob.text())).toEqual(contents);
+  } finally {
+    vi.unstubAllGlobals();
+  }
 });
 
 it('複製內建的一份修改，存成新的設定檔', async () => {

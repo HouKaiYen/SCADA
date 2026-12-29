@@ -1,9 +1,11 @@
 // @vitest-environment jsdom
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { AddressUsage } from '../model/address-usage';
 import type { CommunicationData } from '../model/communication-data';
 import { AddressSection } from './AddressSection';
+import { moduleTemplateQuery } from '../api/module-template-library';
 
 vi.mock('./DiagnosticReadings', () => ({
   useModuleReadings: () => ({ readings: {}, loading: false, paused: false }),
@@ -34,14 +36,30 @@ const usage: AddressUsage = {
 function show() {
   const onChange = vi.fn<(next: CommunicationData, message: string) => void>();
   const onReject = vi.fn();
+  const client = new QueryClient({
+    defaultOptions: { queries: { staleTime: Infinity } },
+  });
+  client.setQueryData(moduleTemplateQuery.queryKey, [
+    {
+      id: 'stored',
+      revision: 1,
+      protocol: 'modbus',
+      name: '系統 IO',
+      registerBlock: 48,
+      coilBlock: 256,
+      addresses: [],
+    },
+  ]);
   render(
-    <AddressSection
-      module={module}
-      data={data}
-      usage={usage}
-      onChange={onChange}
-      onReject={onReject}
-    />,
+    <QueryClientProvider client={client}>
+      <AddressSection
+        module={module}
+        data={data}
+        usage={usage}
+        onChange={onChange}
+        onReject={onReject}
+      />
+    </QueryClientProvider>,
   );
   return { onChange, onReject };
 }
@@ -49,6 +67,19 @@ const type = (label: string, value: string) =>
   fireEvent.change(screen.getByLabelText(label), { target: { value } });
 
 describe('AddressSection', () => {
+  it('可直接套用系統保存的通訊模組設定檔', async () => {
+    const { onChange } = show();
+    fireEvent.click(screen.getByRole('tab', { name: '套用設定檔' }));
+    fireEvent.change(screen.getByLabelText('系統設定檔'), {
+      target: { value: 'stored' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: '套用設定檔' }));
+    expect(onChange.mock.lastCall?.[0].modules[0]).toMatchObject({
+      id: 'm1',
+      registerBlock: 48,
+    });
+    await screen.findByRole('combobox', { name: '系統設定檔' });
+  });
   it('確認後套用模組讀取設定與缺少的位址，保留原有位址備註', async () => {
     const { onChange } = show();
     fireEvent.click(screen.getByRole('tab', { name: '套用設定檔' }));

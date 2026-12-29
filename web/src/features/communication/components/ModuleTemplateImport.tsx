@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import type { AddressSource } from '../model/address';
+import { useModuleTemplateLibrary } from '../api/module-template-library';
+import { isBacnet, type AddressSource } from '../model/address';
 import type { CommunicationData } from '../model/communication-data';
 import {
   applyModuleTemplate,
@@ -18,6 +19,11 @@ export function ModuleTemplateImport({
     message: string,
   ) => Promise<boolean> | void;
 }) {
+  const { items, query } = useModuleTemplateLibrary();
+  const compatible = items.filter(
+    ({ protocol }) => protocol === (isBacnet(module) ? 'bacnet' : 'modbus'),
+  );
+  const [selected, setSelected] = useState('');
   const [template, setTemplate] =
     useState<ReturnType<typeof parseModuleTemplate>>();
   const [problem, setProblem] = useState('');
@@ -26,6 +32,7 @@ export function ModuleTemplateImport({
 
   async function read(file: File) {
     setReading(true);
+    setSelected('');
     setTemplate(undefined);
     setProblem('');
     try {
@@ -53,7 +60,10 @@ export function ModuleTemplateImport({
         `已套用「${template.name}」，新增 ${added} 筆，保留 ${skipped} 筆既有資料。`,
       );
       if (saved === false) setProblem('套用失敗，請查看錯誤訊息後重試。');
-      else setTemplate(undefined);
+      else {
+        setTemplate(undefined);
+        setSelected('');
+      }
     } catch (error) {
       setProblem(error instanceof Error ? error.message : '套用設定檔失敗');
     } finally {
@@ -63,6 +73,31 @@ export function ModuleTemplateImport({
 
   return (
     <div className="method-import">
+      <label>
+        系統設定檔
+        <select
+          value={selected}
+          disabled={saving || reading || query.isPending}
+          onChange={(event) => {
+            const id = event.target.value;
+            setSelected(id);
+            setTemplate(compatible.find((item) => item.id === id));
+            setProblem('');
+          }}
+        >
+          <option value="">
+            {query.isPending ? '載入中…' : '選擇通訊模組設定檔'}
+          </option>
+          {compatible.map((item) => (
+            <option key={item.id} value={item.id}>
+              {item.name}
+            </option>
+          ))}
+        </select>
+      </label>
+      {query.isError && (
+        <p className="field-error">無法讀取系統設定檔，可從電腦選擇檔案。</p>
+      )}
       <label>
         通訊模組設定檔
         <input

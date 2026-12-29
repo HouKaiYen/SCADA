@@ -16,8 +16,8 @@ const format = 'scada-communication-module-template';
 const version = 1;
 const [register, coil] = moduleBlocks;
 
-type TemplateAddress = Pick<Address, 'area' | 'offset' | 'note'>;
-type ModuleTemplate = {
+export type TemplateAddress = Pick<Address, 'area' | 'offset' | 'note'>;
+export type ModuleTemplate = {
   name: string;
   addresses: readonly TemplateAddress[];
 } & (
@@ -25,39 +25,60 @@ type ModuleTemplate = {
   | { protocol: 'bacnet'; roundPauseMs: number }
 );
 
-export function downloadModuleTemplate(
+export function moduleTemplateOf(
   module: AddressSource,
   addresses: readonly Address[],
-) {
+): ModuleTemplate {
   const settings = isBacnet(module)
     ? {
-        protocol: 'bacnet',
+        protocol: 'bacnet' as const,
         roundPauseMs: module.roundPauseMs ?? networkRoundPauseMs,
       }
     : {
-        protocol: 'modbus',
+        protocol: 'modbus' as const,
         registerBlock: module.registerBlock ?? register.usual,
         coilBlock: module.coilBlock ?? coil.usual,
       };
-  const content = JSON.stringify(
+  return {
+    ...settings,
+    name: module.name,
+    addresses: sortAddresses(
+      addresses.filter((item) => item.moduleId === module.id),
+    ).map(({ area, offset, note }) => ({ area, offset, note })),
+  };
+}
+
+export function serializeModuleTemplate(template: ModuleTemplate) {
+  return JSON.stringify(
     {
       format,
       version,
-      ...settings,
-      name: module.name,
-      addresses: sortAddresses(
-        addresses.filter((item) => item.moduleId === module.id),
-      ).map(({ area, offset, note }) => ({ area, offset, note })),
+      name: template.name,
+      protocol: template.protocol,
+      ...(template.protocol === 'modbus'
+        ? {
+            registerBlock: template.registerBlock,
+            coilBlock: template.coilBlock,
+          }
+        : { roundPauseMs: template.roundPauseMs }),
+      addresses: template.addresses.map(({ area, offset, note }) => ({
+        area,
+        offset,
+        note,
+      })),
     },
     null,
     2,
   );
+}
+
+export function downloadModuleTemplate(template: ModuleTemplate) {
   const url = URL.createObjectURL(
-    new Blob([content], { type: 'application/json' }),
+    new Blob([serializeModuleTemplate(template)], { type: 'application/json' }),
   );
   const link = document.createElement('a');
   link.href = url;
-  link.download = `${module.name.trim().replace(/[\\/:*?"<>|]+/g, '_') || '通訊模組'}.module.json`;
+  link.download = `${template.name.trim().replace(/[\\/:*?"<>|]+/g, '_') || '通訊模組'}.module.json`;
   link.click();
   URL.revokeObjectURL(url);
 }
@@ -76,7 +97,7 @@ const integer = (value: unknown, min: number, max: number): value is number =>
 
 export function parseModuleTemplate(
   text: string,
-  target: AddressSource,
+  target?: AddressSource,
 ): ModuleTemplate {
   let file: Record<string, unknown>;
   try {
@@ -86,12 +107,16 @@ export function parseModuleTemplate(
   }
   if (file.format !== format) throw new Error('不是通訊模組設定檔');
   if (file.version !== version) throw new Error('不支援此設定檔版本');
-  const protocol = isBacnet(target) ? 'bacnet' : 'modbus';
-  if (file.protocol !== protocol) throw new Error('設定檔與目標的通訊協定不同');
+  const { protocol } = file;
+  if (protocol !== 'modbus' && protocol !== 'bacnet')
+    throw new Error('通訊協定不正確');
+  if (target && protocol !== (isBacnet(target) ? 'bacnet' : 'modbus'))
+    throw new Error('設定檔與目標的通訊協定不同');
   const { name, registerBlock, coilBlock, roundPauseMs } = file;
   if (
     typeof name !== 'string' ||
     !name.trim() ||
+    name.trim().length > 100 ||
     !Array.isArray(file.addresses)
   )
     throw new Error('缺少名稱或通訊位址清單');

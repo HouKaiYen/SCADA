@@ -1,22 +1,17 @@
-import {
-  downloadModuleTemplate,
-  type Address,
-  type AddressSource,
-} from '@/features/communication';
+import { useNavigate } from 'react-router';
 
-/** 下載可套用至同協定通訊來源的設定檔。 */
-export function SaveAsTemplate({
-  module,
-  addresses,
-}: {
-  module: AddressSource;
-  addresses: readonly Address[];
-}) {
+/** 開啟通訊模組的設定檔草稿。 */
+export function SaveAsTemplate({ moduleId }: { moduleId: string }) {
+  const navigate = useNavigate();
   return (
     <button
       type="button"
       className="primary"
-      onClick={() => downloadModuleTemplate(module, addresses)}
+      onClick={() =>
+        void navigate(
+          `/engineering/device-files?kind=module&source=${encodeURIComponent(moduleId)}`,
+        )
+      }
     >
       存成通訊模組設定檔
     </button>
