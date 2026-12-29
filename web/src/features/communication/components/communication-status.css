@@ -31,7 +31,7 @@
 .comm-group {
   margin-bottom: var(--space-8);
   border: 1px solid var(--color-slate-131);
-  border-radius: var(--radius-6);
+  border-radius: var(--ui-panel-radius, var(--radius-6));
   overflow: hidden;
 }
 .comm-row {
@@ -39,12 +39,14 @@
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-4) var(--space-12);
-  padding: 3px var(--space-10);
+  padding: var(--ui-row-padding, 3px) var(--space-10);
   border-top: 1px solid var(--color-slate-51);
 }
 .comm-group > ul > .comm-row:first-child {
   border-top: 0;
-  background: var(--color-slate-27);
+}
+.comm-group > ul > .comm-row:first-child:not([data-state='abnormal']) {
+  background: var(--ui-table-head-bg, var(--color-slate-27));
 }
 .comm-group .comm-row[data-kind='module'] {
   padding-left: 28px;

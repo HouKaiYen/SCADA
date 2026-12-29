@@ -64,6 +64,7 @@ html {
   display: flex;
   flex-direction: column;
   min-height: 100svh;
+  background: var(--ui-workspace-bg, var(--color-page-bg));
 }
 .workspace-header {
   position: sticky;

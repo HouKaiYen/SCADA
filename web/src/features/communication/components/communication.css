@@ -1,6 +1,6 @@
 .communication {
   display: grid;
-  gap: var(--space-16);
+  gap: var(--ui-section-gap, var(--space-10));
   min-width: 0;
 }
 .communication > * {
@@ -49,7 +49,7 @@
   white-space: nowrap;
 }
 .connection-table thead th {
-  background: var(--color-surface-muted);
+  background: var(--ui-table-head-bg, var(--color-surface-muted));
   font-size: var(--font-size-880);
   color: var(--color-slate-718);
 }
@@ -111,7 +111,7 @@
 .connection-fields {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 180px), 1fr));
-  gap: var(--space-10) var(--space-14);
+  gap: var(--ui-form-gap, var(--space-10)) var(--space-14);
 }
 .connection-fields-hint {
   grid-column: 1 / -1;
@@ -157,13 +157,7 @@
   padding-left: 0;
 }
 
-/* ── 緊湊化：列高、按鈕與區塊間距縮小，同一畫面看得到更多通道與模組 ── */
-.communication {
-  gap: var(--space-10);
-}
-.communication .panel {
-  padding: var(--space-12) var(--space-14);
-}
+/* 通訊表格與列內操作使用工作區的密度。 */
 .communication h3 {
   margin-bottom: var(--space-6);
 }
@@ -173,9 +167,10 @@
 }
 .communication table th,
 .communication table td {
-  padding: var(--space-4) var(--space-8);
+  padding: var(--ui-row-padding, var(--space-4)) var(--space-8);
 }
 .communication table thead th {
+  background: var(--ui-table-head-bg, var(--color-surface-muted));
   font-size: var(--font-size-800);
 }
 .communication .row-actions {
@@ -184,12 +179,12 @@
 .communication .row-actions button,
 .communication .bacnet-head > button,
 .communication-toolbar > button {
-  min-height: 28px;
+  min-height: var(--ui-row-control-height, 28px);
   padding: 0 var(--space-10);
   font-size: var(--font-size-850);
 }
 .communication .link-button {
-  min-height: 28px;
+  min-height: var(--ui-row-control-height, 28px);
 }
 .communication .status-badge {
   font-size: var(--font-size-800);

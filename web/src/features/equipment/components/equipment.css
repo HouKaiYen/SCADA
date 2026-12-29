@@ -1234,17 +1234,14 @@
   font-weight: 400;
 }
 
-/* ── ③ 緊湊化：設備清單一行一台、點位表一列一行、控制項縮小 ── */
-.equipment-step .panel {
-  padding: var(--space-10) var(--space-12);
-}
+/* ③ 設備清單與點位表沿用工作區的密度。 */
 .equipment-step .equipment-list-head {
   margin-bottom: var(--space-6);
 }
 .equipment-step .equipment-list-head button,
 .equipment-step .equipment-filters select,
 .equipment-step .equipment-filters button {
-  min-height: 28px;
+  min-height: var(--ui-row-control-height, 28px);
   font-size: var(--font-size-850);
 }
 .equipment-step .equipment-filters {
@@ -1259,7 +1256,7 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--space-6);
-  padding: 3px var(--space-8);
+  padding: var(--ui-row-padding, 3px) var(--space-8);
   font-size: var(--font-size-850);
 }
 .equipment-step .equipment-list li button > * {
@@ -1287,18 +1284,21 @@
 .equipment-step .equipment-detail input,
 .equipment-step .equipment-detail select,
 .equipment-step .equipment-detail button {
-  min-height: 30px;
+  min-height: var(--ui-small-nav-height, 30px);
   font-size: var(--font-size-900);
 }
 .equipment-step .assignment-table th,
 .equipment-step .assignment-table td {
-  padding: var(--space-2) var(--space-6);
+  padding: var(--ui-row-padding, var(--space-2)) var(--space-6);
   vertical-align: middle;
+}
+.equipment-step .assignment-table thead th {
+  background: var(--ui-table-head-bg, var(--color-surface-muted));
 }
 .equipment-step .assignment-table select,
 .equipment-step .assignment-table input,
 .equipment-step .assignment-table button {
-  min-height: 26px;
+  min-height: var(--ui-row-control-height, 26px);
   padding-top: 0;
   padding-bottom: 0;
   font-size: var(--font-size-850);

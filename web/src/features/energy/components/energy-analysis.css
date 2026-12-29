@@ -61,7 +61,7 @@
 }
 .analysis__table th,
 .analysis__table td {
-  padding: var(--space-6) var(--space-8);
+  padding: var(--ui-row-padding, var(--space-6)) var(--space-8);
   border-bottom: 1px solid var(--color-border-subtle);
   text-align: right;
   vertical-align: top;
@@ -74,6 +74,9 @@
 .analysis__table th {
   color: var(--color-text-muted);
   font-weight: 400;
+}
+.analysis__table thead th {
+  background: var(--ui-table-head-bg, transparent);
 }
 .analysis__table small {
   color: var(--color-text-subtle);
@@ -91,7 +94,7 @@
 }
 /* 方案較多時一列只佔一行，盡量不捲動就看完 */
 .analysis__table--bills td {
-  padding-block: 5px;
+  padding-block: var(--ui-row-padding, 5px);
 }
 .analysis__table--bills .analysis__bands span {
   display: inline-block;

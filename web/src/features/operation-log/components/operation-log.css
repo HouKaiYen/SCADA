@@ -28,6 +28,7 @@
   vertical-align: top;
 }
 .operation-log__table thead th {
+  background: var(--ui-table-head-bg, transparent);
   color: var(--color-text-muted);
   font-size: var(--font-size-850);
   white-space: nowrap;
