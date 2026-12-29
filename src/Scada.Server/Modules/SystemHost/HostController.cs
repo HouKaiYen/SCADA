@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Net;
+using System.Reflection;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Hosting.Server;
 using Microsoft.AspNetCore.Hosting.Server.Features;
@@ -21,6 +22,7 @@ internal sealed class HostController(IServiceHost host, StartupSettingFile start
     internal const string StatusPolicy = "host-status";
 
     private static readonly DateTimeOffset StartedAt = Process.GetCurrentProcess().StartTime.ToUniversalTime();
+    private static readonly string SoftwareVersion = ReadVersion(typeof(HostController).Assembly);
 
     internal sealed record StartupSettingInput
     {
@@ -33,7 +35,18 @@ internal sealed class HostController(IServiceHost host, StartupSettingFile start
     /// </summary>
     internal sealed record HostStatusView(bool Installed, bool Running, DateTimeOffset StartedAt,
         IReadOnlyList<string> InternalAddresses, string? ExternalAddress, string Scheme, int Port, bool StartsAtBoot,
-        LicenseSummary License);
+        LicenseSummary License, string Version);
+
+    internal static string ReadVersion(Assembly assembly)
+    {
+        string? info = assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion;
+        if (!string.IsNullOrWhiteSpace(info))
+        {
+            int metadata = info.IndexOf('+');
+            return metadata >= 0 ? info[..metadata] : info;
+        }
+        return assembly.GetName().Version?.ToString(3) ?? "0.0.0";
+    }
 
     /// <summary>
     /// 工程人員，或主機本機未登入的直接連線（右下角圖示）。經對外入口連入的請求即使來自本機位址也不算本機。
@@ -51,7 +64,7 @@ internal sealed class HostController(IServiceHost host, StartupSettingFile start
             server.Features.Get<IServerAddressesFeature>()?.Addresses ?? [], ListeningEndpoint.Interfaces(), access.Approves);
         return Results.Ok(new HostStatusView(host.Installed, license.Allowed, StartedAt, endpoint.InternalAddresses,
             configuration["Deployment:Proxy:PublicIp"], endpoint.Scheme, endpoint.Port, startup.Read(),
-            license.Summary()));
+            license.Summary(), SoftwareVersion));
     }
 
     [HttpPut("startup-setting")]

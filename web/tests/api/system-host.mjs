@@ -12,7 +12,9 @@ async function verifySystemHost({ url, administrator, client }) {
     assert.equal(response.status, 200, await response.clone().text());
     const host = await response.json();
     assert.deepEqual(Object.keys(host).sort(), ['externalAddress', 'installed', 'internalAddresses', 'license', 'port',
-      'running', 'scheme', 'startedAt', 'startsAtBoot']);
+      'running', 'scheme', 'startedAt', 'startsAtBoot', 'version']);
+    assert.equal(typeof host.version, 'string');
+    assert.ok(host.version.length > 0, host.version);
     // 測試伺服器只監聽本機，也不是安裝版
     assert.deepEqual([host.installed, host.running, host.internalAddresses, host.externalAddress, host.scheme, host.port,
       host.startsAtBoot], [false, true, [], null, 'http', Number(new URL(url).port), true]);

@@ -1,6 +1,8 @@
 param(
     [Parameter(Mandatory)]
-    [string]$OutputDirectory
+    [string]$OutputDirectory,
+    [ValidatePattern('^\d+\.\d+\.\d+(?:[-+][0-9A-Za-z.-]+)?$')]
+    [string]$Version
 )
 
 $ErrorActionPreference = 'Stop'
@@ -15,8 +17,9 @@ Push-Location $root
 try {
     npm --prefix web ci
     npm --prefix web run build
-    dotnet publish src/Scada.Server/Scada.Server.csproj --configuration Release --runtime win-x64 --self-contained --output $destination
-    dotnet publish src/Scada.Tray/Scada.Tray.csproj --configuration Release --runtime win-x64 --self-contained --output (Join-Path $destination 'tray')
+    $versionArgs = if ($PSBoundParameters.ContainsKey('Version')) { @("-p:Version=$Version") } else { @() }
+    dotnet publish src/Scada.Server/Scada.Server.csproj --configuration Release --runtime win-x64 --self-contained --output $destination @versionArgs
+    dotnet publish src/Scada.Tray/Scada.Tray.csproj --configuration Release --runtime win-x64 --self-contained --output (Join-Path $destination 'tray') @versionArgs
     Copy-Item -LiteralPath 'web/node_modules/hls.js/LICENSE' -Destination (Join-Path $destination 'Licenses/HLS.js-LICENSE.txt')
     $webLicenses = [ordered]@{
         'react-router/LICENSE.md' = 'React-Router-LICENSE.txt'

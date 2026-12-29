@@ -6974,6 +6974,7 @@ export interface components {
       port: number | string;
       startsAtBoot: boolean;
       license: components['schemas']['LicenseSummary'];
+      version: string;
     };
     HostControllerStartupSettingInput: {
       startsAtBoot: boolean;

@@ -81,4 +81,14 @@ public sealed class HostStatusTests
 
         Assert.Equal(allowed, HostController.CanReadStatus(context));
     }
+
+    [Fact]
+    public void ReadsCleanSoftwareVersionFromServerAssembly()
+    {
+        string version = HostController.ReadVersion(typeof(HostController).Assembly);
+        Assert.False(string.IsNullOrWhiteSpace(version));
+        Assert.DoesNotContain('+', version);
+        Assert.Equal(version, new HostController.HostStatusView(
+            false, true, DateTimeOffset.UnixEpoch, [], null, "https", 443, true, new(false, null, 0, null), version).Version);
+    }
 }

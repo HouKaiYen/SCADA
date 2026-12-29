@@ -9051,7 +9051,8 @@
           "scheme",
           "port",
           "startsAtBoot",
-          "license"
+          "license",
+          "version"
         ],
         "type": "object",
         "properties": {
@@ -9093,6 +9094,9 @@
           },
           "license": {
             "$ref": "#/components/schemas/LicenseSummary"
+          },
+          "version": {
+            "type": "string"
           }
         }
       },
