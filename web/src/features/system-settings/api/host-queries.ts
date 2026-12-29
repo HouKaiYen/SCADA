@@ -16,6 +16,7 @@ async function loadHostStatus() {
     scheme: view.scheme,
     port: Number(view.port),
     startsAtBoot: view.startsAtBoot,
+    version: view.version,
   };
 }
 

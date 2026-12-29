@@ -11,7 +11,7 @@
 
 ## 3. 系統設定頁顯示版本與更新提示
 
-- [ ] 3.1 在 `web/src/features/system-settings` 的 `host-queries.ts` 與 `SystemSettingsPage.tsx` 的「伺服器狀態」區塊顯示目前軟體版本與就地更新說明（提示使用新版安裝檔更新且保留設定與資料），並同步更新 `SystemSettingsPage.test.tsx` 驗證顯示內容與既有重啟流程皆通過。
+- [x] 3.1 在 `web/src/features/system-settings` 的 `host-queries.ts` 與 `SystemSettingsPage.tsx` 的「伺服器狀態」區塊顯示目前軟體版本與就地更新說明（提示使用新版安裝檔更新且保留設定與資料），並同步更新 `SystemSettingsPage.test.tsx` 驗證顯示內容與既有重啟流程皆通過。
 
 ## 4. 整合與全專案檢查
 

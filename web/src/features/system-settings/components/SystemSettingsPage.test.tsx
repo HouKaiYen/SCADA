@@ -41,6 +41,7 @@ const host = {
   externalAddress: null as string | null,
   scheme: 'https',
   port: 443,
+  version: '1.2.3',
   startsAtBoot: true,
   license: {
     isTrial: false,
@@ -103,6 +104,16 @@ it('先顯示伺服器狀態，再把開機啟動與連線資訊放在主機設�
   expect(within(settings).getByRole('switch')).toBe(await bootSwitch());
   expect(
     within(settings).getByRole('heading', { name: '連線資訊' }),
+  ).toBeTruthy();
+});
+
+it('伺服器狀態顯示軟體版本與就地更新說明', async () => {
+  open();
+  const status = await screen.findByRole('region', { name: '伺服器狀態' });
+
+  expect(within(status).getByText('軟體版本 1.2.3')).toBeTruthy();
+  expect(
+    within(status).getByText('執行新版安裝檔即可就地更新，設定與資料會保留。'),
   ).toBeTruthy();
 });
 

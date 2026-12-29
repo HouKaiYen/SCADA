@@ -124,6 +124,8 @@ function HostSections() {
               )}
             </p>
           )}
+          <p className="hint">軟體版本 {host.version}</p>
+          <p className="hint">執行新版安裝檔即可就地更新，設定與資料會保留。</p>
         </div>
         <div className="system-settings__restart">
           <button
