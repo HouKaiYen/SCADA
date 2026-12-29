@@ -5,6 +5,7 @@ import {
   useRef,
   useState,
   type CSSProperties,
+  type ReactNode,
 } from 'react';
 import { EquipmentIcon } from '@/shared/ui';
 import { MarkerBadgeView } from './StatusMarker';
@@ -62,6 +63,7 @@ export function FloorPlan({
   highlightedId,
   onAcknowledge,
   onMove,
+  renderCardFooter,
 }: {
   image: FloorPlanImage;
   devices: readonly FloorDevice[];
@@ -73,6 +75,7 @@ export function FloorPlan({
   /** 標示目前在圖面外指到的設備 */
   highlightedId?: string;
   onAcknowledge?: (device: FloorDevice, point: FloorPoint) => void;
+  renderCardFooter?: (device: FloorDevice) => ReactNode;
   /** 提供時標記可拖曳，卡片改為只在點選時展開 */
   onMove?: (device: FloorDevice, position: MarkerPosition) => void;
 }) {
@@ -266,12 +269,15 @@ export function FloorPlan({
             >
               {/* 打開才放內容：卡片裡的控制摘要會向伺服器查詢並定時重讀 */}
               {isOpen && (
-                <DeviceCard
-                  device={device}
-                  onAcknowledge={
-                    onAcknowledge && ((point) => onAcknowledge(device, point))
-                  }
-                />
+                <>
+                  <DeviceCard
+                    device={device}
+                    onAcknowledge={
+                      onAcknowledge && ((point) => onAcknowledge(device, point))
+                    }
+                  />
+                  {renderCardFooter?.(device)}
+                </>
               )}
             </div>
           </div>

@@ -1,4 +1,3 @@
-import type { ReactNode } from 'react';
 import { PageSave } from '@/shared/ui';
 import { MarkerSizeFields } from '@/features/graphics';
 
@@ -7,7 +6,6 @@ const saveProblem = '尚未儲存，請看圖控編輯的說明。';
 
 export function GraphicEditor({
   markerBaseSize,
-  displayFields,
   moved,
   dirty,
   saved,
@@ -18,7 +16,6 @@ export function GraphicEditor({
   onSave,
 }: {
   markerBaseSize: number;
-  displayFields: ReactNode;
   /** 本頁有標記不在預設位置 */
   moved: boolean;
   dirty: boolean;
@@ -55,7 +52,6 @@ export function GraphicEditor({
           value={markerBaseSize}
           onChange={onMarkerSizeChange}
         />
-        {displayFields}
         <PageSave
           dirty={dirty}
           status={saved ? '已儲存，監控圖控重新載入後更新。' : ''}

@@ -2,6 +2,7 @@ import { Link } from 'react-router';
 import { useState } from 'react';
 import {
   type Equipment,
+  canPin,
   indexById,
   isPinned,
   placedOn,
@@ -34,6 +35,7 @@ export function EquipmentGraphic({
   markerBaseSize,
   showLabels,
   equipmentDisplay,
+  onDisplayChange,
   editor,
   controlSummary,
 }: GraphicViewProps) {
@@ -58,9 +60,13 @@ export function EquipmentGraphic({
     showMarkerName: display.get(item.id)?.showMarkerName,
   });
   // 另外放上本頁的單一點位
+  const pointOwners = new Map<string, Equipment>();
   const pointMarkers = placedPoints.flatMap((point) => {
     const owner = indexById(data.equipment).get(point.equipmentId);
-    return (owner && pointMarker(deviceOf(owner), point.id)) ?? [];
+    const marker = owner && pointMarker(deviceOf(owner), point.id);
+    if (!owner || !marker) return [];
+    pointOwners.set(marker.id, owner);
+    return marker;
   });
   const devices = [...equipment.map(deviceOf), ...pointMarkers].map(
     (device, index) => ({
@@ -124,6 +130,47 @@ export function EquipmentGraphic({
         onMove={onMove}
         markerBaseSize={markerBaseSize}
         showLabels={showLabels}
+        renderCardFooter={
+          editing && onDisplayChange
+            ? ({ id }) => {
+                const item =
+                  pointOwners.get(id) ??
+                  equipment.find((entry) => entry.id === id);
+                if (!item || item.subsystemId !== subsystem.id) return null;
+                const value = display.get(item.id) ?? {
+                  equipmentId: item.id,
+                  showMarkerName: showLabels,
+                  showBesidePlan: isPinned(item),
+                };
+                const option = (
+                  key: 'showMarkerName' | 'showBesidePlan',
+                  label: string,
+                ) => (
+                  <label>
+                    <input
+                      type="checkbox"
+                      aria-label={item.name + ' ' + label}
+                      checked={value[key]}
+                      onChange={(event) =>
+                        onDisplayChange({
+                          ...value,
+                          [key]: event.target.checked,
+                        })
+                      }
+                    />
+                    {label}
+                  </label>
+                );
+                return (
+                  <fieldset className="graphic-options__row graphic-card-options">
+                    <legend>設備顯示設定</legend>
+                    {option('showMarkerName', '在標記下方顯示設備名稱')}
+                    {canPin(item) && option('showBesidePlan', '顯示在平面圖旁')}
+                  </fieldset>
+                );
+              }
+            : undefined
+        }
         scope={floor.id}
       />
     </GraphicBoard>

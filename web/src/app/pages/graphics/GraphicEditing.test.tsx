@@ -159,6 +159,8 @@ async function open() {
   await screen.findByRole('heading', { name: '圖控編輯' });
 }
 
+const openCard = (name = '冷氣一') =>
+  fireEvent.click(screen.getByRole('button', { name: new RegExp(name) }));
 const labels = () =>
   screen.getByRole('checkbox', { name: /冷氣[一三].*在標記下方顯示設備名稱/ });
 const save = () => screen.getByRole('button', { name: '儲存' });
@@ -170,6 +172,7 @@ it('修改後可儲存並顯示已儲存', async () => {
     screen.getByRole('button', { name: '恢復本頁預設位置' }),
   ).toHaveProperty('disabled', true);
 
+  openCard();
   fireEvent.click(labels());
   expect(screen.getByText('有未儲存的變更。')).toBeTruthy();
   fireEvent.click(save());
@@ -189,6 +192,7 @@ it('修改後可儲存並顯示已儲存', async () => {
 it('儲存失敗顯示原因，可重新讀取', async () => {
   fail = true;
   await open();
+  openCard();
   fireEvent.click(labels());
   fireEvent.click(save());
 
@@ -201,6 +205,7 @@ it('儲存失敗顯示原因，可重新讀取', async () => {
 
 it('有未儲存變更時切換頁面先確認', async () => {
   await open();
+  openCard();
   fireEvent.click(labels());
 
   fireEvent.click(screen.getByRole('button', { name: /2F/ }));
@@ -210,12 +215,14 @@ it('有未儲存變更時切換頁面先確認', async () => {
   fireEvent.click(screen.getByRole('button', { name: /2F/ }));
   await answerConfirm(true);
   expect(screen.queryByText('有未儲存的變更。')).toBeNull();
+  openCard('冷氣三');
   expect(labels()).toHaveProperty('checked', false);
 });
 
 it('放棄變更切換頁面後，不留下上一頁的儲存錯誤', async () => {
   fail = true;
   await open();
+  openCard();
   fireEvent.click(labels());
   fireEvent.click(save());
   await screen.findByText('尚未儲存，請看圖控編輯的說明。');
@@ -225,9 +232,16 @@ it('放棄變更切換頁面後，不留下上一頁的儲存錯誤', async () =
   expect(screen.queryByRole('alert')).toBeNull();
 });
 
-it('名稱與卡片逐台獨立，僅列出目前頁面', async () => {
+it('在標記卡片內逐台獨立設定名稱及卡片', async () => {
   await open();
+  expect(screen.queryByRole('checkbox', { name: /顯示在平面圖旁/ })).toBeNull();
+  openCard();
+  const cardId = screen
+    .getByRole('button', { name: /冷氣一/ })
+    .getAttribute('aria-controls');
+  expect(document.getElementById(cardId ?? '')?.contains(labels())).toBe(true);
   fireEvent.click(labels());
+  openCard('冷氣二');
   fireEvent.click(
     screen.getByRole('checkbox', { name: /冷氣二.*顯示在平面圖旁/ }),
   );
@@ -251,6 +265,8 @@ it('名稱與卡片逐台獨立，僅列出目前頁面', async () => {
   await screen.findByText('已儲存，監控圖控重新載入後更新。');
   cleanup();
   await open();
+  openCard();
+  openCard('冷氣二');
   expect(labels()).toHaveProperty('checked', true);
   expect(
     screen.getByRole('checkbox', { name: /冷氣二.*顯示在平面圖旁/ }),

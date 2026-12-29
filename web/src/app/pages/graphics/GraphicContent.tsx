@@ -86,7 +86,7 @@ export function GraphicContent({
       />
     );
 
-  const displayFields = editing && (
+  const displayFields = editing && subsystem.id === 'surveillance' && (
     <EquipmentDisplayOptions
       subsystemId={subsystem.id}
       pageId={floor.id}
@@ -120,7 +120,6 @@ export function GraphicContent({
   const editor = editing && (
     <GraphicEditor
       markerBaseSize={layout.markerBaseSize}
-      displayFields={displayFields}
       moved={Object.keys(layout.positions).length > 0}
       dirty={dirty}
       saved={draft.saved}
@@ -156,6 +155,17 @@ export function GraphicContent({
       markerBaseSize={layout.markerBaseSize}
       showLabels={layout.showLabels}
       equipmentDisplay={layout.equipmentDisplay}
+      onDisplayChange={(next) =>
+        updateLayout((current) => ({
+          ...current,
+          equipmentDisplay: [
+            ...current.equipmentDisplay.filter(
+              ({ equipmentId }) => equipmentId !== next.equipmentId,
+            ),
+            next,
+          ],
+        }))
+      }
       editor={editor}
     />
   );

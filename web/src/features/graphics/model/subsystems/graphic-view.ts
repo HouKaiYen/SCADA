@@ -32,6 +32,7 @@ export type GraphicViewProps = {
   /** 標記下方顯示設備名稱 */
   showLabels: boolean;
   equipmentDisplay?: readonly EquipmentDisplay[];
+  onDisplayChange?: (display: EquipmentDisplay) => void;
   /** 工程區的圖控編輯面板 */
   editor?: ReactNode;
   /** 設備卡片的控制摘要，由頁面提供（控制紀錄功能） */
