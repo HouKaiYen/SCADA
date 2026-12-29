@@ -13,7 +13,7 @@ export function EnergyMeterCard({
 }: {
   card: MeterCard;
   place: string;
-  /** 與分析圖相同的表色；未提供時使用中性色 */
+  /** 與分析圖相同的表色；未提供時不上色 */
   color?: string;
   /** 點卡片時（例如開啟歷史趨勢）；未提供時卡片不可點 */
   onOpen?: () => void;

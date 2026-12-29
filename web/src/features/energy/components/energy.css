@@ -28,7 +28,7 @@
   height: 100%;
 }
 .meter-card {
-  --meter-card-color: var(--color-slate-586);
+  --meter-card-color: transparent;
   --meter-card-padding: var(--ui-panel-padding-narrow, var(--space-12));
   display: grid;
   grid-template-rows: auto 1fr;
@@ -51,6 +51,8 @@
     var(--meter-card-color) 7%,
     var(--color-white)
   );
+  /* 左側色線用來對照分析圖中的同一顆表 */
+  box-shadow: inset 4px 0 0 var(--meter-card-color);
 }
 .meter-card h2 {
   margin: 0;
@@ -58,15 +60,9 @@
 .meter-card small {
   color: var(--color-text-muted);
 }
-/* 實心色塊與分析圖例的色標一致，用來對照同一顆表 */
 .meter-card .equipment-icon {
-  box-sizing: border-box;
   width: 36px;
   height: 36px;
-  padding: 5px;
-  border-radius: var(--radius-8);
-  background: var(--meter-card-color);
-  color: var(--color-white);
 }
 .meter-card dl {
   display: grid;
