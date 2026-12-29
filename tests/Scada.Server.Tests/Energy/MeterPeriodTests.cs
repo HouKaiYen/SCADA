@@ -22,6 +22,29 @@ public sealed class MeterPeriodTests
         Assert.Equal((Utc(year, month, day, hour), Now, TimeSpan.FromSeconds(step)), (period.From, period.To, period.Step));
     }
 
+    [Theory]
+    [InlineData("day", 10, 300)]
+    [InlineData("day", 900, 900)]
+    [InlineData("day", 1800, 3600)]
+    [InlineData("week", 10, 3600)]
+    [InlineData("week", 7200, 14400)]
+    [InlineData("month", 900, 14400)]
+    [InlineData("month", 86400, 86400)]
+    public void AutomaticIntervalSuitsTheRangeAndIsNeverFinerThanTheStoragePeriod(string range, int period, int step) =>
+        Assert.Equal(TimeSpan.FromSeconds(step), MeterPeriod.ForHistory(range, Now, Taipei, period, null)!.Step);
+
+    [Theory]
+    [InlineData("day", 10, 10, 10)]
+    [InlineData("day", 900, 10, 900)]
+    [InlineData("day", 7200, null, 86400)]
+    [InlineData("week", 900, 14400, 14400)]
+    public void HistoryUsesAnAllowedIntervalOrFallsBackToAuto(string range, int period, int? requested, int step) =>
+        Assert.Equal(TimeSpan.FromSeconds(step), MeterPeriod.ForHistory(range, Now, Taipei, period, requested)!.Step);
+
+    [Fact]
+    public void HistoryRejectsAnIntervalOutsideTheRangeOptions() =>
+        Assert.Null(MeterPeriod.ForHistory("week", Now, Taipei, 10, 10));
+
     [Fact]
     public void UnknownRangeIsRejected() => Assert.Null(MeterPeriod.Of("year", Now, Taipei));
 }

@@ -1,4 +1,4 @@
-/** 一筆資料；沒有資料的時間 value 為 null，線條在該處斷開。 */
+/** 一筆資料；沒有資料的時間 value 為 null。 */
 export type TrendSample = {
   readonly time: number;
   readonly value: number | null;
@@ -21,6 +21,8 @@ export type TrendSeries = {
   readonly fit?: boolean;
   /** false：斷開處也不逐點標記，點數很多的曲線使用 */
   readonly markers?: boolean;
+  /** 連接空區間兩側的有效值。 */
+  readonly connect?: boolean;
   /** 固定的色票順序：顏色跟著數據，不隨勾選數量改變 */
   readonly colorIndex: number;
   readonly points: readonly TrendSample[];

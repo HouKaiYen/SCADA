@@ -12,8 +12,36 @@ internal sealed record MeterPeriod(DateTime From, DateTime To, TimeSpan Step, Ti
         ("month", TimeSpan.FromDays(1), TimeSpan.FromDays(30))
     ];
 
-    /// <summary>range 為 day（24 小時）、week（7 天）或 month（30 天），最後一個區間是進行中的區間。</summary>
-    public static MeterPeriod? Of(string? range, DateTime now, TimeZoneInfo zone)
+    private static readonly int[] DaySteps = [10, 60, 300, 900, 3600];
+    private static readonly int[] LongRangeSteps = [300, 900, 3600, 14400, 86400];
+
+    /// <summary>歷史趨勢依範圍選擇區間長度，並遵守顯示中點位最短的儲存週期。</summary>
+    public static MeterPeriod? ForHistory(string range, DateTime now, TimeZoneInfo zone, int refreshSec, int? requestedStep)
+    {
+        int automatic = range switch
+        {
+            "day" => 300,
+            "week" => 3600,
+            "month" => 14400,
+            _ => 0
+        };
+        int[] options = range == "day" ? DaySteps : LongRangeSteps;
+        if (automatic == 0 || (requestedStep is int requested && !options.Contains(requested)))
+        {
+            return null;
+        }
+
+        int seconds = requestedStep is int step && step >= refreshSec
+            ? step
+            : options.FirstOrDefault(option => option >= Math.Max(automatic, refreshSec), 86400);
+        return Of(range, now, zone, TimeSpan.FromSeconds(seconds));
+    }
+
+    /// <summary>
+    /// range 為 day（24 小時）、week（7 天）或 month（30 天），最後一個區間是進行中的區間。
+    /// 指定 stepOverride 時用於歷史趨勢分段，其他分析沿用預設間隔。
+    /// </summary>
+    public static MeterPeriod? Of(string? range, DateTime now, TimeZoneInfo zone, TimeSpan? stepOverride = null)
     {
         (string Range, TimeSpan Step, TimeSpan Span) found = Ranges.FirstOrDefault(item => item.Range == range);
         if (found.Range is null)
@@ -21,9 +49,10 @@ internal sealed record MeterPeriod(DateTime From, DateTime To, TimeSpan Step, Ti
             return null;
         }
 
+        TimeSpan step = stepOverride ?? found.Step;
         DateTime local = TimeZoneInfo.ConvertTimeFromUtc(now, zone);
-        DateTime current = local.Date + TimeSpan.FromTicks(local.TimeOfDay.Ticks / found.Step.Ticks * found.Step.Ticks);
-        return new(ToUtc(current - found.Span + found.Step, zone), now, found.Step, zone);
+        DateTime current = local.Date + TimeSpan.FromTicks(local.TimeOfDay.Ticks / step.Ticks * step.Ticks);
+        return new(ToUtc(current - found.Span + step, zone), now, step, zone);
     }
 
     /// <summary>案場當地時間轉 UTC；日光節約時間跳過的時刻往後順延一小時。</summary>

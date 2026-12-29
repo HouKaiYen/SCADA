@@ -14,6 +14,7 @@ internal sealed class MeterReadingController(MeterHistoryReader history, MeterUs
     : EnergyViewController(access)
 {
     [HttpGet("meters/{id:guid}/history")]
+    [ProducesResponseType<MeterHistoryView>(StatusCodes.Status200OK)]
     [AllowViewing]
     [AllowVisitor]
     public Task<IResult> GetMeterHistoryAsync([FromRoute] Guid id, [FromQuery] string? range,
@@ -25,6 +26,7 @@ internal sealed class MeterReadingController(MeterHistoryReader history, MeterUs
     }
 
     [HttpGet("virtual-meters/{id:guid}/history")]
+    [ProducesResponseType<MeterHistoryView>(StatusCodes.Status200OK)]
     [AllowViewing]
     [AllowVisitor]
     public Task<IResult> GetVirtualMeterHistoryAsync([FromRoute] Guid id, [FromQuery] string? range,

@@ -130,6 +130,17 @@ it('單位不同分圖層，建立線與長條設定', () => {
   expect(option.series[0].areaStyle).toBeTruthy();
 });
 
+it('指定連線時跨過沒有資料的區間', () => {
+  render(
+    <TrendChart series={[{ ...power, connect: true }]} formatTime={formatTime} />,
+  );
+
+  expect(built().series[0]).toMatchObject({
+    connectNulls: true,
+    showSymbol: false,
+  });
+});
+
 it('提示框列出該時間的數值與事件並跳脫文字', () => {
   render(<TrendChart series={[power, usage]} formatTime={formatTime} />);
 

@@ -1,6 +1,6 @@
 import type { MeterKind } from '@/features/equipment';
 
-/** 歷史區間；資料粒度隨區間放大，由伺服器決定。 */
+/** 歷史區間。 */
 export type HistoryRange = 'day' | 'week' | 'month';
 
 export const historyRanges: readonly {
@@ -12,13 +12,36 @@ export const historyRanges: readonly {
   { key: 'month', label: '近 30 天' },
 ];
 
-export function formatHistoryTime(range: HistoryRange, time: number) {
+const dayIntervals = [10, 60, 300, 900, 3600] as const;
+const longIntervals = [300, 900, 3600, 14400, 86400] as const;
+
+export function historyIntervals(range: HistoryRange): readonly number[] {
+  return range === 'day' ? dayIntervals : longIntervals;
+}
+
+export function formatHistoryInterval(seconds: number) {
+  if (seconds === 86400) return '1 天';
+  if (seconds >= 3600) return `${seconds / 3600} 小時`;
+  if (seconds >= 60) return `${seconds / 60} 分鐘`;
+  return `${seconds} 秒`;
+}
+
+/** step 是圖上每一點涵蓋的秒數；比預設粒度細時顯示到分或秒。 */
+export function formatHistoryTime(
+  range: HistoryRange,
+  time: number,
+  step?: number,
+) {
   const date = new Date(time);
   const pad = (value: number) => String(value).padStart(2, '0');
   const day = `${date.getMonth() + 1}/${date.getDate()}`;
-  if (range === 'day') return `${pad(date.getHours())}:00`;
-  if (range === 'week') return `${day} ${pad(date.getHours())}:00`;
-  return day;
+  const clock = `${pad(date.getHours())}:${step && step < 3600 ? pad(date.getMinutes()) : '00'}`;
+  const exact =
+    step && step < 60 ? `${clock}:${pad(date.getSeconds())}` : clock;
+  if (step === 86_400) return day;
+  if (range === 'day') return exact;
+  if (range === 'week') return `${day} ${exact}`;
+  return step && step < 86_400 ? `${day} ${exact}` : day;
 }
 
 /** 歷史趨勢可顯示的量測項目。 */

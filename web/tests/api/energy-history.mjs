@@ -66,8 +66,21 @@ async function verifyEnergyHistory(client, url, administrator) {
     const summed = await read(`/api/virtual-meters/${virtualId}/history?${range}&measure=power&measure=energy`);
     assert.deepEqual(values(summed), { power: [null, 20, 30, 33], energy: [null, 14, 15, 23] });
     const preset = await read(`/api/meters/${meterA}/history?range=day&measure=power`);
-    assert.deepEqual([preset.step, preset.series[0].points.length], [3600, 24]);
-    assert.equal((await read(`/api/meters/${meterA}/history?range=week`)).series[0].points.length, 42);
+    // 趨勢視窗依儲存週期重讀：點位未自訂時為案場預設
+    assert.equal(preset.refreshSec, (await read('/api/meter-sampling-defaults')).periodSec);
+    await client.query('UPDATE scada_equipment_points SET history_period_sec = 10 WHERE point_id = $1', [point.aPower]);
+    const historyPath = `/api/meters/${meterA}/history`;
+    for (const [query, step, count] of [['range=day', 300, 288], ['range=day&step=10', 10, 8640],
+      ['range=week', 3600, 168], ['range=month', 14400, 180]]) {
+      const history = await read(`${historyPath}?${query}`);
+      assert.deepEqual([history.refreshSec, history.step, history.series[0].points.length], [10, step, count]);
+    }
+    const fine = await read(`${historyPath}?range=day&step=300`);
+    assert.equal(fine.series[0].points.find(entry => Date.parse(entry.at) === at(-3, 15).getTime()).value, null);
+    await status(400, await send('GET', `${historyPath}?range=week&step=10`));
+    await client.query('UPDATE scada_equipment_points SET history_period_sec = 900 WHERE point_id = $1', [point.aPower]);
+    const fallback = await read(`${historyPath}?range=day&step=10`);
+    assert.deepEqual([fallback.refreshSec, fallback.step], [900, 900]);
     // 沒有綁定點位的項目整列為空
     assert.ok((await read(`/api/meters/${meterA}/history?range=day&measure=voltage`))
       .series[0].points.every(entry => entry.value === null));

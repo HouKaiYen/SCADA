@@ -1,10 +1,12 @@
-using Scada.Server.Hosting;
 using Microsoft.EntityFrameworkCore;
 using Scada.Server.Database;
+using Scada.Server.Hosting;
+using Scada.Server.Modules.Equipment;
+using Scada.Server.Modules.Points;
 
 namespace Scada.Server.Modules.Energy.Usage;
 
-/// <summary>指定 Range（day、week、month），或 From、To 與 Step（秒）。</summary>
+/// <summary>指定 Range（day、week、month）與選填的 Step，或 From、To 與必填的 Step（秒）。</summary>
 internal sealed record MeterHistoryQuery(string? Range, DateTimeOffset? From, DateTimeOffset? To, int? Step,
     string[] Measures);
 
@@ -13,7 +15,8 @@ internal sealed record MeterHistoryPoint(DateTime At, double? Value);
 
 internal sealed record MeterHistorySeries(string Measure, string Unit, MeterHistoryPoint[] Points);
 
-internal sealed record MeterHistoryView(DateTime From, DateTime To, int Step, MeterHistorySeries[] Series);
+/// <summary>RefreshSec 是查詢量測點位中最短的儲存週期（秒），畫面依此重新讀取。</summary>
+internal sealed record MeterHistoryView(DateTime From, DateTime To, int Step, int RefreshSec, MeterHistorySeries[] Series);
 
 internal sealed class MeterHistoryReader(ScadaDbContext database, MeterSampleReader samples, MeterSubjectReader meterSubjects,
     IConfiguration configuration, TimeProvider clock)
@@ -46,12 +49,16 @@ internal sealed class MeterHistoryReader(ScadaDbContext database, MeterSampleRea
         }
 
         TimeZoneInfo zone = SiteTimeZone.From(configuration);
+        Dictionary<string, Guid[]> points = await PointsAsync(subject.Members, token);
+        int refreshSec = await RefreshSecAsync(
+            [.. measures.SelectMany(measure => points.GetValueOrDefault(measure, []))], token);
         DateTime from;
         DateTime to;
         TimeSpan step;
         if (query.Range is not null)
         {
-            if (MeterPeriod.Of(query.Range, clock.GetUtcNow().UtcDateTime, zone) is not { } period)
+            if (MeterPeriod.ForHistory(query.Range, clock.GetUtcNow().UtcDateTime, zone,
+                refreshSec, query.Step) is not { } period)
             {
                 return OperationResult.Invalid;
             }
@@ -71,14 +78,15 @@ internal sealed class MeterHistoryReader(ScadaDbContext database, MeterSampleRea
         // 區間對齊案場當地零時
         DateTime origin = MeterPeriod.ToUtc(TimeZoneInfo.ConvertTimeFromUtc(from, zone).Date, zone);
         DateTime first = origin + TimeSpan.FromTicks((from - origin).Ticks / step.Ticks * step.Ticks);
-        long count = (to - first + step - TimeSpan.FromTicks(1)).Ticks / step.Ticks;
-        if (count > MaximumBuckets)
+        long count = query.Range is null
+            ? (to - first + step - TimeSpan.FromTicks(1)).Ticks / step.Ticks
+            : (to - first).Ticks / step.Ticks + 1;
+        if (query.Range is null && count > MaximumBuckets)
         {
             return OperationResult.Invalid;
         }
 
         DateTime[] buckets = [.. Enumerable.Range(0, (int)count).Select(index => first + step * index)];
-        Dictionary<string, Guid[]> points = await PointsAsync(subject.Members, token);
         List<MeterHistorySeries> series = [];
         foreach (string measure in measures)
         {
@@ -88,11 +96,23 @@ internal sealed class MeterHistoryReader(ScadaDbContext database, MeterSampleRea
                 : MeterCatalog.IsCounter(measure)
                     ? await samples.IncreasesAsync(own, from, to, step, origin, token)
                     : await samples.AveragesAsync(own, from, to, step, origin, token);
-            series.Add(new(measure, MeterCatalog.Unit(measure), [.. buckets.Select(at =>
-                new MeterHistoryPoint(at, values.TryGetValue(at, out double value) ? value : null))]));
+            series.Add(new(measure, MeterCatalog.Unit(measure),
+                [.. buckets.Select(at => new MeterHistoryPoint(at,
+                    values.TryGetValue(at, out double value) ? value : null))]));
         }
 
-        return OperationResult.Completed(new MeterHistoryView(from, to, (int)step.TotalSeconds, [.. series]));
+        return OperationResult.Completed(
+            new MeterHistoryView(from, to, (int)step.TotalSeconds, refreshSec, [.. series]));
+    }
+
+    /// <summary>點位自訂週期優先，否則採案場預設；沒有綁定點位時即為案場預設。</summary>
+    private async Task<int> RefreshSecAsync(Guid[] points, CancellationToken token)
+    {
+        int site = await database.Set<MeterSamplingDefaults>().Select(item => (int?)item.PeriodSec).SingleOrDefaultAsync(token)
+            ?? (int)HistorySampling.Default.Period.TotalSeconds;
+        List<int?> periods = await database.Set<EquipmentPoint>().Where(item => points.Contains(item.PointId))
+            .Select(item => item.HistoryPeriodSec).ToListAsync(token);
+        return periods.Count == 0 ? site : periods.Min(period => period ?? site);
     }
 
     private async Task<Dictionary<string, Guid[]>> PointsAsync(Guid[] equipment, CancellationToken token)

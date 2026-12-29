@@ -87,6 +87,7 @@ it('預設讀取近 24 小時的功率，沒有資料的區間留空', async () 
     {
       id: 'power',
       unit: 'kW',
+      connect: true,
       points: [
         { time: Date.parse('2026-12-25T00:00:00Z'), value: null },
         { time: Date.parse('2026-12-25T01:00:00Z'), value: 42.5 },
@@ -94,6 +95,69 @@ it('預設讀取近 24 小時的功率，沒有資料的區間留空', async () 
     },
   ]);
   expect(screen.queryByText(/示範/)).toBeNull();
+});
+
+it('依回應的儲存週期重新讀取', async () => {
+  vi.useFakeTimers({ shouldAdvanceTime: true });
+  try {
+    server.use(
+      http.get('*/api/meters/m1/history', ({ request }) => {
+        requests.push(request.url);
+        return HttpResponse.json({ refreshSec: 30, series: [] });
+      }),
+    );
+    open();
+    await waitFor(() => expect(requests).toHaveLength(1));
+    await vi.advanceTimersByTimeAsync(20_000);
+    expect(requests).toHaveLength(1);
+    await vi.advanceTimersByTimeAsync(12_000);
+    await waitFor(() => expect(requests).toHaveLength(2));
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
+it('可選資料間隔，比儲存週期細的停用，換範圍回到自動', async () => {
+  server.use(
+    http.get('*/api/meters/m1/history', ({ request }) => {
+      const url = new URL(request.url);
+      requests.push(url.pathname + url.search);
+      return HttpResponse.json({
+        step: Number(url.searchParams.get('step') ?? 900),
+        refreshSec: 900,
+        series: [{ measure: 'power', points: [] }],
+      });
+    }),
+  );
+  open();
+  await screen.findByRole('option', { name: '自動（15 分鐘）' });
+  const select = screen.getByLabelText<HTMLSelectElement>('資料間隔');
+  expect(
+    [...select.options].map((option) => [option.value, option.disabled]),
+  ).toEqual([
+    ['auto', false],
+    ['10', true],
+    ['60', true],
+    ['300', true],
+    ['900', false],
+    ['3600', false],
+  ]);
+
+  fireEvent.change(select, { target: { value: '3600' } });
+  await waitFor(() =>
+    expect(requests.at(-1)).toBe(
+      '/api/meters/m1/history?range=day&step=3600&measure=power',
+    ),
+  );
+  fireEvent.change(screen.getByLabelText('時間範圍'), {
+    target: { value: 'week' },
+  });
+  await waitFor(() =>
+    expect(requests.at(-1)).toBe(
+      '/api/meters/m1/history?range=week&measure=power',
+    ),
+  );
+  expect(select.value).toBe('auto');
 });
 
 it('加選數據與切換範圍時重新讀取', async () => {

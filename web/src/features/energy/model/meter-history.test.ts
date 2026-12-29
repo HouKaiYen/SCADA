@@ -8,6 +8,15 @@ describe('時間格式', () => {
     expect(formatHistoryTime('week', time)).toBe('12/4 09:00');
     expect(formatHistoryTime('month', time)).toBe('12/4');
   });
+
+  it('粒度小於預設時顯示到分或秒', () => {
+    const time = new Date(2026, 11, 4, 9, 15, 30).getTime();
+    expect(formatHistoryTime('day', time, 900)).toBe('09:15');
+    expect(formatHistoryTime('day', time, 10)).toBe('09:15:30');
+    expect(formatHistoryTime('week', time, 900)).toBe('12/4 09:15');
+    expect(formatHistoryTime('month', time, 900)).toBe('12/4 09:15');
+    expect(formatHistoryTime('month', time, 86_400)).toBe('12/4');
+  });
 });
 
 describe('量測項目', () => {

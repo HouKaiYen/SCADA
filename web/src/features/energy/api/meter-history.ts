@@ -7,37 +7,49 @@ type Meter = { readonly id: string; readonly virtual: boolean };
 export type MeterHistory = {
   readonly range: HistoryRange;
   readonly series: Series;
+  readonly refreshSec: number | undefined;
+  /** 每一點涵蓋的秒數 */
+  readonly step: number | undefined;
 };
 
-/** 重新讀取最新資料的週期（毫秒）；分頁在背景時不更新，回到前景立即補一次。 */
-const refreshMs = 10_000;
+/** 尚未取得儲存週期（含讀取失敗）時的重讀間隔（秒）。 */
+const defaultRefreshSec = 10;
 
 type Series = Readonly<Partial<Record<MeasureKey, readonly TrendSample[]>>>;
+type HistoryQuery = { measure: MeasureKey[] } & (
+  | { range: HistoryRange; step?: number }
+  | { from: string; to: string; step: number }
+);
 
-/** 讀取一顆表的歷史；時間用預設範圍，或自訂起訖與每筆涵蓋的秒數。 */
-export async function loadMeterHistory(
-  { id, virtual }: Meter,
-  query: { measure: MeasureKey[] } & (
-    { range: HistoryRange } | { from: string; to: string; step: number }
-  ),
-): Promise<Series> {
+async function readHistory({ id, virtual }: Meter, query: HistoryQuery) {
   const params = { path: { id }, query };
-  const body = (await send(
+  const body = await send(
     virtual
       ? api.GET('/api/virtual-meters/{id}/history', { params })
       : api.GET('/api/meters/{id}/history', { params }),
-  )) as unknown as {
-    series: {
-      measure: MeasureKey;
-      points: { at: string; value: number | null }[];
-    }[];
-  };
-  return Object.fromEntries(
+  );
+  const series: Series = Object.fromEntries(
     body.series.map(({ measure, points }) => [
       measure,
-      points.map(({ at, value }) => ({ time: Date.parse(at), value })),
+      points.map(({ at, value }) => ({
+        time: Date.parse(at),
+        value: value == null ? null : Number(value),
+      })),
     ]),
   );
+  return {
+    series,
+    refreshSec: body.refreshSec == null ? undefined : Number(body.refreshSec),
+    step: body.step == null ? undefined : Number(body.step),
+  };
+}
+
+/** 讀取一顆表的歷史；時間用預設範圍，或自訂起訖與每筆涵蓋的秒數。 */
+export async function loadMeterHistory(
+  meter: Meter,
+  query: HistoryQuery,
+): Promise<Series> {
+  return (await readHistory(meter, query)).series;
 }
 
 /** 一顆表的歷史；暫停時不重新讀取。加選數據期間先沿用目前的圖。 */
@@ -46,14 +58,18 @@ export const meterHistoryQuery = (
   range: HistoryRange,
   measures: readonly MeasureKey[],
   paused: boolean,
+  step?: number,
 ) =>
   queryOptions({
-    queryKey: ['meter-history', meter.id, range, ...measures],
+    queryKey: ['meter-history', meter, range, step, measures],
     queryFn: async (): Promise<MeterHistory> => ({
       range,
-      series: await loadMeterHistory(meter, { range, measure: [...measures] }),
+      ...(await readHistory(meter, { range, step, measure: [...measures] })),
     }),
-    refetchInterval: paused ? false : refreshMs,
+    // 依歷史儲存週期重讀；分頁在背景時不更新，回到前景立即補一次
+    refetchInterval: paused
+      ? false
+      : ({ state }) => (state.data?.refreshSec ?? defaultRefreshSec) * 1000,
     refetchOnWindowFocus: paused ? false : 'always',
     placeholderData: keepPreviousData,
   });

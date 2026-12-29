@@ -149,10 +149,14 @@ export function trendOption({
           : {
               ...base,
               type: 'line',
-              // 有斷開處時標出每一點，單獨一筆的資料才看得到
+              connectNulls: item.connect ?? false,
+              // 連線時只標記沒有其他資料可連的單點
               showSymbol:
                 item.markers !== false &&
-                item.points.some(({ value }) => value === null),
+                (item.connect
+                  ? item.points.filter(({ value }) => value !== null).length ===
+                    1
+                  : item.points.some(({ value }) => value === null)),
               symbolSize: chartTheme.marker * 2,
               lineStyle: { width: chartTheme.lineWidth, color },
               itemStyle: {

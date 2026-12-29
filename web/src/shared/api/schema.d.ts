@@ -4375,7 +4375,11 @@ export interface paths {
           headers: {
             [name: string]: unknown;
           };
-          content?: never;
+          content: {
+            'text/plain': components['schemas']['MeterHistoryView'];
+            'application/json': components['schemas']['MeterHistoryView'];
+            'text/json': components['schemas']['MeterHistoryView'];
+          };
         };
       };
     };
@@ -6302,7 +6306,11 @@ export interface paths {
           headers: {
             [name: string]: unknown;
           };
-          content?: never;
+          content: {
+            'text/plain': components['schemas']['MeterHistoryView'];
+            'application/json': components['schemas']['MeterHistoryView'];
+            'text/json': components['schemas']['MeterHistoryView'];
+          };
         };
       };
     };
@@ -7111,6 +7119,28 @@ export interface components {
       subjectIds: null | string[];
       /** Format: uuid */
       totalId: null | string;
+    };
+    MeterHistoryPoint: {
+      /** Format: date-time */
+      at: string;
+      /** Format: double */
+      value: null | number | string;
+    };
+    MeterHistorySeries: {
+      measure: string;
+      unit: string;
+      points: components['schemas']['MeterHistoryPoint'][];
+    };
+    MeterHistoryView: {
+      /** Format: date-time */
+      from: string;
+      /** Format: date-time */
+      to: string;
+      /** Format: int32 */
+      step: number | string;
+      /** Format: int32 */
+      refreshSec: number | string;
+      series: components['schemas']['MeterHistorySeries'][];
     };
     MeterInput: {
       /** Format: int32 */

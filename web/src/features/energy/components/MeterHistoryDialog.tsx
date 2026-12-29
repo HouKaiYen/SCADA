@@ -6,7 +6,9 @@ import { meterHistoryQuery } from '../api/meter-history';
 import type { MeterKind } from '@/features/equipment';
 import {
   defaultMeasure,
+  formatHistoryInterval,
   formatHistoryTime,
+  historyIntervals,
   historyMeasures,
   historyRanges,
   type HistoryRange,
@@ -37,6 +39,7 @@ export function MeterHistoryDialog({
   onClose: () => void;
 }) {
   const [range, setRange] = useState<HistoryRange>('day');
+  const [step, setStep] = useState<number>();
   const [custom, setCustom] = useState(false);
   // 重新選同一個範圍時也要還原圖表
   const [token, setToken] = useState(0);
@@ -59,10 +62,16 @@ export function MeterHistoryDialog({
       range,
       measures.map(({ key }) => key).filter((key) => selected.includes(key)),
       paused,
+      step,
     ),
   );
   // 換範圍時不把前一個範圍的資料當成新範圍顯示
   const loaded = history.data?.range === range ? history.data : undefined;
+  const refreshSec = loaded?.refreshSec;
+  const useAuto =
+    step === undefined || (refreshSec !== undefined && step < refreshSec);
+  const actualStep =
+    useAuto && !history.isPlaceholderData ? loaded?.step : undefined;
   const series = useMemo<TrendSeries[]>(
     () =>
       measures
@@ -78,6 +87,7 @@ export function MeterHistoryDialog({
           unit: measure.unit,
           digits: measure.digits,
           form: measure.form,
+          connect: measure.form === 'line',
           colorIndex: index,
           points,
         })),
@@ -102,6 +112,7 @@ export function MeterHistoryDialog({
             value={custom ? 'custom' : range}
             onChange={(event) => {
               setRange(event.target.value as HistoryRange);
+              setStep(undefined);
               setCustom(false);
               setToken(token + 1);
             }}
@@ -113,6 +124,31 @@ export function MeterHistoryDialog({
             ))}
             {/* 縮放或平移後才出現；選預設範圍即還原 */}
             {custom && <option value="custom">自訂</option>}
+          </select>
+        </label>
+        <label>
+          資料間隔
+          <select
+            value={useAuto ? 'auto' : step}
+            onChange={(event) => {
+              const value = event.target.value;
+              setStep(value === 'auto' ? undefined : Number(value));
+            }}
+          >
+            <option value="auto">
+              {actualStep === undefined
+                ? '自動'
+                : `自動（${formatHistoryInterval(actualStep)}）`}
+            </option>
+            {historyIntervals(range).map((seconds) => (
+              <option
+                key={seconds}
+                value={seconds}
+                disabled={refreshSec === undefined || seconds < refreshSec}
+              >
+                {formatHistoryInterval(seconds)}
+              </option>
+            ))}
           </select>
         </label>
         <fieldset className="history-dialog__measures">
@@ -165,7 +201,9 @@ export function MeterHistoryDialog({
               key={`${range}-${token}`}
               series={series}
               height={height}
-              formatTime={(time) => formatHistoryTime(range, time)}
+              formatTime={(time) =>
+                formatHistoryTime(range, time, loaded?.step)
+              }
               onCustomChange={setCustom}
               live={{
                 updatedAt: history.dataUpdatedAt,
