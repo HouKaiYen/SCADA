@@ -12,17 +12,24 @@ namespace Scada.Server.Modules.DataImport.CommunicationModuleTemplates;
 internal sealed class CommunicationModuleTemplateController(CommunicationModuleTemplateService templates) : ControllerBase
 {
     [HttpGet]
-    public Task<CommunicationModuleTemplateView[]> ListAsync(CancellationToken token) => templates.ListAsync(token);
+    public Task<CommunicationModuleTemplateView[]> ListAsync(CancellationToken token)
+    {
+        return templates.ListAsync(token);
+    }
 
     [HttpPut("{id:guid}")]
     [RequestSizeLimit(1_000_000)]
     [AuditedOperation("communication-module-template.save")]
     [ProducesResponseType<CommunicationModuleTemplateView>(StatusCodes.Status200OK)]
-    public Task<IResult> SaveAsync([FromRoute] Guid id, [FromBody] CommunicationModuleTemplateInput input, CancellationToken token) =>
-        templates.SaveAsync(id, input, token).ToHttpAsync();
+    public Task<IResult> SaveAsync([FromRoute] Guid id, [FromBody] CommunicationModuleTemplateInput input, CancellationToken token)
+    {
+        return templates.SaveAsync(id, input, token).ToHttpAsync();
+    }
 
     [HttpDelete("{id:guid}")]
     [AuditedOperation("communication-module-template.delete")]
-    public Task<IResult> DeleteAsync([FromRoute] Guid id, [FromQuery] int revision, CancellationToken token) =>
-        templates.DeleteAsync(id, revision, token).ToHttpAsync();
+    public Task<IResult> DeleteAsync([FromRoute] Guid id, [FromQuery] int revision, CancellationToken token)
+    {
+        return templates.DeleteAsync(id, revision, token).ToHttpAsync();
+    }
 }
