@@ -22,8 +22,8 @@ describe('佔比', () => {
   it('總表為虛擬電表時依成員判斷，未勾選的部分算「其他」', () => {
     const share = shareOf([a, subject('空調', 45, ['b', 'c'])], all, usage);
     expect(share.slices).toEqual([
-      { label: 'a', value: 30 },
-      { label: '空調', value: 45 },
+      { id: 'a', label: 'a', value: 30 },
+      { id: '空調', label: '空調', value: 45 },
       { label: '其他', value: 25 },
     ]);
     expect(share.total).toBe(100);

@@ -1,4 +1,5 @@
 import { EquipmentIcon } from '@/shared/ui';
+import type { CSSProperties } from 'react';
 import type { MeterCard } from '../model/meters';
 import './energy.css';
 import './meter-history.css';
@@ -7,15 +8,24 @@ import './meter-history.css';
 export function EnergyMeterCard({
   card,
   place,
+  borderColor,
   onOpen,
 }: {
   card: MeterCard;
   place: string;
+  borderColor?: string;
   /** 點卡片時（例如開啟歷史趨勢）；未提供時卡片不可點 */
   onOpen?: () => void;
 }) {
   return (
-    <article className={`panel meter-card${onOpen ? ' meter-card--open' : ''}`}>
+    <article
+      className={`panel meter-card${onOpen ? ' meter-card--open' : ''}`}
+      style={
+        borderColor
+          ? ({ borderColor, '--meter-card-color': borderColor } as CSSProperties)
+          : undefined
+      }
+    >
       {onOpen && (
         <button
           type="button"

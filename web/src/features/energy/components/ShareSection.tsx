@@ -1,4 +1,4 @@
-import { CompareBars, SharePie } from '@/shared/charts';
+import { chartTheme, CompareBars, SharePie } from '@/shared/charts';
 import { shareOf, type Subject } from '../model/energy-analysis';
 import { format } from './format-amount';
 import './energy-analysis.css';
@@ -16,7 +16,7 @@ export function ShareView({
   valueOf: (subject: Subject) => number | null;
   title: string;
   unit: string;
-  colorOf: (name: string) => string;
+  colorOf: (id: string) => string;
 }) {
   const share = shareOf(selected, total, valueOf);
   const bars =
@@ -33,7 +33,7 @@ export function ShareView({
             {
               name: title,
               values: bars.map((item) => valueOf(item) ?? undefined),
-              colors: bars.map(({ name }) => colorOf(name)),
+              colors: bars.map(({ id }) => colorOf(id)),
             },
           ]}
         />
@@ -51,8 +51,11 @@ export function ShareView({
           <SharePie
             label="佔比"
             unit={unit}
-            slices={share.slices}
-            colorOf={colorOf}
+            slices={share.slices.map((slice) => ({
+              ...slice,
+              color:
+                slice.id === undefined ? chartTheme.neutral : colorOf(slice.id),
+            }))}
           />
         ) : (
           <p className="analysis__warn">

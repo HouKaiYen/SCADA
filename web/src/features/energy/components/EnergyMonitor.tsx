@@ -10,6 +10,7 @@ import { LoadError, LoadingBlock } from '@/shared/ui';
 import { useMeterScreen } from '../hooks/use-meter-screen';
 import type { EnergySettings } from '../api/energy-store';
 import { orderCards } from '../model/card-order';
+import { meterColors } from '../model/meter-colors';
 import { AnalysisViews, useAnalysisView } from './AnalysisViews';
 import { EnergyAnalysis } from './EnergyAnalysis';
 import { EnergyPages } from './EnergyPages';
@@ -82,6 +83,11 @@ function Monitor({
           card: virtualCard(item, cards),
         }))
       : [];
+  const colorOf = meterColors(
+    virtuals.map(({ item }) => item),
+    cards.map(({ equipment }) => equipment),
+    settings.orders[kind].equipmentIds,
+  );
   const [open, setOpen] = useState<Open>();
   const [view, setView] = useAnalysisView(kind);
 
@@ -108,6 +114,7 @@ function Monitor({
                 <li key={card.equipment.id}>
                   <EnergyMeterCard
                     card={card}
+                    borderColor={colorOf(item.id)}
                     place={virtualPlace(item)}
                     onOpen={() =>
                       setOpen({
@@ -126,6 +133,7 @@ function Monitor({
                   <li key={card.equipment.id}>
                     <EnergyMeterCard
                       card={card}
+                      borderColor={colorOf(card.equipment.id)}
                       place={place}
                       onOpen={() =>
                         setOpen({ name: card.equipment.name, place, card })

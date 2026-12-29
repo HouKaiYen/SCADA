@@ -4,7 +4,11 @@ import { echarts } from './echarts-setup';
 import { shareTooltip, type ShareTip } from './share-tooltip';
 import './charts.css';
 
-export type ShareSlice = { readonly label: string; readonly value: number };
+export type ShareSlice = {
+  readonly label: string;
+  readonly value: number;
+  readonly color?: string;
+};
 
 /**
  * 佔比圓餅：環圈加外側標籤（名稱與百分比），滑過顯示數值。
@@ -61,14 +65,15 @@ export function SharePie({
             labelLine: { lineStyle: { color: chartTheme.axis } },
             data: slices
               .filter(({ value }) => value > 0)
-              .map(({ label: name, value }, index) => ({
+              .map(({ label: name, value, color }, index) => ({
                 name,
                 value,
                 itemStyle: {
                   color:
-                    name === '其他'
+                    color ??
+                    (name === '其他'
                       ? chartTheme.neutral
-                      : (colorOf?.(name, index) ?? seriesColor(index)),
+                      : (colorOf?.(name, index) ?? seriesColor(index))),
                 },
               })),
           },

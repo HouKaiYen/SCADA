@@ -29,6 +29,13 @@
   gap: var(--ui-form-gap, var(--space-8));
   padding: var(--ui-panel-padding-narrow, var(--space-12));
 }
+.panel.meter-card {
+  background-image: linear-gradient(
+    to bottom,
+    color-mix(in srgb, var(--meter-card-color, transparent) 23%, transparent),
+    transparent 52px
+  );
+}
 .meter-card header {
   display: grid;
   grid-template-columns: auto 1fr auto;

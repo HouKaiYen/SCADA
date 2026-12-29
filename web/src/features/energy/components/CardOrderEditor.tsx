@@ -14,6 +14,7 @@ import {
 } from '@/features/equipment';
 import { saveCardOrder, type EnergySettings } from '../api/energy-store';
 import { orderCards } from '../model/card-order';
+import { meterColors } from '../model/meter-colors';
 import { useCardDrag } from '../hooks/use-card-drag';
 import { useDirtyReport } from '../hooks/use-dirty-report';
 import { MeterDisplayPicker } from './MeterDisplayPicker';
@@ -68,6 +69,11 @@ export function CardOrderEditor({
     form.current.equipmentIds,
   );
   const [site] = useState(siteInfo);
+  const colorOf = meterColors(
+    kind === 'electric' ? settings.virtualMeters : [],
+    cards.map(({ equipment }) => equipment),
+    order.equipmentIds,
+  );
   const [history, setHistory] = useState<MeterCard>();
   const ids = cards.map(({ equipment }) => equipment.id);
   useDirtyReport(form.edited, onDirtyChange);
@@ -171,6 +177,7 @@ export function CardOrderEditor({
                     />
                     <EnergyMeterCard
                       card={card}
+                      borderColor={colorOf(id)}
                       place={site.pageName(pageId)}
                     />
                   </li>

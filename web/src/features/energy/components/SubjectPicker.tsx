@@ -10,7 +10,7 @@ export function SubjectPicker({
   subjects: readonly Subject[];
   chosenIds: readonly string[];
   /** 圖表以日期區分顏色時不標示 */
-  colorOf?: (name: string) => string;
+  colorOf?: (id: string) => string;
   onChange: (ids: readonly string[]) => void;
 }) {
   return (
@@ -44,7 +44,7 @@ export function SubjectPicker({
             {colorOf && (
               <span
                 className="analysis__swatch"
-                style={{ background: colorOf(name) }}
+                style={{ background: colorOf(id) }}
               />
             )}
             {name}

@@ -1,6 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { useMemo, useState } from 'react';
-import { seriesColor, chartTheme } from '@/shared/charts';
+import { useState } from 'react';
 import type { MeterKind } from '@/features/equipment';
 import {
   KeepContent,
@@ -18,6 +17,7 @@ import {
   type Subject,
 } from '../model/energy-analysis';
 import { usageRanges, type UsageRange } from '../model/meter-history';
+import { meterColors } from '../model/meter-colors';
 import { AnalysisSplit } from './AnalysisSplit';
 import { MonthCost } from './MonthCost';
 import { MonthPicker } from './MonthPicker';
@@ -77,6 +77,7 @@ export function EnergyAnalysis({
       kind={kind}
       view={view}
       subjects={subjects}
+      order={settings.orders[kind].equipmentIds}
       range={range}
       onRange={setRange}
       updating={usages.isPlaceholderData}
@@ -88,6 +89,7 @@ function Comparison({
   kind,
   view,
   subjects,
+  order,
   range,
   onRange,
   updating,
@@ -95,6 +97,7 @@ function Comparison({
   kind: MeterKind;
   view: 'usage' | 'live' | 'compare';
   subjects: readonly Subject[];
+  order: readonly string[];
   range: UsageRange;
   onRange: (range: UsageRange) => void;
   /** 換了期間，新資料還沒讀到 */
@@ -104,12 +107,11 @@ function Comparison({
   const [compared, setCompared] = useState<'usage' | 'cost'>('usage');
   const unit = units[kind];
 
-  const colorOf = useMemo(() => {
-    const colors = new Map(
-      subjects.map(({ name }, index) => [name, seriesColor(index)]),
-    );
-    return (name: string) => colors.get(name) ?? chartTheme.neutral;
-  }, [subjects]);
+  const colorOf = meterColors(
+    subjects.filter(({ virtual }) => virtual),
+    subjects.filter(({ virtual }) => !virtual),
+    order,
+  );
 
   if (loading) return <LoadingBlock what="比較對象" minHeight={200} />;
 

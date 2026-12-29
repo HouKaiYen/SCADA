@@ -8,6 +8,7 @@ import { saveVirtualMeters } from '../api/energy-store';
 import { demandSettingsQuery } from '../api/demand-shedding';
 import { useDirtyReport } from '../hooks/use-dirty-report';
 import { EnergyMeterCard } from './EnergyMeterCard';
+import { meterColors } from '../model/meter-colors';
 import { MeterHistoryDialog } from './MeterHistoryDialog';
 import { meterCards } from '../model/meters';
 import {
@@ -45,6 +46,7 @@ export function VirtualMeterSettings({
   const [open, setOpen] = useState<VirtualMeter>();
 
   const cards = meterCards(data, liveReadings, 'electric');
+  const colorOf = meterColors(saved, [], []);
   const physicalIds = cards.map(({ equipment }) => equipment.id);
   const problems = virtualProblems(draft, physicalIds);
   const dirty =
@@ -192,6 +194,7 @@ export function VirtualMeterSettings({
             <li key={item.id}>
               <EnergyMeterCard
                 card={virtualCard(item, cards)}
+                borderColor={colorOf(item.id)}
                 place={virtualPlace(item)}
                 onOpen={() => setOpen(item)}
               />

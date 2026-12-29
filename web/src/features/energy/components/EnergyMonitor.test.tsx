@@ -1,6 +1,13 @@
 // @vitest-environment jsdom
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
 import { setupServer } from 'msw/node';
 import { MemoryRouter } from 'react-router';
@@ -12,6 +19,12 @@ import {
   type HubLike,
 } from '@/shared/realtime';
 import { EnergyMonitor } from './EnergyMonitor';
+
+vi.mock('@/shared/charts', async (original) => ({
+  ...(await original<object>()),
+  CompareBars: () => null,
+  SharePie: () => null,
+}));
 
 const server = setupServer(
   http.get('*/api/meter-card-orders/:kind', () =>
@@ -141,4 +154,46 @@ it('讀不到即時資料時說明並可重試', async () => {
   open();
   expect(await screen.findByRole('button', { name: /重/ })).toBeTruthy();
   expect(screen.queryByText('總水表')).toBeNull();
+});
+
+it('卡片邊框與用量及即時分析的色標一致，取消勾選仍保留顏色', async () => {
+  server.use(
+    http.get('*/api/screens/energy:water/snapshot', () =>
+      HttpResponse.json(snapshot(12, 'good')),
+    ),
+    http.get('*/api/meter-usages', () =>
+      HttpResponse.json({
+        items: [
+          { id: 'w', name: '總水表', virtual: false, usage: 25, live: 12 },
+        ],
+      }),
+    ),
+    http.get('*/api/meter-comparisons/water', () =>
+      HttpResponse.json({ subjectIds: ['w'], totalId: null }),
+    ),
+    http.put('*/api/meter-comparisons/water', async ({ request }) =>
+      HttpResponse.json(await request.json()),
+    ),
+  );
+  open();
+  const card = (await screen.findByRole('heading', { name: '總水表' })).closest(
+    'article',
+  )!;
+  const color = card.style.borderColor;
+  expect(color).toBeTruthy();
+  const tint = document.createElement('span');
+  tint.style.color = card.style.getPropertyValue('--meter-card-color');
+  expect(tint.style.color).toBe(color);
+  for (const view of ['用量分析', '即時分析']) {
+    fireEvent.click(screen.getByRole('button', { name: view }));
+    const meter = await screen.findByRole('checkbox', { name: '總水表' });
+    const swatch = () =>
+      meter.parentElement!.querySelector<HTMLElement>('.analysis__swatch')!
+        .style.background;
+    expect(swatch()).toBe(color);
+    if (view === '用量分析') {
+      fireEvent.click(meter);
+      expect(swatch()).toBe(color);
+    }
+  }
 });

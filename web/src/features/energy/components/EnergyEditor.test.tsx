@@ -93,7 +93,11 @@ it('工程區卡片顯示伺服器的即時讀值', async () => {
 it('用箭頭或拖曳調整卡片順序並儲存', async () => {
   const orders: unknown[] = [];
   const second = { ...meter, id: 'w2', name: '支線水表' };
+  let savedOrder = { revision: 0, equipmentIds: ['w', 'w2'] };
   server.use(
+    http.get('*/api/meter-card-orders/water', () =>
+      HttpResponse.json(savedOrder),
+    ),
     http.get('*/api/equipment', () =>
       HttpResponse.json([
         { ...meter, revision: 1 },
@@ -114,9 +118,10 @@ it('用箭頭或拖曳調整卡片順序並儲存', async () => {
       ),
     ),
     http.put('*/api/meter-card-orders/water', async ({ request }) => {
-      const body = (await request.json()) as object;
+      const body = (await request.json()) as typeof savedOrder;
       orders.push(body);
-      return HttpResponse.json({ ...body, revision: 1 });
+      savedOrder = { ...body, revision: 1 };
+      return HttpResponse.json(savedOrder);
     }),
   );
   const client = new QueryClient({
@@ -144,6 +149,11 @@ it('用箭頭或拖曳調整卡片順序並儲存', async () => {
   fireEvent.click(
     await screen.findByRole('button', { name: '支線水表往前移' }),
   );
+  const border = (name: string) =>
+    screen.getByRole('heading', { name }).closest('article')!.style.borderColor;
+  const firstColor = border('總水表');
+  expect(firstColor).toBeTruthy();
+  expect(border('支線水表')).not.toBe(firstColor);
   expect(names()).toEqual(['支線水表往前移', '總水表往前移']);
   expect(screen.getByText('有未儲存的變更。')).toBeTruthy();
 
@@ -165,6 +175,7 @@ it('用箭頭或拖曳調整卡片順序並儲存', async () => {
   fireEvent.click(screen.getByRole('button', { name: '支線水表往前移' }));
   fireEvent.click(save());
   expect(await screen.findByText('已儲存。')).toBeTruthy();
+  await waitFor(() => expect(border('支線水表')).toBe(firstColor));
   expect(orders).toEqual([{ revision: 0, equipmentIds: ['w2', 'w'] }]);
 });
 

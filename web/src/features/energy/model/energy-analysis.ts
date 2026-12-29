@@ -79,6 +79,7 @@ export function within(subject: Subject, total: Subject) {
 }
 
 export type Share = {
+  readonly id?: string;
   readonly label: string;
   readonly value: number;
 };
@@ -110,7 +111,7 @@ export function shareOf(
     : [];
   const slices = inside.flatMap((item) => {
     const value = valueOf(item);
-    return value === null ? [] : [{ label: item.name, value }];
+    return value === null ? [] : [{ id: item.id, label: item.name, value }];
   });
   const missing = inside.filter((item) => valueOf(item) === null);
   const used = slices.reduce((sum, { value }) => sum + value, 0);
