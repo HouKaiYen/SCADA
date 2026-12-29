@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { minChartHeight } from './axis';
+import { minChartHeight, type Range } from './axis';
 import { createTrendController } from './trend-controller';
 import { panelsOf } from './trend-data';
 import type { TrendSeries } from './trend-types';
@@ -19,6 +19,8 @@ type Props = {
   readonly height?: number;
   /** 檢視範圍是否被使用者改過（縮放、平移）；還原為自動時回報 false */
   readonly onCustomChange?: (custom: boolean) => void;
+  /** 使用者縮放或平移後顯示的時間範圍；還原為自動時為 undefined */
+  readonly onRangeChange?: (range: Range | undefined) => void;
   /** 即時更新狀態：顯示更新時間與暫停鈕；資料更新時保留使用者的縮放與平移 */
   readonly live?: {
     readonly updatedAt: number;
@@ -42,6 +44,7 @@ export function TrendChart({
   historyNavigation,
   height = 280,
   onCustomChange,
+  onRangeChange,
   live,
 }: Props) {
   const box = useRef<HTMLDivElement>(null);
@@ -55,6 +58,7 @@ export function TrendChart({
       timeStep,
       historyNavigation,
       onCustomChange,
+      onRangeChange,
       panels,
       series,
     }),
@@ -65,6 +69,7 @@ export function TrendChart({
       timeStep,
       historyNavigation,
       onCustomChange,
+      onRangeChange,
       panels,
       series,
     });

@@ -2,6 +2,7 @@ import { keepPreviousData, queryOptions } from '@tanstack/react-query';
 import { api, send } from '@/shared/api';
 import type { TrendSample } from '@/shared/charts';
 import type { HistoryRange, MeasureKey } from '../model/meter-history';
+import type { OlderWindow } from '../model/older-history';
 
 type Meter = { readonly id: string; readonly virtual: boolean };
 export type MeterHistory = {
@@ -73,5 +74,35 @@ export const meterHistoryQuery = (
       ? false
       : ({ state }) => (state.data?.refreshSec ?? defaultRefreshSec) * 1000,
     refetchOnWindowFocus: paused ? false : 'always',
+    placeholderData: keepPreviousData,
+  });
+
+/** 讀到現在的較長時段資料量大，最快多久重讀一次（秒） */
+const liveWindowRefreshSec = 60;
+
+/** 往回查看時補讀的時段；讀取新時段期間先沿用前一個時段的資料。 */
+export const olderHistoryQuery = (
+  meter: Meter,
+  window: OlderWindow | undefined,
+  measures: readonly MeasureKey[],
+  paused: boolean,
+) =>
+  queryOptions({
+    queryKey: ['meter-history', meter, 'older', window, measures],
+    enabled: window !== undefined,
+    queryFn: async () => {
+      const { from, to, step, live } = window!;
+      const { series } = await readHistory(meter, {
+        from: new Date(from).toISOString(),
+        to: new Date(live ? Date.now() : to).toISOString(),
+        step,
+        measure: [...measures],
+      });
+      return { window: window!, series };
+    },
+    refetchInterval:
+      window?.live && !paused
+        ? Math.max(liveWindowRefreshSec, Math.min(window.step, 900)) * 1000
+        : false,
     placeholderData: keepPreviousData,
   });

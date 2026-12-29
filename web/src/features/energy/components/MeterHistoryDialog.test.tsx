@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import {
+  act,
   cleanup,
   fireEvent,
   render,
@@ -98,6 +99,90 @@ it('預設讀取近 24 小時的功率，沒有資料的區間留空', async () 
     },
   ]);
   expect(screen.queryByText(/示範/)).toBeNull();
+});
+
+it('檢視範圍早於已讀取的資料時補讀並接在前面，按自動後還原', async () => {
+  const hour = 3_600_000;
+  const first = Math.floor(Date.now() / hour) * hour - hour;
+  server.use(
+    http.get('*/api/meters/m1/history', ({ request }) => {
+      const query = new URL(request.url).searchParams;
+      requests.push(request.url);
+      const from = query.get('from');
+      const start = from ? Math.ceil(Date.parse(from) / hour) * hour : first;
+      const end = from ? Date.parse(query.get('to')!) : first + 2 * hour;
+      const points = [];
+      for (let time = start; time < end; time += hour)
+        points.push({
+          at: new Date(time).toISOString(),
+          value: from ? 1 : 42,
+        });
+      return HttpResponse.json({
+        step: 3600,
+        refreshSec: 10,
+        series: [{ measure: 'power', unit: 'kW', points }],
+      });
+    }),
+  );
+  open();
+  await screen.findByTestId('chart');
+  const points = () => chart().series[0].points;
+  expect(points()).toHaveLength(2);
+
+  act(() =>
+    chart().onRangeChange!({ min: first - 3 * hour, max: first - hour }),
+  );
+  await waitFor(() => expect(points().length).toBeGreaterThan(4));
+  const query = new URL(requests.find((url) => url.includes('from='))!)
+    .searchParams;
+  expect(query.get('step')).toBe('3600');
+  expect(query.getAll('measure')).toEqual(['power']);
+  expect(Date.parse(query.get('from')!)).toBeLessThanOrEqual(first - 3 * hour);
+  const times = points().map(({ time }) => time);
+  expect(times).toEqual([...new Set(times)].sort((a, b) => a - b));
+  expect(points().at(-1)).toEqual({ time: first + hour, value: 42 });
+  expect(points().find(({ time }) => time === first - hour)?.value).toBe(1);
+
+  act(() => chart().onRangeChange!(undefined));
+  await waitFor(() => expect(points()).toHaveLength(2));
+});
+
+it('補讀更早的資料失敗時說明並可重試，原本的圖保留', async () => {
+  let failing = true;
+  const first = Date.parse('2026-12-25T00:00:00Z');
+  server.use(
+    http.get('*/api/meters/m1/history', ({ request }) => {
+      const older = request.url.includes('from=');
+      if (older && failing) return new HttpResponse(null, { status: 500 });
+      return HttpResponse.json({
+        step: 3600,
+        refreshSec: 10,
+        series: [
+          {
+            measure: 'power',
+            unit: 'kW',
+            points: [
+              {
+                at: new Date(first - (older ? 3_600_000 : 0)).toISOString(),
+                value: 5,
+              },
+            ],
+          },
+        ],
+      });
+    }),
+  );
+  open();
+  await screen.findByTestId('chart');
+  act(() =>
+    chart().onRangeChange!({ min: first - 7_200_000, max: first - 1000 }),
+  );
+  expect(await screen.findByText(/更早的資料讀取失敗/)).toBeTruthy();
+  expect(screen.getByTestId('chart')).toBeTruthy();
+  failing = false;
+  fireEvent.click(screen.getByRole('button', { name: '重試' }));
+  await waitFor(() => expect(chart().series[0].points).toHaveLength(2));
+  expect(screen.queryByText(/更早的資料讀取失敗/)).toBeNull();
 });
 
 it('依回應的儲存週期重新讀取', async () => {

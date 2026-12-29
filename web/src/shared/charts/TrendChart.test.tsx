@@ -324,6 +324,81 @@ it('歷史圖的 X 軸滾輪和拖曳固定多序列中最新的有效點', () =
   });
 });
 
+it('平移時回報檢視範圍；補上更早的資料後位置不變，還原時回報未指定', () => {
+  const onRangeChange = vi.fn();
+  const chart = (series: TrendSeries, timeStep: number) => (
+    <TrendChart
+      series={[series]}
+      timeStep={timeStep}
+      historyNavigation
+      formatTime={formatTime}
+      onRangeChange={onRangeChange}
+    />
+  );
+  const { rerender } = render(chart(power, 1000));
+  expect(onRangeChange).not.toHaveBeenCalled();
+  const element = plot();
+  pointer(element, 'pointerdown', 300, 100);
+  pointer(element, 'pointermove', 340, 100);
+  const moved = ranges().xAxis[0];
+  expect(moved.min).toBeLessThan(500);
+  expect(onRangeChange).toHaveBeenLastCalledWith({
+    min: moved.min,
+    max: moved.max,
+  });
+
+  // 補上更早的資料，並改用較長的間隔，最後一點的時間也跟著改變
+  const older = Array.from({ length: 8 }, (_, index) => ({
+    time: (index - 4) * 2000 + 5000,
+    value: 1,
+  }));
+  rerender(chart({ ...power, points: older }, 2000));
+  expect(built().xAxis[0]).toMatchObject({ min: moved.min, max: moved.max });
+  pointer(element, 'pointerup', 340, 100);
+
+  fireEvent.click(screen.getByRole('button', { name: '自動' }));
+  expect(onRangeChange).toHaveBeenLastCalledWith(undefined);
+});
+
+it('平移後補上的資料超出垂直範圍時放大；手動調整過的 Y 軸不變', () => {
+  const chart = (series: TrendSeries) => (
+    <TrendChart
+      series={[series]}
+      timeStep={1000}
+      historyNavigation
+      formatTime={formatTime}
+    />
+  );
+  const { rerender } = render(chart(power));
+  const element = plot();
+  const pan = () => {
+    pointer(element, 'pointerdown', 300, 100);
+    pointer(element, 'pointermove', 400, 100);
+    pointer(element, 'pointerup', 400, 100);
+  };
+  const older = (value: number) => ({
+    ...power,
+    points: [
+      ...Array.from({ length: 5 }, (_, index) => ({
+        time: (index - 4) * 1000,
+        value,
+      })),
+      ...power.points,
+    ],
+  });
+  pan();
+  const held = ranges().yAxis[0];
+  rerender(chart(older(1)));
+  expect(built().yAxis[0]).toMatchObject(held);
+  rerender(chart(older(held.max * 3)));
+  expect(built().yAxis[0].max).toBeGreaterThan(held.max * 3);
+
+  fireEvent.wheel(element, { clientX: 20, clientY: 100, deltaY: -100 });
+  const manual = ranges().yAxis[0];
+  pan();
+  expect(ranges().yAxis[0]).toMatchObject(manual);
+});
+
 it('歷史圖向後平移後，在 X 軸縮放會把最新點帶回右側', () => {
   render(
     <TrendChart series={[power]} historyNavigation formatTime={formatTime} />,

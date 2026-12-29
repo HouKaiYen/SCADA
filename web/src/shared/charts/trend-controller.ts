@@ -16,22 +16,30 @@ type Latest = {
   readonly timeStep?: number;
   readonly historyNavigation?: boolean;
   readonly onCustomChange?: (custom: boolean) => void;
+  readonly onRangeChange?: (range: Range | undefined) => void;
   readonly panels: readonly Panel[];
   readonly series: readonly TrendSeries[];
 };
 
 /** 使用者調整過的範圍；未設定（undefined）代表自動。 */
-type View = { x?: Range; ys: (Range | undefined)[]; followLatest?: boolean };
+type View = {
+  x?: Range;
+  /** held 是移動時間軸時保持的範圍，可見資料超出時仍會放大 */
+  ys: ((Range & { held?: boolean }) | undefined)[];
+  followLatest?: boolean;
+};
 
 /** 圖表實例與檢視範圍；範圍直接用實際的時間與數值。 */
 export function createTrendController(initial: Latest) {
   let chart: ReturnType<typeof echarts.init> | undefined;
   let view: View = { ys: [] };
   let reported = false;
+  let reportedX: Range | undefined;
   // 上一次建構圖表的結構與資料範圍：結構沒變時只更新資料，保留使用者的檢視範圍
   let built = '';
   let prevFull: Range | undefined;
   let previousTime: number | undefined;
+  let previousStep: number | undefined;
   // 事件處理與格式函式讀取最新值，不因函式換新而重建圖表
   let latest = initial;
 
@@ -47,7 +55,7 @@ export function createTrendController(initial: Latest) {
         : alignedTimeLabels(x, origin, timeStep);
     const ys = current.map((panel, index) => {
       const manual = view.ys[index];
-      if (manual) return manual;
+      if (manual && !manual.held) return manual;
       const visible = panel.series.flatMap((item) => [
         ...item.points
           .filter(({ time }) => time >= x.min && time <= x.max)
@@ -56,17 +64,26 @@ export function createTrendController(initial: Latest) {
         ...(item.references ?? []).map(({ value }) => value),
       ]);
       const fit = panel.series.every((item) => item.fit);
-      return (fit ? fitRange : autoRange)(visible);
+      const auto = (fit ? fitRange : autoRange)(visible);
+      if (!manual || visible.length === 0) return manual ?? auto;
+      return {
+        min: Math.min(...visible) < manual.min ? auto.min : manual.min,
+        max: Math.max(...visible) > manual.max ? auto.max : manual.max,
+      };
     });
     return { x, ys, full, timeLabels };
   };
 
-  /** 自訂狀態改變時回報。 */
+  /** 自訂狀態或時間範圍改變時回報。 */
   const report = () => {
     const custom = view.x !== undefined || view.ys.some(Boolean);
     if (custom !== reported) {
       reported = custom;
       latest.onCustomChange?.(custom);
+    }
+    if (view.x !== reportedX) {
+      reportedX = view.x;
+      latest.onRangeChange?.(view.x);
     }
   };
 
@@ -104,6 +121,15 @@ export function createTrendController(initial: Latest) {
     view = { ...view, ys };
   };
 
+  const holdY = (ranges: readonly Range[]) => {
+    view = {
+      ...view,
+      ys: ranges.map(
+        (range, index) => view.ys[index] ?? { ...range, held: true },
+      ),
+    };
+  };
+
   return {
     update(next: Latest) {
       latest = next;
@@ -120,6 +146,7 @@ export function createTrendController(initial: Latest) {
         effective,
         setX,
         setY,
+        holdY,
         render,
         reset,
       });
@@ -163,7 +190,12 @@ export function createTrendController(initial: Latest) {
         : undefined;
       if (rebuild) {
         view = { ...view, ys: panels.map(() => undefined) };
-      } else if (view.x && prevFull) {
+      } else if (
+        view.x &&
+        prevFull &&
+        // 間隔改變時最後一點的時間也會變，不是有新資料
+        previousStep === latest.timeStep
+      ) {
         // 右緣檢視跟隨區間；用最新資料縮放後只跟隨新出現的有效值。
         const shift = view.followLatest
           ? newestTime !== undefined && previousTime !== undefined
@@ -183,6 +215,7 @@ export function createTrendController(initial: Latest) {
       }
       prevFull = full;
       previousTime = newestTime;
+      previousStep = latest.timeStep;
       const { x, ys, timeLabels } = effective();
       chart?.setOption(
         trendOption({

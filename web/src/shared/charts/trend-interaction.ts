@@ -21,6 +21,8 @@ export type TrendViewport = {
   readonly effective: () => { x: Range; ys: Range[] };
   readonly setX: (next: Range, followLatest?: boolean) => void;
   readonly setY: (panel: number, next: Range) => void;
+  /** 移動時間軸時保持各圖層的 Y 軸；使用者調整過的不受影響。 */
+  readonly holdY: (ys: readonly Range[]) => void;
   readonly render: () => void;
   readonly reset: () => void;
 };
@@ -154,7 +156,7 @@ export function attachTrendInteraction(
         zoomRange(range, anchor, factor, limit.xMin, limit.xMax),
         followLatest,
       );
-      if (followLatest) ys.forEach((y, index) => view.setY(index, y));
+      if (followLatest) view.holdY(ys);
     }
     view.render();
   };
@@ -225,8 +227,7 @@ export function attachTrendInteraction(
         const vertical = Math.abs(dy);
         if (Math.max(horizontal, vertical) < 4) return;
         drag.axis = horizontal >= vertical ? 'x' : 'y';
-        if (drag.axis === 'x')
-          drag.ys.forEach((y, index) => view.setY(index, y));
+        if (drag.axis === 'x') view.holdY(drag.ys);
       }
 
       const limit = limits(drag.panel);
@@ -266,7 +267,7 @@ export function attachTrendInteraction(
         zoomRange(range, anchor, factor, limit.xMin, limit.xMax),
         followLatest,
       );
-      if (followLatest) drag.ys.forEach((y, index) => view.setY(index, y));
+      if (followLatest) view.holdY(drag.ys);
     }
     view.render();
   };

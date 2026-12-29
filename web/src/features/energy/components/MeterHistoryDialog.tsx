@@ -1,8 +1,13 @@
 import { useQuery } from '@tanstack/react-query';
-import { useMemo, useState } from 'react';
-import { seriesColor, TrendChart, type TrendSeries } from '@/shared/charts';
+import { useEffect, useMemo, useState } from 'react';
+import {
+  seriesColor,
+  TrendChart,
+  type Range,
+  type TrendSeries,
+} from '@/shared/charts';
 import { Dialog, LoadError, LoadingBlock, KeepContent } from '@/shared/ui';
-import { meterHistoryQuery } from '../api/meter-history';
+import { meterHistoryQuery, olderHistoryQuery } from '../api/meter-history';
 import type { MeterKind } from '@/features/equipment';
 import {
   defaultMeasure,
@@ -14,7 +19,15 @@ import {
   type HistoryRange,
   type MeasureKey,
 } from '../model/meter-history';
+import {
+  mergeOlder,
+  olderWindow,
+  type OlderWindow,
+} from '../model/older-history';
 import './meter-history.css';
+
+/** 拖曳或縮放停下多久後才補讀（毫秒） */
+const settleMs = 200;
 
 /**
  * 點電表卡片後彈出的歷史趨勢。
@@ -56,14 +69,11 @@ export function MeterHistoryDialog({
   );
   // 即時更新：每隔一段時間重新讀取，圖表保留你的縮放與平移
   const [paused, setPaused] = useState(false);
+  const activeMeasures = measures
+    .map(({ key }) => key)
+    .filter((key) => selected.includes(key));
   const history = useQuery(
-    meterHistoryQuery(
-      { id, virtual },
-      range,
-      measures.map(({ key }) => key).filter((key) => selected.includes(key)),
-      paused,
-      step,
-    ),
+    meterHistoryQuery({ id, virtual }, range, activeMeasures, paused, step),
   );
   // 換範圍時不把前一個範圍的資料當成新範圍顯示
   const loaded = history.data?.range === range ? history.data : undefined;
@@ -72,15 +82,44 @@ export function MeterHistoryDialog({
   const refreshSec = loaded?.refreshSec;
   const useAuto =
     step === undefined || (refreshSec !== undefined && step < refreshSec);
+  // 往回平移或縮小超出已讀取的資料時補讀更早的時段
+  const [view, setView] = useState<Range>();
+  const [olderRange, setOlderRange] = useState<OlderWindow>();
+  const first = loaded?.series[activeMeasures[0]]?.[0]?.time;
+  const mainStep = loaded?.step;
+  useEffect(() => {
+    if (!view || first === undefined || mainStep === undefined) return;
+    const timer = setTimeout(
+      () =>
+        setOlderRange((current) =>
+          olderWindow(view, { first, step: mainStep }, Date.now(), current),
+        ),
+      settleMs,
+    );
+    return () => clearTimeout(timer);
+  }, [view, first, mainStep]);
+  const changeView = (next: Range | undefined) => {
+    setView(next);
+    if (!next) setOlderRange(undefined);
+  };
+  const olderHistory = useQuery(
+    olderHistoryQuery({ id, virtual }, olderRange, activeMeasures, paused),
+  );
+  const older = olderRange && olderHistory.data;
+  const shownStep = older?.window.step ?? loaded?.step;
+  const coarser = shownStep !== loaded?.step;
   const actualStep =
-    useAuto && !history.isPlaceholderData ? loaded?.step : undefined;
+    (useAuto || coarser) && !history.isPlaceholderData ? shownStep : undefined;
   const series = useMemo<TrendSeries[]>(
     () =>
       measures
         .map((measure, index) => ({ measure, index }))
         .filter(({ measure }) => selected.includes(measure.key))
         .flatMap(({ measure, index }) => {
-          const points = loaded?.series[measure.key];
+          const current = loaded?.series[measure.key];
+          const past = older?.series[measure.key];
+          const points =
+            current && past ? mergeOlder(past, current, older.window) : current;
           return points ? [{ measure, index, points }] : [];
         })
         .map(({ measure, index, points }) => ({
@@ -94,7 +133,7 @@ export function MeterHistoryDialog({
           colorIndex: index,
           points,
         })),
-    [measures, selected, loaded],
+    [measures, selected, loaded, older],
   );
 
   return (
@@ -117,6 +156,7 @@ export function MeterHistoryDialog({
               setRange(event.target.value as HistoryRange);
               setStep(undefined);
               setCustom(false);
+              changeView(undefined);
               setToken(token + 1);
             }}
           >
@@ -132,11 +172,12 @@ export function MeterHistoryDialog({
         <label>
           資料間隔
           <select
-            value={useAuto ? 'auto' : step}
+            value={useAuto || coarser ? 'auto' : step}
             onChange={(event) => {
               const value = event.target.value;
               setStep(value === 'auto' ? undefined : Number(value));
               setCustom(false);
+              changeView(undefined);
               setToken(token + 1);
             }}
           >
@@ -204,16 +245,29 @@ export function MeterHistoryDialog({
             {series.every(({ points }) =>
               points.every(({ value }) => value === null),
             ) && <p className="hint">這段時間沒有保存的資料。</p>}
+            {olderRange && olderHistory.isError && (
+              <p className="hint" role="alert">
+                更早的資料讀取失敗。{' '}
+                <button
+                  type="button"
+                  onClick={() => void olderHistory.refetch()}
+                >
+                  重試
+                </button>
+              </p>
+            )}
             <TrendChart
               key={`${range}-${token}`}
               series={series}
               height={height}
-              timeStep={loaded?.step ? loaded.step * 1000 : undefined}
+              timeStep={shownStep ? shownStep * 1000 : undefined}
               historyNavigation
               formatTime={(time) =>
-                formatHistoryTime(range, time, loaded?.step)
+                // 往回查看可能跨日，一律帶日期
+                formatHistoryTime(older ? 'week' : range, time, shownStep)
               }
               onCustomChange={setCustom}
+              onRangeChange={changeView}
               live={{
                 updatedAt: history.dataUpdatedAt,
                 paused,

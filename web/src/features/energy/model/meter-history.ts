@@ -20,6 +20,13 @@ const quarterHourIntervals = [10, 60, 300, 900] as const;
 const dayIntervals = [...quarterHourIntervals, 3600] as const;
 const longIntervals = [300, 900, 3600, 14400, 86400] as const;
 
+/** 所有可用的間隔，由短到長。 */
+export const allHistoryIntervals: readonly number[] = [
+  ...dayIntervals,
+  14400,
+  86400,
+];
+
 export function historyIntervals(range: HistoryRange): readonly number[] {
   if (range === '15m') return quarterHourIntervals;
   return range === 'week' || range === 'month' ? longIntervals : dayIntervals;
