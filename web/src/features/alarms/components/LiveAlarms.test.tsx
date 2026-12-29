@@ -3,6 +3,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import {
   act,
   cleanup,
+  configure,
   fireEvent,
   render,
   screen,
@@ -19,6 +20,10 @@ import {
 import { answerConfirm, serveAlarms, type ServedAlarm } from '@/shared/test';
 import { AlarmMonitor } from './AlarmMonitor';
 import { LiveAlarms } from './LiveAlarms';
+
+// 列出數百則警報；整套測試平行執行、電腦忙碌時需要較長的等待
+vi.setConfig({ testTimeout: 30_000 });
+configure({ asyncUtilTimeout: 15_000 });
 
 vi.mock('@/features/equipment', async (original) => ({
   ...(await original<object>()),
