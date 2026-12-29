@@ -95,7 +95,7 @@ async function verifyEnergyMeters(client, url, administrator) {
     const put = (id, body, cookie) => send('PUT', `/api/virtual-meters/${id}`, body, cookie);
     virtualIds.push(hvac, all);
     const created = await ok(await put(hvac, virtual('EM 空調', [meterA])));
-    assert.deepEqual([created.revision, created.items, created.memberIds], [1, ['power', 'energy'], [meterA]]);
+    assert.deepEqual([created.revision, created.items, created.memberIds], [1, ['power', 'reactivePower', 'powerFactor', 'energy'], [meterA]]);
     await ok(await put(all, virtual('EM 全部', [meterA, meterB], 0, ['power'])));
     for (const [body, expected] of [
       [virtual('EM 空調', [meterA]), 409], [virtual(' ', [meterA]), 400], [virtual('EM 空', []), 400],
